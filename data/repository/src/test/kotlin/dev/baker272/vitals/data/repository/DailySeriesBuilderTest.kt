@@ -1,6 +1,7 @@
 package dev.baker272.vitals.data.repository
 
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.model.DailyRange
 import dev.baker272.vitals.core.model.DailyValue
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.Measurement
@@ -65,5 +66,15 @@ class DailySeriesBuilderTest {
         val weights = listOf(reading(MetricId.WEIGHT, "2030-01-10T20:00:00Z", 81.0), reading(MetricId.WEIGHT, "2030-01-10T13:00:00Z", 80.0))
         val latest = DailySeriesBuilder.build(MetricId.WEIGHT, day..day, weights).days.single() as DailyValue.Present
         assertThat(latest.value).isEqualTo(81.0)
+    }
+
+    @Test
+    fun rangesBecomeAverageWithMinAndMax() {
+        val series =
+            DailySeriesBuilder.buildFromRanges(MetricId.HEART_RATE, day..day.plusDays(1), mapOf(day to DailyRange(50.0, 120.0, 70.0, 288)))
+        assertThat(series.days).containsExactly(
+            DailyValue.Present(day, 70.0, min = 50.0, max = 120.0, sampleCount = 288),
+            DailyValue.Missing(day.plusDays(1))
+        ).inOrder()
     }
 }

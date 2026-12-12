@@ -1,6 +1,7 @@
 package dev.baker272.vitals.data.repository
 
 import dev.baker272.vitals.core.model.AggregationKind
+import dev.baker272.vitals.core.model.DailyRange
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DailyValue
 import dev.baker272.vitals.core.model.Measurement
@@ -36,6 +37,26 @@ object DailySeriesBuilder {
                 } else {
                     aggregate(date, aggregation, readings)
                 }
+            }
+        return DailySeries(metric, values)
+    }
+
+    /**
+     * Builds a [AggregationKind.RANGE] series from the source's daily ranges: the day's average as the value, with its min and
+     * max. Used for heart rate, whose raw samples are not cached.
+     */
+    fun buildFromRanges(metric: MetricId, days: ClosedRange<LocalDate>, ranges: Map<LocalDate, DailyRange>): DailySeries {
+        val values =
+            dates(days).map { date ->
+                ranges[date]?.let { r ->
+                    DailyValue.Present(
+                        date,
+                        r.average,
+                        min = r.min,
+                        max = r.max,
+                        sampleCount = r.sampleCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    )
+                } ?: DailyValue.Missing(date)
             }
         return DailySeries(metric, values)
     }
