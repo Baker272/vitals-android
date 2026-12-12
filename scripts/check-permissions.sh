@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Fails if a built APK requests a permission outside the reviewed allowlist.
 # The v1 privacy rule is zero network access; anything new needs a W8 review and an owner gate.
-# Usage: scripts/check-permissions.sh path/to/app.apk
+# Usage: scripts/check-permissions.sh path/to/app.apk [release|debug]
+# The debug profile also allows the Health Connect reads used by the debug-only W1 audit screen.
 set -euo pipefail
 
-apk="${1:?usage: check-permissions.sh <apk>}"
+apk="${1:?usage: check-permissions.sh <apk> [release|debug]}"
+profile="${2:-release}"
 aapt2="$(ls -d "${ANDROID_HOME:?ANDROID_HOME is not set}"/build-tools/*/ | sort -V | tail -1)aapt2"
 
 # Permissions reviewed and accepted. Health Connect permissions are added here release by release.
@@ -14,6 +16,17 @@ allowed=(
   "android.permission.FOREGROUND_SERVICE"       # WorkManager long-running work
   "dev.baker272.vitals.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # AndroidX core, app-private
 )
+# Debug builds only: read access for the W1 data availability audit (app/src/debug/AndroidManifest.xml).
+# Never history, background or write access.
+if [[ "$profile" == "debug" ]]; then
+  for type in STEPS DISTANCE FLOORS_CLIMBED ELEVATION_GAINED ACTIVE_CALORIES_BURNED TOTAL_CALORIES_BURNED \
+    BASAL_METABOLIC_RATE EXERCISE SPEED POWER HEART_RATE RESTING_HEART_RATE HEART_RATE_VARIABILITY \
+    OXYGEN_SATURATION RESPIRATORY_RATE SKIN_TEMPERATURE BODY_TEMPERATURE BASAL_BODY_TEMPERATURE SLEEP \
+    MINDFULNESS WEIGHT HEIGHT BODY_FAT LEAN_BODY_MASS BODY_WATER_MASS BONE_MASS VO2_MAX BLOOD_PRESSURE \
+    BLOOD_GLUCOSE HYDRATION; do
+    allowed+=("android.permission.health.READ_$type")
+  done
+fi
 # Never allowed without a gate, checked explicitly so the failure message is clear.
 forbidden=(
   "android.permission.INTERNET"
