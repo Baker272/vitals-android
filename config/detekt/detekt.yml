@@ -1,0 +1,23 @@
+# Overrides on top of detekt's default rule set. Keep this list short and justified.
+naming:
+  FunctionNaming:
+    # Composable functions are PascalCase.
+    ignoreAnnotated: ['Composable']
+complexity:
+  LongParameterList:
+    # Composables commonly take many optional parameters.
+    ignoreAnnotated: ['Composable']
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated: ['Preview']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  ForbiddenComment:
+    # TODOs must reference an issue, for example "TODO(#12): ...".
+    comments:
+      - value: 'TODO:'
+        reason: 'TODOs must reference an issue: TODO(#123).'
+      - value: 'FIXME:'
+        reason: 'Use TODO(#123) with an issue reference.'

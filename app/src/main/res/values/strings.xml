@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vitals</string>
+    <string name="foundation_title">Vitals</string>
+    <string name="foundation_body">Foundation build. Nothing is read yet.</string>
+    <string name="foundation_version">Version %1$s</string>
+</resources>

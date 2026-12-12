@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.vitals.android.library)
+    alias(libs.plugins.vitals.android.hilt)
+}
+
+dependencies {
+    api(projects.core.model)
+    implementation(projects.core.common)
+    implementation(projects.core.database)
+    implementation(projects.core.datastore)
+    implementation(projects.data.healthconnect)
+    implementation(libs.androidx.work.runtime.ktx)
+    testImplementation(projects.core.testing)
+}
