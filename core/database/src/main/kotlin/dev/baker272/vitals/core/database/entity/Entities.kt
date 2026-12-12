@@ -43,9 +43,13 @@ data class MeasurementEntity(
     @Embedded val origin: OriginColumns
 )
 
-/** A source's deduplicated daily total for a SUM metric, keyed by the owner's local day. */
-@Entity(tableName = "daily_total", primaryKeys = ["metric", "local_epoch_day"])
+/**
+ * One source's deduplicated daily total for a SUM metric, keyed by the owner's local day. Several sources may hold a total for
+ * the same day; the repository chooses which one to show.
+ */
+@Entity(tableName = "daily_total", primaryKeys = ["source", "metric", "local_epoch_day"])
 data class DailyTotalEntity(
+    val source: String,
     val metric: String,
     @ColumnInfo(name = "local_epoch_day") val localEpochDay: Long,
     val value: Double,

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.DeviceKind
 import dev.baker272.vitals.core.model.Measurement
@@ -101,6 +102,20 @@ class VitalsDatabaseTest {
 
         db.sleepDao().deleteBySourceIds(source, listOf("s1"))
         assertThat(db.sleepDao().observe(day, day).first()).isEmpty()
+    }
+
+    @Test
+    fun dailyTotalsAreKeptPerSource() = runTest {
+        val day = LocalDate.of(2030, 1, 10).toEpochDay()
+        db.dailyTotalDao().upsert(
+            listOf(
+                DailyTotalEntity(source, MetricId.STEPS.key, day, 1000.0, updatedEpochMs = 1),
+                DailyTotalEntity("samsung_health", MetricId.STEPS.key, day, 1100.0, updatedEpochMs = 1),
+                DailyTotalEntity(source, MetricId.STEPS.key, day, 1200.0, updatedEpochMs = 2)
+            )
+        )
+        val rows = db.dailyTotalDao().observe(MetricId.STEPS.key, day, day).first()
+        assertThat(rows.map { it.source to it.value }).containsExactly(source to 1200.0, "samsung_health" to 1100.0)
     }
 
     @Test

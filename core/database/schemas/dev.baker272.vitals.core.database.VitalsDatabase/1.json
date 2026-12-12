@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "2a778c6dccd377a6e0c0fb9a6ee27e4f",
+    "identityHash": "774e97028ffe9aa56932b1a32f6c81b2",
     "entities": [
       {
         "tableName": "measurement",
@@ -118,8 +118,14 @@
       },
       {
         "tableName": "daily_total",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`metric` TEXT NOT NULL, `local_epoch_day` INTEGER NOT NULL, `value` REAL NOT NULL, `updated_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`metric`, `local_epoch_day`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`source` TEXT NOT NULL, `metric` TEXT NOT NULL, `local_epoch_day` INTEGER NOT NULL, `value` REAL NOT NULL, `updated_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`source`, `metric`, `local_epoch_day`))",
         "fields": [
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
           {
             "fieldPath": "metric",
             "columnName": "metric",
@@ -148,6 +154,7 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
+            "source",
             "metric",
             "local_epoch_day"
           ]
@@ -492,7 +499,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2a778c6dccd377a6e0c0fb9a6ee27e4f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '774e97028ffe9aa56932b1a32f6c81b2')"
     ]
   }
 }

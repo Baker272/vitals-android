@@ -40,7 +40,7 @@ interface MeasurementDao {
     suspend fun deleteRange(source: String, metric: String, fromMs: Long, toMs: Long)
 }
 
-/** Deduplicated daily totals for SUM metrics. */
+/** Deduplicated daily totals for SUM metrics, per source. */
 @Dao
 interface DailyTotalDao {
     /** Inserts or replaces totals by metric and day. */

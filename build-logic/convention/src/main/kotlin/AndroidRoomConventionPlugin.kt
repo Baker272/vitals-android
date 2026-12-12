@@ -1,4 +1,5 @@
 import androidx.room.gradle.RoomExtension
+import com.android.build.api.dsl.LibraryExtension
 import dev.baker272.vitals.buildlogic.library
 import dev.baker272.vitals.buildlogic.libs
 import org.gradle.api.Plugin
@@ -14,6 +15,10 @@ class AndroidRoomConventionPlugin : Plugin<Project> {
             pluginManager.apply("androidx.room")
             extensions.configure<RoomExtension> {
                 schemaDirectory("$projectDir/schemas")
+            }
+            // The Room plugin only adds exported schemas to androidTest assets. Robolectric migration tests need them too.
+            extensions.configure<LibraryExtension> {
+                sourceSets.getByName("test").assets.directories.add("$projectDir/schemas")
             }
             dependencies {
                 add("implementation", libs.library("androidx-room-runtime"))
