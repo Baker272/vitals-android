@@ -1,12 +1,15 @@
 package dev.baker272.vitals.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import dev.baker272.vitals.core.database.dao.DailyRangeDao
 import dev.baker272.vitals.core.database.dao.DailyTotalDao
 import dev.baker272.vitals.core.database.dao.MeasurementDao
 import dev.baker272.vitals.core.database.dao.SleepDao
 import dev.baker272.vitals.core.database.dao.SyncStateDao
 import dev.baker272.vitals.core.database.dao.WorkoutDao
+import dev.baker272.vitals.core.database.entity.DailyRangeEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.database.entity.MeasurementEntity
 import dev.baker272.vitals.core.database.entity.SleepSessionEntity
@@ -22,13 +25,18 @@ import dev.baker272.vitals.core.database.entity.WorkoutEntity
     entities = [
         MeasurementEntity::class,
         DailyTotalEntity::class,
+        DailyRangeEntity::class,
         SleepSessionEntity::class,
         SleepStageEntity::class,
         WorkoutEntity::class,
         SyncStateEntity::class
     ],
     version = VitalsDatabase.VERSION,
-    exportSchema = true
+    exportSchema = true,
+    autoMigrations = [
+        // 2: adds daily_range; sync_state gains token_scope and last_full_sync_epoch_ms (nullable, no data change).
+        AutoMigration(from = 1, to = 2)
+    ]
 )
 abstract class VitalsDatabase : RoomDatabase() {
     /** Raw readings. */
@@ -36,6 +44,9 @@ abstract class VitalsDatabase : RoomDatabase() {
 
     /** Daily totals for SUM metrics. */
     abstract fun dailyTotalDao(): DailyTotalDao
+
+    /** Daily ranges for RANGE metrics. */
+    abstract fun dailyRangeDao(): DailyRangeDao
 
     /** Sleep sessions and stages. */
     abstract fun sleepDao(): SleepDao
@@ -49,7 +60,7 @@ abstract class VitalsDatabase : RoomDatabase() {
     /** Schema constants. */
     companion object {
         /** Current schema version. */
-        const val VERSION = 1
+        const val VERSION = 2
 
         /** File name of the on-device database. */
         const val NAME = "vitals.db"

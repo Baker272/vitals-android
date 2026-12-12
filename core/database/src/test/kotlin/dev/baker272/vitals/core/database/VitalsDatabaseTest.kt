@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.database.entity.DailyRangeEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.DeviceKind
@@ -50,6 +51,39 @@ class VitalsDatabaseTest {
     @Test
     fun exportedSchemaVersionOneOpens() {
         migrationHelper.createDatabase("migration-test", 1).close()
+    }
+
+    @Test
+    fun migratesOneToTwoKeepingSyncState() {
+        migrationHelper.createDatabase("migration-test", 1).use { v1 ->
+            v1.execSQL("INSERT INTO sync_state (source, changes_token, last_success_epoch_ms) VALUES ('health_connect', 't', 5)")
+        }
+        migrationHelper.runMigrationsAndValidate("migration-test", 2, true).use { v2 ->
+            v2.query("SELECT changes_token, last_success_epoch_ms, token_scope, last_full_sync_epoch_ms FROM sync_state").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("t")
+                assertThat(c.getLong(1)).isEqualTo(5L)
+                assertThat(c.isNull(2)).isTrue()
+                assertThat(c.isNull(3)).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun deleteRecordRemovesEverySeriesRowAndNothingElse() = runTest {
+        val t = at("2030-01-10T12:00:00Z")
+        val rows =
+            listOf("hr1#0", "hr1#1", "hr1", "hr10#0", "hr1x").map { id ->
+                Measurement(id, MetricId.HEART_RATE, t, t, 60.0, origin).toEntity(source)
+            }
+        db.measurementDao().upsert(rows)
+        val day = t.localDate.toEpochDay()
+        assertThat(db.measurementDao().daysOfRecord(source, "hr1").map { it.metric to it.localEpochDay })
+            .containsExactly(MetricId.HEART_RATE.key to day)
+
+        db.measurementDao().deleteRecord(source, "hr1")
+        val left = db.measurementDao().observe(MetricId.HEART_RATE.key, day, day).first().map { it.sourceId }
+        assertThat(left).containsExactly("hr10#0", "hr1x")
     }
 
     @Test
@@ -116,6 +150,23 @@ class VitalsDatabaseTest {
         )
         val rows = db.dailyTotalDao().observe(MetricId.STEPS.key, day, day).first()
         assertThat(rows.map { it.source to it.value }).containsExactly(source to 1200.0, "samsung_health" to 1100.0)
+    }
+
+    @Test
+    fun dailyRangesReplaceByDayAndLatestReadingIsNewest() = runTest {
+        val day = LocalDate.of(2030, 1, 10).toEpochDay()
+        val dao = db.dailyRangeDao()
+        dao.upsert(listOf(DailyRangeEntity(source, MetricId.HEART_RATE.key, day, 50.0, 120.0, 70.0, 10, updatedEpochMs = 1)))
+        dao.deleteRange(source, MetricId.HEART_RATE.key, day, day)
+        dao.upsert(listOf(DailyRangeEntity(source, MetricId.HEART_RATE.key, day, 55.0, 125.0, 72.0, 12, updatedEpochMs = 2)))
+        assertThat(dao.observe(MetricId.HEART_RATE.key, day, day).first().single().sampleCount).isEqualTo(12)
+
+        val older = Measurement("a", MetricId.HEART_RATE, at("2030-01-10T12:00:00Z"), at("2030-01-10T12:00:00Z"), 60.0, origin)
+        val newer = older.copy(sourceId = "b", start = at("2030-01-10T13:00:00Z"), end = at("2030-01-10T13:00:00Z"))
+        db.measurementDao().upsert(listOf(older, newer).map { it.toEntity(source) })
+        assertThat(db.measurementDao().latest(source, MetricId.HEART_RATE.key)?.sourceId).isEqualTo("b")
+        db.measurementDao().deleteMetric(source, MetricId.HEART_RATE.key)
+        assertThat(db.measurementDao().latest(source, MetricId.HEART_RATE.key)).isNull()
     }
 
     @Test

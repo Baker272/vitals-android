@@ -56,6 +56,12 @@ interface HealthSource {
      */
     suspend fun readDailyTotals(metric: MetricId, days: ClosedRange<LocalDate>): Map<LocalDate, Double>
 
+    /**
+     * Daily range of a [AggregationKind.RANGE] metric, such as heart rate, for each local day in [days], computed by the source
+     * so raw samples never need to be cached. Days are placed as in [readDailyTotals]. Days with no data are absent.
+     */
+    suspend fun readDailyRanges(metric: MetricId, days: ClosedRange<LocalDate>): Map<LocalDate, DailyRange>
+
     /** Sleep sessions that end in `[start, end)`, oldest first. */
     suspend fun readSleepSessions(start: Instant, end: Instant): List<SleepSession>
 
@@ -67,6 +73,14 @@ interface HealthSource {
 
     /** Changes since [token]. */
     suspend fun changes(token: String): SourceChanges
+}
+
+/** One local day's range of a [AggregationKind.RANGE] metric, in internal units. */
+data class DailyRange(val min: Double, val max: Double, val average: Double, val sampleCount: Long) {
+    init {
+        require(min <= average && average <= max) { "average must lie within [min, max]" }
+        require(sampleCount > 0) { "a range needs at least one sample" }
+    }
 }
 
 /** State of the background sync, shown as "last updated" so a failed sync never blanks a screen. */

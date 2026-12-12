@@ -1,6 +1,7 @@
 package dev.baker272.vitals.core.testing
 
 import dev.baker272.vitals.core.model.AggregationKind
+import dev.baker272.vitals.core.model.DailyRange
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
@@ -56,6 +57,20 @@ class FakeHealthSource(
             .filter { it.metric == metric && it.start.localDate in days }
             .groupBy { it.start.localDate }
             .mapValues { (_, readings) -> readings.groupBy { it.origin.packageName }.values.maxOf { r -> r.sumOf { it.value } } }
+    }
+
+    /** Min, max, mean and count of each local day's readings, across every origin. */
+    override suspend fun readDailyRanges(metric: MetricId, days: ClosedRange<LocalDate>): Map<LocalDate, DailyRange> {
+        readCount++
+        require(MetricCatalog[metric].aggregation == AggregationKind.RANGE) { "readDailyRanges is for RANGE metrics only" }
+        if (metric !in granted) return emptyMap()
+        return dataset.measurements
+            .filter { it.metric == metric && it.start.localDate in days }
+            .groupBy { it.start.localDate }
+            .mapValues { (_, readings) ->
+                val values = readings.map { it.value }
+                DailyRange(values.min(), values.max(), values.average(), values.size.toLong())
+            }
     }
 
     override suspend fun readSleepSessions(start: Instant, end: Instant): List<SleepSession> {
