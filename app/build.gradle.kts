@@ -46,6 +46,13 @@ android {
             val release = signingConfigs.getByName("release")
             signingConfig = if (release.storeFile != null) release else null
         }
+        // Release-like build for :benchmark. Debug-signed so it runs on any device, never handed to the owner.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            isDebuggable = false
+        }
     }
 
     packaging {

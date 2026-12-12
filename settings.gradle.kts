@@ -26,6 +26,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "vitals"
 
 include(":app")
+include(":benchmark")
 
 include(":core:model")
 include(":core:common")
