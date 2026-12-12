@@ -4,12 +4,15 @@ package dev.baker272.vitals.data.healthconnect
 
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.aggregate.AggregationResult
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByDuration
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
@@ -152,6 +155,38 @@ class HealthConnectSourceTest {
     }
 
     @Test
+    fun workoutTotalsComeFromAggregatesOverTheSessionForGrantedMetricsOnly() = runTest {
+        val t0 = Instant.parse("2030-01-10T23:00:00Z")
+        client.records =
+            listOf(
+                ExerciseSessionRecord(
+                    startTime = t0,
+                    startZoneOffset = offset,
+                    endTime = t0.plusSeconds(1800),
+                    endZoneOffset = offset,
+                    metadata = Metadata.activelyRecordedWithId("w1", watch),
+                    exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING
+                )
+            )
+        client.aggregateValues = mapOf(HeartRateRecord.BPM_AVG.metricKey to 141L, HeartRateRecord.BPM_MAX.metricKey to 172L)
+        client.aggregateDoubles =
+            mapOf(DistanceRecord.DISTANCE_TOTAL.metricKey to 5000.0, ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL.metricKey to 310.0)
+        val window = Instant.parse("2030-01-10T00:00:00Z") to Instant.parse("2030-01-12T00:00:00Z")
+
+        val run = source.readWorkouts(window.first, window.second).single()
+
+        assertThat(run.distanceMeters).isEqualTo(5000.0)
+        assertThat(run.activeKilocalories).isNotNull()
+        assertThat(run.averageHeartRate).isEqualTo(141.0)
+        assertThat(run.maxHeartRate).isEqualTo(172.0)
+
+        client.granted = client.granted - readPermission(MetricId.HEART_RATE) - readPermission(MetricId.ACTIVE_CALORIES)
+        val limited = source.readWorkouts(window.first, window.second).single()
+        assertThat(limited.distanceMeters).isEqualTo(5000.0)
+        assertThat(listOf(limited.activeKilocalories, limited.averageHeartRate, limited.maxHeartRate)).containsExactly(null, null, null)
+    }
+
+    @Test
     fun changesMapUpsertsDeletionsAndExpiry() = runTest {
         val hr =
             HeartRateRecord(
@@ -242,7 +277,22 @@ class HealthConnectSourceTest {
 
         override suspend fun <T : Record> readRecord(recordType: KClass<T>, recordId: String): ReadRecordResponse<T> = error("not used")
 
-        override suspend fun aggregate(request: AggregateRequest): AggregationResult = error("not used")
+        var aggregateValues: Map<String, Long> = emptyMap()
+        var aggregateDoubles: Map<String, Double> = emptyMap()
+
+        /** Returns only the scripted values the request asked for, as Health Connect does. */
+        override suspend fun aggregate(request: AggregateRequest): AggregationResult {
+            @Suppress("UNCHECKED_CAST")
+            val asked =
+                (
+                    AggregateRequest::class.java.getDeclaredField("metrics").apply {
+                        isAccessible = true
+                    }.get(request) as Set<AggregateMetric<*>>
+                    )
+                    .map { it.metricKey }
+                    .toSet()
+            return AggregationResult(aggregateValues.filterKeys { it in asked }, aggregateDoubles.filterKeys { it in asked }, emptySet())
+        }
 
         override suspend fun aggregateGroupByDuration(request: AggregateGroupByDurationRequest): List<AggregationResultGroupedByDuration> =
             error("not used")

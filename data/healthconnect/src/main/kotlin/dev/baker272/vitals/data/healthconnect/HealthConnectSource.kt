@@ -39,6 +39,8 @@ class HealthConnectSource(
     private val client: () -> HealthConnectClient,
     private val mapper: RecordMapper
 ) : HealthSource {
+    private val workoutAggregates = WorkoutAggregates(client)
+
     override suspend fun availability(): SourceAvailability = when (sdkStatus()) {
         HealthConnectClient.SDK_AVAILABLE -> SourceAvailability.AVAILABLE
         HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> SourceAvailability.UPDATE_REQUIRED
@@ -115,11 +117,13 @@ class HealthConnectSource(
 
     override suspend fun readWorkouts(start: Instant, end: Instant): List<WorkoutSession> {
         if (!workoutsGranted()) return emptyList()
-        return readAll(ExerciseSessionRecord::class, TimeRangeFilter.between(start, end))
-            .filterIsInstance<ExerciseSessionRecord>()
-            .map(mapper::workout)
-            .filter { !it.start.instant.isBefore(start) && it.start.instant.isBefore(end) }
-            .sortedBy { it.start.instant }
+        val sessions =
+            readAll(ExerciseSessionRecord::class, TimeRangeFilter.between(start, end))
+                .filterIsInstance<ExerciseSessionRecord>()
+                .map(mapper::workout)
+                .filter { !it.start.instant.isBefore(start) && it.start.instant.isBefore(end) }
+                .sortedBy { it.start.instant }
+        return workoutAggregates.fill(sessions, grantedMetrics())
     }
 
     override suspend fun changesToken(metrics: Set<MetricId>): String {
@@ -133,10 +137,11 @@ class HealthConnectSource(
         val response = client().getChanges(token)
         if (response.changesTokenExpired) return SourceChanges.TokenExpired
         val upserted = response.changes.filterIsInstance<UpsertionChange>().map { it.record }
+        val workouts = upserted.filterIsInstance<ExerciseSessionRecord>().map(mapper::workout)
         return SourceChanges.Batch(
             measurements = upserted.flatMap(mapper::measurements),
             sleepSessions = upserted.filterIsInstance<SleepSessionRecord>().map(mapper::sleepSession),
-            workouts = upserted.filterIsInstance<ExerciseSessionRecord>().map(mapper::workout),
+            workouts = if (workouts.isEmpty()) workouts else workoutAggregates.fill(workouts, grantedMetrics()),
             deletedSourceIds = response.changes.filterIsInstance<DeletionChange>().map { it.recordId },
             nextToken = response.nextChangesToken,
             hasMore = response.hasMore
