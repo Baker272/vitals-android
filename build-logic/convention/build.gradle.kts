@@ -32,6 +32,10 @@ gradlePlugin {
             id = "vitals.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidTest") {
+            id = "vitals.android.test"
+            implementationClass = "AndroidTestConventionPlugin"
+        }
         register("androidLibrary") {
             id = "vitals.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
