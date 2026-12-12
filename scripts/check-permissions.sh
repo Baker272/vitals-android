@@ -16,6 +16,14 @@ allowed=(
   "android.permission.FOREGROUND_SERVICE"       # WorkManager long-running work
   "dev.baker272.vitals.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # AndroidX core, app-private
   "dev.baker272.vitals.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # same, debug application id suffix
+  # v0.1 Health Connect reads (app/src/main/AndroidManifest.xml), W8 reviewed. Never history, background, route or write.
+  "android.permission.health.READ_STEPS"
+  "android.permission.health.READ_DISTANCE"
+  "android.permission.health.READ_HEART_RATE"
+  "android.permission.health.READ_RESTING_HEART_RATE"
+  "android.permission.health.READ_SLEEP"
+  "android.permission.health.READ_WEIGHT"
+  "android.permission.health.READ_EXERCISE"
 )
 # Debug builds only: read access for the W1 data availability audit (app/src/debug/AndroidManifest.xml).
 # Never history, background or write access.
