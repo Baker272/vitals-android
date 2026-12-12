@@ -2,7 +2,6 @@ package dev.baker272.vitals.core.model
 
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 /** Whether a data source can be used on this phone. */
 enum class SourceAvailability {
@@ -52,9 +51,10 @@ interface HealthSource {
 
     /**
      * Daily totals of a [AggregationKind.SUM] metric for each local day in [days], using the source's own deduplication
-     * across writing apps. Days with no data are absent from the map, never zero.
+     * across writing apps. Each record counts toward the local day at its own offset, so a travel day splits the way the owner
+     * lived it. Days with no data are absent from the map, never zero.
      */
-    suspend fun readDailyTotals(metric: MetricId, days: ClosedRange<LocalDate>, zone: ZoneId): Map<LocalDate, Double>
+    suspend fun readDailyTotals(metric: MetricId, days: ClosedRange<LocalDate>): Map<LocalDate, Double>
 
     /** Sleep sessions that end in `[start, end)`, oldest first. */
     suspend fun readSleepSessions(start: Instant, end: Instant): List<SleepSession>

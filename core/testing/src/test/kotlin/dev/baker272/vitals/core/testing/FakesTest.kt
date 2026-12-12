@@ -3,10 +3,13 @@ package dev.baker272.vitals.core.testing
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.RecordTime
 import dev.baker272.vitals.core.model.SourceChanges
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -49,12 +52,34 @@ class FakesTest {
     @Test
     fun dailyTotalsDedupeDuplicatedOrigins() = runTest {
         val source = FakeHealthSource(SyntheticDatasets.duplicatedOrigins())
-        val totals = source.readDailyTotals(MetricId.STEPS, end..end, ZoneOffset.UTC)
+        val totals = source.readDailyTotals(MetricId.STEPS, end..end)
         val watchOnly =
             SyntheticDatasets.duplicatedOrigins().measurements
                 .filter { it.metric == MetricId.STEPS && it.start.localDate == end && it.origin == SyntheticDatasets.WATCH }
                 .sumOf { it.value }
         assertThat(totals.getValue(end)).isEqualTo(watchOnly)
+    }
+
+    @Test
+    fun dailyTotalsFollowEachRecordsOwnOffsetOnATravelDay() = runTest {
+        // Two readings 30 minutes apart in UTC: one logged at home (UTC-5), one after landing (UTC+1).
+        val home = ZoneOffset.ofHours(-5)
+        val away = ZoneOffset.ofHours(1)
+        val beforeFlight = Instant.parse("2030-01-11T04:00:00Z") // 23:00 on the 10th at home
+        val afterLanding = Instant.parse("2030-01-11T04:30:00Z") // 05:30 on the 11th abroad
+        fun steps(id: String, at: Instant, offset: ZoneOffset, value: Double) =
+            Measurement(id, MetricId.STEPS, RecordTime(at, offset), RecordTime(at.plusSeconds(60), offset), value, SyntheticDatasets.WATCH)
+        val source =
+            FakeHealthSource(
+                SyntheticDataset(
+                    "travel",
+                    listOf(steps("a", beforeFlight, home, 100.0), steps("b", afterLanding, away, 40.0)),
+                    emptyList(),
+                    emptyList()
+                )
+            )
+        val totals = source.readDailyTotals(MetricId.STEPS, LocalDate.of(2030, 1, 10)..LocalDate.of(2030, 1, 11))
+        assertThat(totals).containsExactly(LocalDate.of(2030, 1, 10), 100.0, LocalDate.of(2030, 1, 11), 40.0)
     }
 
     @Test
