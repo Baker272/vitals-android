@@ -13,6 +13,7 @@ allowed=(
   "android.permission.RECEIVE_BOOT_COMPLETED"   # WorkManager reschedules sync after reboot
   "android.permission.FOREGROUND_SERVICE"       # WorkManager long-running work
   "dev.baker272.vitals.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # AndroidX core, app-private
+  "dev.baker272.vitals.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # same, debug application id suffix
 )
 # Never allowed without a gate, checked explicitly so the failure message is clear.
 forbidden=(

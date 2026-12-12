@@ -39,6 +39,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the release app and can never update over it.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
