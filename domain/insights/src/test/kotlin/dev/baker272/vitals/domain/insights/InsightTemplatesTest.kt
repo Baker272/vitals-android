@@ -45,7 +45,7 @@ class InsightTemplatesTest {
                     "month" to InsightValue.Month(YearMonth.of(2030, 9))
                 )
             )
-        ).isEqualTo("Your weight has drifted up about 2.0 u since September.")
+        ).isEqualTo("Your usual weight has moved up about 2.0 u since September.")
         assertThat(
             render(
                 InsightRules.LongTermChange,
@@ -56,7 +56,7 @@ class InsightTemplatesTest {
                 )
             )
         )
-            .isEqualTo("Your weight has drifted down about 1.0 u since January.")
+            .isEqualTo("Your usual weight has moved down about 1.0 u since January.")
         val week =
             mapOf(
                 "average" to InsightValue.Quantity(105.0),

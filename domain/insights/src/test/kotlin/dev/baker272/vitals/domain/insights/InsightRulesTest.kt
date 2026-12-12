@@ -84,7 +84,10 @@ class InsightRulesTest {
         val insight = InsightRules.LongTermChange.evaluate(creep(later = 106.0), creepWeekEnd)!!
         assertThat(insight.values["trend"]).isEqualTo(InsightValue.Trend(up = true))
         assertThat(insight.values["change"]).isEqualTo(InsightValue.Change(6.0))
-        assertThat(insight.values["month"]).isEqualTo(InsightValue.Month(YearMonth.of(2030, 4)))
+        // The earlier window is 4 to 31 March and the comparison day is 1 April: the month comes from the window's
+        // midpoint, 18 March, so the sentence names the month the old level was measured in.
+        assertThat(insight.baselines.first().windowEnd).isEqualTo(LocalDate.of(2030, 3, 31))
+        assertThat(insight.values["month"]).isEqualTo(InsightValue.Month(YearMonth.of(2030, 3)))
         assertThat(insight.values["threshold"]).isEqualTo(InsightValue.Change(4.0))
         assertThat(insight.baselines.map { it.median }).containsExactly(100.0, 106.0).inOrder()
 

@@ -79,7 +79,8 @@ object InsightRules {
     /**
      * Slow change that a rolling baseline absorbs: the current baseline median against the one from
      * [LOOKBACK_DAYS] days earlier. The threshold is [THRESHOLD_MULTIPLE] times the metric's minimum half width, so
-     * a metric with no minimum half width never reports here.
+     * a metric with no minimum half width never reports here. `{month}` is the month of the earlier window's midpoint,
+     * so it names the period the old level came from.
      */
     object LongTermChange : InsightRule {
         /** About three months, in whole weeks. */
@@ -89,7 +90,7 @@ object InsightRules {
         const val THRESHOLD_MULTIPLE = 2.0
 
         override val id = "long-term-change"
-        override val template = "Your {metric} has drifted {trend} about {change} since {month}."
+        override val template = "Your usual {metric} has moved {trend} about {change} since {month}."
         override val minimumSamples = 8
 
         override fun evaluate(input: MetricInput, weekEnd: LocalDate): Insight? {
@@ -103,10 +104,10 @@ object InsightRules {
             val reportable =
                 now != null && then != null && minOf(now.sampleDays, then.sampleDays) >= required &&
                     threshold > 0.0 && abs(now.median - then.median) >= threshold
-            return if (!reportable) null else insight(input, then, now, thenDay, threshold)
+            return if (!reportable) null else insight(input, then, now, thenDay.minusDays(policy.windowDays / 2L), threshold)
         }
 
-        private fun insight(input: MetricInput, then: Baseline, now: Baseline, thenDay: LocalDate, threshold: Double): Insight {
+        private fun insight(input: MetricInput, then: Baseline, now: Baseline, thenMidpoint: LocalDate, threshold: Double): Insight {
             val delta = now.median - then.median
             return Insight(
                 ruleId = id,
@@ -115,7 +116,7 @@ object InsightRules {
                     mapOf(
                         "trend" to InsightValue.Trend(up = delta > 0),
                         "change" to InsightValue.Change(abs(delta)),
-                        "month" to InsightValue.Month(YearMonth.from(thenDay)),
+                        "month" to InsightValue.Month(YearMonth.from(thenMidpoint)),
                         "thenMedian" to InsightValue.Quantity(then.median),
                         "nowMedian" to InsightValue.Quantity(now.median),
                         "threshold" to InsightValue.Change(threshold)
