@@ -46,3 +46,19 @@ Each entry: date, decision, options, choice, reason. Newest last. Only the lead 
 - **Baseline policy:** 28-day window, 14 minimum days, 4 for sparse metrics (weight, body fat, VO2 max, blood pressure). These are placeholders that W5 owns and may change with evidence.
 - **Reason:** W2 to W5 need agreed domain types to build fixtures and screens. Adding a metric stays one descriptor plus one mapper.
 - **Follow-up:** Workout max heart rate and heart rate zones are added when W4 starts workout detail (v0.2).
+
+## 2026-12-12 Revoked permission purges that metric's cache
+
+- **Decision:** When the owner revokes a Health Connect read permission, the next sync deletes that metric's cached rows (readings, daily totals, daily ranges, and sleep or workout sessions for those types) and the UI shows "permission missing".
+- **Options:** Keep cached rows and stop updating; purge.
+- **Reason:** Revoking reads as "stop having this". The source data stays in Health Connect, so re-granting re-reads it.
+
+## 2026-12-12 Heart rate is cached as a daily range
+
+- **Decision:** For v0.1, heart rate is stored as a per-day range (min, max, average, sample count) plus the latest sample, not every raw sample (schema 2, `daily_range`).
+- **Reason:** Raw watch samples grow without bound and v0.1 only shows current, resting and range. W8 review of #18.
+
+## 2026-12-12 Release gate G1
+
+- **Decision:** No build handed to the owner may request Health Connect permissions until `MainActivity` routes the rationale and usage intents to the privacy screen, and that screen lists every type read, why, and on-device storage.
+- **Reason:** W8 review of #18 (`docs/safety/2026-12-12-v01-healthconnect-permissions.md`).
