@@ -19,17 +19,16 @@ class StartupBenchmark {
     val rule = MacrobenchmarkRule()
 
     @Test
-    fun coldStartup() =
-        rule.measureRepeated(
-            packageName = TARGET_PACKAGE,
-            metrics = listOf(StartupTimingMetric()),
-            compilationMode = CompilationMode.DEFAULT,
-            startupMode = StartupMode.COLD,
-            iterations = ITERATIONS,
-        ) {
-            pressHome()
-            startActivityAndWait()
-        }
+    fun coldStartup() = rule.measureRepeated(
+        packageName = TARGET_PACKAGE,
+        metrics = listOf(StartupTimingMetric()),
+        compilationMode = CompilationMode.DEFAULT,
+        startupMode = StartupMode.COLD,
+        iterations = ITERATIONS
+    ) {
+        pressHome()
+        startActivityAndWait()
+    }
 
     private companion object {
         const val TARGET_PACKAGE = "dev.baker272.vitals"
