@@ -46,6 +46,9 @@ interface HealthSource {
     /** Metrics whose read access is currently granted. */
     suspend fun grantedMetrics(): Set<MetricId>
 
+    /** Whether workouts can be read. Workouts are not a metric but have their own read access. */
+    suspend fun workoutsGranted(): Boolean
+
     /** Raw readings of [metric] with a start in `[start, end)`, oldest first. */
     suspend fun readMeasurements(metric: MetricId, start: Instant, end: Instant): List<Measurement>
 

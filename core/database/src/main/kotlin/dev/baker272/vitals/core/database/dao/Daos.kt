@@ -81,6 +81,14 @@ interface DailyTotalDao {
     @Query("DELETE FROM daily_total WHERE source = :source AND metric = :metric AND local_epoch_day BETWEEN :fromDay AND :toDay")
     suspend fun deleteRange(source: String, metric: String, fromDay: Long, toDay: Long)
 
+    /** Removes every total of [metric] from [source], when its read access is revoked. */
+    @Query("DELETE FROM daily_total WHERE source = :source AND metric = :metric")
+    suspend fun deleteMetric(source: String, metric: String)
+
+    /** Distinct metric keys that have at least one cached total. */
+    @Query("SELECT DISTINCT metric FROM daily_total")
+    fun observeMetricsWithData(): Flow<List<String>>
+
     /** Totals of [metric] on local days `[fromDay, toDay]`, oldest first. */
     @Query("SELECT * FROM daily_total WHERE metric = :metric AND local_epoch_day BETWEEN :fromDay AND :toDay ORDER BY local_epoch_day")
     fun observe(metric: String, fromDay: Long, toDay: Long): Flow<List<DailyTotalEntity>>
@@ -96,6 +104,14 @@ interface DailyRangeDao {
     /** Removes [source]'s ranges of [metric] on local days `[fromDay, toDay]` before fresh ranges replace them. */
     @Query("DELETE FROM daily_range WHERE source = :source AND metric = :metric AND local_epoch_day BETWEEN :fromDay AND :toDay")
     suspend fun deleteRange(source: String, metric: String, fromDay: Long, toDay: Long)
+
+    /** Removes every range of [metric] from [source], when its read access is revoked. */
+    @Query("DELETE FROM daily_range WHERE source = :source AND metric = :metric")
+    suspend fun deleteMetric(source: String, metric: String)
+
+    /** Distinct metric keys that have at least one cached range. */
+    @Query("SELECT DISTINCT metric FROM daily_range")
+    fun observeMetricsWithData(): Flow<List<String>>
 
     /** Ranges of [metric] on local days `[fromDay, toDay]`, oldest first. */
     @Query("SELECT * FROM daily_range WHERE metric = :metric AND local_epoch_day BETWEEN :fromDay AND :toDay ORDER BY local_epoch_day")
@@ -140,6 +156,14 @@ interface SleepDao {
     @Query("DELETE FROM sleep_session WHERE source = :source AND end_epoch_ms >= :fromMs AND end_epoch_ms < :toMs")
     suspend fun deleteRange(source: String, fromMs: Long, toMs: Long)
 
+    /** Removes every session from [source], when sleep read access is revoked; stages cascade. */
+    @Query("DELETE FROM sleep_session WHERE source = :source")
+    suspend fun deleteAll(source: String)
+
+    /** Whether any sleep session is cached. */
+    @Query("SELECT EXISTS(SELECT 1 FROM sleep_session)")
+    fun observeHasData(): Flow<Boolean>
+
     /** Removes sessions deleted at the source; their stages cascade. */
     @Query("DELETE FROM sleep_session WHERE source = :source AND source_id IN (:sourceIds)")
     suspend fun deleteBySourceIds(source: String, sourceIds: List<String>)
@@ -159,6 +183,10 @@ interface WorkoutDao {
     /** Removes [source]'s workouts that start in `[fromMs, toMs)` before a time-range resync replaces them. */
     @Query("DELETE FROM workout WHERE source = :source AND start_epoch_ms >= :fromMs AND start_epoch_ms < :toMs")
     suspend fun deleteRange(source: String, fromMs: Long, toMs: Long)
+
+    /** Removes every workout from [source], when workout read access is revoked. */
+    @Query("DELETE FROM workout WHERE source = :source")
+    suspend fun deleteAll(source: String)
 
     /** Removes workouts deleted at the source. */
     @Query("DELETE FROM workout WHERE source = :source AND source_id IN (:sourceIds)")
