@@ -1,0 +1,83 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.vitals.android.application)
+    alias(libs.plugins.vitals.android.compose)
+    alias(libs.plugins.vitals.android.hilt)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+// Release signing is read from a keystore.properties file or environment variables that never enter the repo.
+val signingProps =
+    Properties().apply {
+        val file = rootProject.file("keystore.properties")
+        if (file.exists()) file.inputStream().use(::load)
+    }
+
+fun signingValue(key: String): String? = signingProps.getProperty(key) ?: System.getenv("VITALS_${key.uppercase()}")
+
+android {
+    namespace = "dev.baker272.vitals"
+
+    defaultConfig {
+        applicationId = "dev.baker272.vitals"
+        versionCode = 1
+        versionName = "0.0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val storePath = signingValue("store_file")
+            if (storePath != null) {
+                storeFile = file(storePath)
+                storePassword = signingValue("store_password")
+                keyAlias = signingValue("key_alias")
+                keyPassword = signingValue("key_password")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val release = signingConfigs.getByName("release")
+            signingConfig = if (release.storeFile != null) release else null
+        }
+    }
+
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+}
+
+dependencies {
+    implementation(projects.core.model)
+    implementation(projects.core.common)
+    implementation(projects.core.designsystem)
+    implementation(projects.data.repository)
+
+    implementation(projects.feature.onboarding)
+    implementation(projects.feature.today)
+    implementation(projects.feature.metric)
+    implementation(projects.feature.workouts)
+    implementation(projects.feature.sleep)
+    implementation(projects.feature.insights)
+    implementation(projects.feature.settings)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.truth)
+}
