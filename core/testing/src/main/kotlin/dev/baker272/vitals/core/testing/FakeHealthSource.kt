@@ -10,7 +10,6 @@ import dev.baker272.vitals.core.model.SourceChanges
 import dev.baker272.vitals.core.model.WorkoutSession
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Scripted [dev.baker272.vitals.core.model.HealthSource] backed by a [SyntheticDataset].
@@ -47,9 +46,9 @@ class FakeHealthSource(
 
     /**
      * Sums each origin's readings per local day and keeps the largest origin total, a simple stand-in for Health Connect's
-     * priority-based deduplication. Days are taken from each record's own offset; [zone] is accepted for interface parity.
+     * priority-based deduplication. Days are taken from each record's own offset, as Health Connect does.
      */
-    override suspend fun readDailyTotals(metric: MetricId, days: ClosedRange<LocalDate>, zone: ZoneId): Map<LocalDate, Double> {
+    override suspend fun readDailyTotals(metric: MetricId, days: ClosedRange<LocalDate>): Map<LocalDate, Double> {
         readCount++
         require(MetricCatalog[metric].aggregation == AggregationKind.SUM) { "readDailyTotals is for SUM metrics only" }
         if (metric !in granted) return emptyMap()
