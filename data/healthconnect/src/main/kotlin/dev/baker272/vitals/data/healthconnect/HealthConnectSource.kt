@@ -10,6 +10,7 @@ import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import dev.baker272.vitals.core.model.DailyRange
 import dev.baker272.vitals.core.model.HealthSource
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricId
@@ -32,6 +33,7 @@ import kotlin.reflect.KClass
  * @param sdkStatus returns a `HealthConnectClient.SDK_*` status; checked before any client call.
  * @param client creates the client; only called when the SDK is available.
  */
+@Suppress("TooManyFunctions") // One override per HealthSource read plus small private helpers.
 class HealthConnectSource(
     private val sdkStatus: () -> Int,
     private val client: () -> HealthConnectClient,
@@ -74,6 +76,30 @@ class HealthConnectSource(
             )
         return groups
             .mapNotNull { group -> total.valueIn(group.result)?.let { group.startTime.toLocalDate() to it } }
+            .toMap()
+    }
+
+    /** Uses Health Connect's min, max, average and count aggregates per local day, placed as in [readDailyTotals]. */
+    override suspend fun readDailyRanges(metric: MetricId, days: ClosedRange<LocalDate>): Map<LocalDate, DailyRange> {
+        val range = requireNotNull(DAILY_RANGE_METRICS[metric]) { "$metric has no daily range" }
+        if (metric !in grantedMetrics()) return emptyMap()
+        val groups =
+            client().aggregateGroupByPeriod(
+                AggregateGroupByPeriodRequest(
+                    metrics = range.all,
+                    timeRangeFilter = TimeRangeFilter.between(days.start.atStartOfDay(), days.endInclusive.plusDays(1).atStartOfDay()),
+                    timeRangeSlicer = Period.ofDays(1)
+                )
+            )
+        return groups
+            .mapNotNull { group ->
+                val result = group.result
+                val min = result[range.min] ?: return@mapNotNull null
+                val max = result[range.max] ?: return@mapNotNull null
+                val average = result[range.average] ?: return@mapNotNull null
+                val count = result[range.count]?.takeIf { it > 0 } ?: return@mapNotNull null
+                group.startTime.toLocalDate() to DailyRange(min.toDouble(), max.toDouble(), average.toDouble(), count)
+            }
             .toMap()
     }
 

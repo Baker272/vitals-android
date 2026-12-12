@@ -27,6 +27,10 @@ object DatabaseModule {
     @Provides
     fun dailyTotalDao(db: VitalsDatabase) = db.dailyTotalDao()
 
+    /** Daily ranges DAO. */
+    @Provides
+    fun dailyRangeDao(db: VitalsDatabase) = db.dailyRangeDao()
+
     /** Sleep DAO. */
     @Provides
     fun sleepDao(db: VitalsDatabase) = db.sleepDao()

@@ -69,3 +69,21 @@ internal val DAILY_TOTAL_METRICS: Map<MetricId, DailyTotalMetric<*>> =
         MetricId.ACTIVE_CALORIES to DailyTotalMetric(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL, Energy::inKilocalories),
         MetricId.TOTAL_CALORIES to DailyTotalMetric(TotalCaloriesBurnedRecord.ENERGY_TOTAL, Energy::inKilocalories)
     )
+
+/** Aggregate metrics that give a RANGE metric's daily range without reading its raw samples. */
+internal class DailyRangeMetric(
+    val min: AggregateMetric<Long>,
+    val max: AggregateMetric<Long>,
+    val average: AggregateMetric<Long>,
+    val count: AggregateMetric<Long>
+) {
+    /** Every aggregate this range needs, for one request. */
+    val all: Set<AggregateMetric<Long>> = setOf(min, max, average, count)
+}
+
+/** Daily range aggregates for every RANGE metric. */
+internal val DAILY_RANGE_METRICS: Map<MetricId, DailyRangeMetric> =
+    mapOf(
+        MetricId.HEART_RATE to
+            DailyRangeMetric(HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX, HeartRateRecord.BPM_AVG, HeartRateRecord.MEASUREMENTS_COUNT)
+    )

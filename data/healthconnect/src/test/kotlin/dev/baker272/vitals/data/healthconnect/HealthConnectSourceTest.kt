@@ -28,6 +28,7 @@ import androidx.health.connect.client.response.ReadRecordResponse
 import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.model.DailyRange
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.SourceAvailability
 import dev.baker272.vitals.core.model.SourceChanges
@@ -117,6 +118,37 @@ class HealthConnectSourceTest {
         assertThat(filter.localStartTime).isEqualTo(LocalDate.of(2030, 1, 10).atStartOfDay())
         assertThat(filter.localEndTime).isEqualTo(LocalDate.of(2030, 1, 13).atStartOfDay())
         assertThat(filter.startTime).isNull()
+    }
+
+    @Test
+    fun dailyRangesUseHeartRateAggregatesAndSkipEmptyDays() = runTest {
+        val day = LocalDate.of(2030, 1, 10)
+        val values =
+            mapOf(
+                HeartRateRecord.BPM_MIN.metricKey to 52L,
+                HeartRateRecord.BPM_MAX.metricKey to 131L,
+                HeartRateRecord.BPM_AVG.metricKey to 71L,
+                HeartRateRecord.MEASUREMENTS_COUNT.metricKey to 288L
+            )
+        client.periodGroups =
+            listOf(
+                AggregationResultGroupedByPeriod(
+                    AggregationResult(values, emptyMap(), emptySet()),
+                    day.atStartOfDay(),
+                    day.plusDays(1).atStartOfDay()
+                ),
+                AggregationResultGroupedByPeriod(
+                    AggregationResult(emptyMap(), emptyMap(), emptySet()),
+                    day.plusDays(1).atStartOfDay(),
+                    day.plusDays(2).atStartOfDay()
+                )
+            )
+
+        val ranges = source.readDailyRanges(MetricId.HEART_RATE, day..day.plusDays(1))
+
+        assertThat(ranges).containsExactly(day, DailyRange(52.0, 131.0, 71.0, 288L))
+        client.granted = client.granted - readPermission(MetricId.HEART_RATE)
+        assertThat(source.readDailyRanges(MetricId.HEART_RATE, day..day)).isEmpty()
     }
 
     @Test

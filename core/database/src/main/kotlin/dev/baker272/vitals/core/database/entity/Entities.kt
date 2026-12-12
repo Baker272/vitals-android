@@ -56,6 +56,22 @@ data class DailyTotalEntity(
     @ColumnInfo(name = "updated_epoch_ms") val updatedEpochMs: Long
 )
 
+/**
+ * One source's daily range for a RANGE metric such as heart rate, computed by the source so raw samples are not cached.
+ * Keyed like [DailyTotalEntity].
+ */
+@Entity(tableName = "daily_range", primaryKeys = ["source", "metric", "local_epoch_day"])
+data class DailyRangeEntity(
+    val source: String,
+    val metric: String,
+    @ColumnInfo(name = "local_epoch_day") val localEpochDay: Long,
+    val min: Double,
+    val max: Double,
+    val average: Double,
+    @ColumnInfo(name = "sample_count") val sampleCount: Long,
+    @ColumnInfo(name = "updated_epoch_ms") val updatedEpochMs: Long
+)
+
 /** One sleep session. Stages live in [SleepStageEntity]. `end_local_epoch_day` is the day the owner woke up. */
 @Entity(
     tableName = "sleep_session",
@@ -112,10 +128,18 @@ data class WorkoutEntity(
     @Embedded val origin: OriginColumns
 )
 
-/** Per-source sync bookkeeping: the changes token and the last successful sync. */
+/**
+ * Per-source sync bookkeeping.
+ *
+ * @property tokenScope sorted, comma-separated metric keys that [changesToken] follows. When the granted metrics differ, the
+ *   token no longer covers them and the next sync is a full resync.
+ * @property lastFullSyncEpochMs time of the last bounded time-range resync, used to schedule the periodic one.
+ */
 @Entity(tableName = "sync_state")
 data class SyncStateEntity(
     @PrimaryKey val source: String,
     @ColumnInfo(name = "changes_token") val changesToken: String?,
-    @ColumnInfo(name = "last_success_epoch_ms") val lastSuccessEpochMs: Long?
+    @ColumnInfo(name = "last_success_epoch_ms") val lastSuccessEpochMs: Long?,
+    @ColumnInfo(name = "token_scope") val tokenScope: String? = null,
+    @ColumnInfo(name = "last_full_sync_epoch_ms") val lastFullSyncEpochMs: Long? = null
 )
