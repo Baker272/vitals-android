@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api(projects.core.model)
     api(projects.core.common)
+    api(projects.data.repository)
     api(libs.junit4)
     api(libs.kotlinx.coroutines.test)
     api(libs.truth)
