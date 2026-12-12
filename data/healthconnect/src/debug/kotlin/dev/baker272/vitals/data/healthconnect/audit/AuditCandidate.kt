@@ -4,7 +4,6 @@ import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
-import androidx.health.connect.client.records.BasalBodyTemperatureRecord
 import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BloodGlucoseRecord
 import androidx.health.connect.client.records.BloodPressureRecord
@@ -50,8 +49,9 @@ data class AuditCandidate(val name: String, val type: KClass<out Record>, val fe
 }
 
 /**
- * Every record type a wearable, phone or scale could plausibly write. Reproductive health, nutrition and medical records are left
- * out on purpose: the watch does not record them and the audit should not ask for them.
+ * Every record type a wearable, phone or scale could plausibly write. Reproductive and cycle tracking types (including basal
+ * body temperature), nutrition and medical records are left out on purpose: the watch does not record them and the audit
+ * should not ask for them.
  */
 @OptIn(ExperimentalMindfulnessSessionApi::class)
 val auditCandidates: List<AuditCandidate> =
@@ -75,7 +75,6 @@ val auditCandidates: List<AuditCandidate> =
         AuditCandidate("RespiratoryRate", RespiratoryRateRecord::class),
         AuditCandidate("SkinTemperature", SkinTemperatureRecord::class, HealthConnectFeatures.FEATURE_SKIN_TEMPERATURE),
         AuditCandidate("BodyTemperature", BodyTemperatureRecord::class),
-        AuditCandidate("BasalBodyTemperature", BasalBodyTemperatureRecord::class),
         AuditCandidate("SleepSession", SleepSessionRecord::class),
         AuditCandidate("MindfulnessSession", MindfulnessSessionRecord::class, HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION),
         AuditCandidate("Weight", WeightRecord::class),

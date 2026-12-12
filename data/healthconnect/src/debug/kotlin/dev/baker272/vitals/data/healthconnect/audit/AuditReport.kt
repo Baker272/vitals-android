@@ -46,6 +46,23 @@ object AuditReportFormatter {
     private const val SMALL_BUCKET_MAX = 10
     private const val MEDIUM_BUCKET_MAX = 100
 
+    /** Label for any writer outside [knownPackages] in the public summary. */
+    const val OTHER_APP = "other app"
+
+    /**
+     * Writers that may be named in the public summary. Any other package could reveal which health apps the owner uses,
+     * so it is generalized to [OTHER_APP] (W8 review, 2026-12-12).
+     */
+    val knownPackages: Set<String> =
+        setOf(
+            "com.sec.android.app.shealth", // Samsung Health
+            "com.withings.wiscale2", // Withings
+            "com.google.android.apps.healthdata", // Health Connect app
+            "com.android.healthconnect.controller", // Health Connect system module
+            "dev.baker272.vitals", // this app
+            "dev.baker272.vitals.debug" // this app, debug build
+        )
+
     /** Count buckets allowed in the public repository (AGENTS.md section 10). */
     fun bucket(count: Int): String = when {
         count <= 0 -> "0"
@@ -93,7 +110,7 @@ object AuditReportFormatter {
     }
 
     /**
-     * Anonymized summary safe for the public repository: type, present or absent, writing packages and a bucketed count.
+     * Anonymized summary safe for the public repository: type, present or absent, known writing packages and a bucketed count.
      * No timestamps, no exact counts, no device details.
      */
     fun anonymizedSummary(result: AuditResult): String = buildString {
@@ -107,7 +124,13 @@ object AuditReportFormatter {
             } else {
                 e.state.label()
             }
-            val packages = e.originPackages.keys.sorted().joinToString(", ").ifEmpty { "none" }
+            val packages =
+                e.originPackages.keys
+                    .map { if (it in knownPackages) it else OTHER_APP }
+                    .distinct()
+                    .sorted()
+                    .joinToString(", ")
+                    .ifEmpty { "none" }
             appendLine("| ${e.name} | $present | $packages | ${bucket(e.recordCount)} |")
         }
     }
