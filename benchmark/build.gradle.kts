@@ -5,7 +5,6 @@ plugins {
 android {
     namespace = "dev.baker272.vitals.benchmark"
     targetProjectPath = ":app"
-    // Benchmarks only make sense on a real device; the emulator gives misleading numbers.
     experimentalProperties["android.experimental.self-instrumenting"] = true
 
     defaultConfig {

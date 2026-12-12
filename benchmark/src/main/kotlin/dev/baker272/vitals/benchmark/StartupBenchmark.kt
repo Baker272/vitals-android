@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
 
 /**
  * Cold start of the app. Scroll and chart scrub benchmarks for Today and metric detail
- * arrive with the real screens; this proves the module wiring.
+ * arrive with the real screens; this proves the module wiring. Run on a real device only, the
+ * emulator gives misleading numbers.
  */
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {
@@ -31,7 +32,7 @@ class StartupBenchmark {
     }
 
     private companion object {
-        const val TARGET_PACKAGE = "dev.baker272.vitals"
+        const val TARGET_PACKAGE = "dev.baker272.vitals.benchmark"
         const val ITERATIONS = 5
     }
 }
