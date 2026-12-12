@@ -5,5 +5,10 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.core.model)
+    api(projects.core.model)
+    implementation(libs.kotlinx.coroutines.core)
+
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.turbine)
 }
