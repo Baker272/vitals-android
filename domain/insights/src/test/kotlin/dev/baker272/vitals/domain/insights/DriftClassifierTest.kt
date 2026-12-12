@@ -142,6 +142,26 @@ class DriftClassifierTest {
     }
 
     @Test
+    fun `a lasting drift is judged against the range from before it began`() {
+        // Without freezing, 120 would reach the 90th percentile of a rolling window within a few days.
+        val state = drifting(classify(STEADY_28 + List(14) { high }))
+        assertThat(state.since).isEqualTo(firstTestDay)
+        assertThat(state.readingsInDirection).isEqualTo(14)
+        assertThat(state.baseline.windowEnd).isEqualTo(firstTestDay.minusDays(1))
+        assertThat(state.baseline.high).isEqualTo(110.0)
+    }
+
+    @Test
+    fun `a drift that lasts a full window becomes the new usual range`() {
+        val values = STEADY_28 + List(30) { high }
+        assertThat(classify(values, asOf = firstTestDay.plusDays(27))).isInstanceOf(DriftState.Drifting::class.java)
+        val state = classify(values)
+        assertThat(state).isInstanceOf(DriftState.Steady::class.java)
+        state as DriftState.Steady
+        assertThat(state.baseline.median).isEqualTo(high)
+    }
+
+    @Test
     fun `a gap of up to two days keeps the run going`() {
         val state = drifting(classify(STEADY_28 + listOf(high, high, null, null, high)))
         assertThat(state.since).isEqualTo(firstTestDay)

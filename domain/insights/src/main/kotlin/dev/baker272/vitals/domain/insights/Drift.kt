@@ -86,8 +86,12 @@ data class DriftPolicy(val enterAfterReadings: Int, val exitAfterReadings: Int, 
  * Classifies a daily series as steady or drifting.
  *
  * The series is walked oldest first. Each day with a reading is judged against the baseline from the days before it,
- * so a drift never hides inside its own baseline on the day it starts. Because the window keeps rolling, a lasting
- * change becomes the new usual range after a few weeks and the badge returns to steady.
+ * so a drift never hides inside its own baseline on the day it starts.
+ *
+ * Once a drift is reported, later readings are judged against the baseline from before the drift began. Without this,
+ * the drift's own days would fill the top or bottom tenth of a rolling window within a few days and hide it. After
+ * the drift has lasted a full baseline window, readings are judged against the rolling baseline again, which by then
+ * is made of the new level: a lasting change becomes the new usual range and the badge returns to steady.
  */
 object DriftClassifier {
     /**
@@ -113,7 +117,7 @@ object DriftClassifier {
         for (day in readings) {
             val previous = last
             if (previous != null && missingDaysBetween(previous.reading.date, day.date) > drift.maxGapDays) tracker.reset()
-            val result = BaselineCalculator.baselineFor(series, rangePolicy, day.date)
+            val result = BaselineCalculator.baselineFor(series, rangePolicy, judgeAgainst(tracker.activeSince, day.date, rangePolicy))
             when (result) {
                 is BaselineResult.NotEnoughData -> tracker.reset()
                 is BaselineResult.Available -> tracker.observe(day.date, positionOf(day.value, result.baseline))
@@ -127,6 +131,10 @@ object DriftClassifier {
             else -> tracker.stateFor(last)
         }
     }
+
+    /** The day whose baseline judges [day]: the drift's first day while a drift is younger than the window. */
+    private fun judgeAgainst(activeSince: LocalDate?, day: LocalDate, policy: TypicalRangePolicy.PersonalBaseline): LocalDate =
+        if (activeSince != null && ChronoUnit.DAYS.between(activeSince, day) < policy.windowDays) activeSince else day
 
     private fun positionOf(value: Double, baseline: Baseline): DriftDirection? = when {
         value > baseline.high -> DriftDirection.ABOVE
@@ -164,6 +172,9 @@ object DriftClassifier {
         private val runs = DriftDirection.entries.associateWith { Run() }
         private val readingsAway = DriftDirection.entries.associateWithTo(mutableMapOf()) { 0 }
         private var active: Active? = null
+
+        /** First day of the reported drift, or null when steady. */
+        val activeSince: LocalDate? get() = active?.since
 
         /** Forgets everything, after a long gap or when the baseline lapses. */
         fun reset() {
