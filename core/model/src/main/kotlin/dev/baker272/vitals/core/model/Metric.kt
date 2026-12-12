@@ -88,13 +88,33 @@ sealed interface TypicalRangePolicy {
 
     /**
      * A rolling personal baseline over [windowDays] local days, available once at least [minimumDays] days have data.
+     *
+     * @property minimumHalfWidth smallest distance, in the metric's internal unit, between the median and either edge
+     *   of the usual range. It stops very consistent readings from producing a range so narrow that normal noise
+     *   looks like a change.
+     * @property cadence how often the metric is expected to have a reading, which sets how drift tolerates gaps.
      */
-    data class PersonalBaseline(val windowDays: Int, val minimumDays: Int) : TypicalRangePolicy {
+    data class PersonalBaseline(
+        val windowDays: Int,
+        val minimumDays: Int,
+        val minimumHalfWidth: Double = 0.0,
+        val cadence: ReadingCadence = ReadingCadence.DAILY
+    ) : TypicalRangePolicy {
         init {
             require(windowDays > 0) { "windowDays must be positive" }
             require(minimumDays in 1..windowDays) { "minimumDays must be within 1..windowDays" }
+            require(minimumHalfWidth.isFinite() && minimumHalfWidth >= 0.0) { "minimumHalfWidth must be finite and not negative" }
         }
     }
+}
+
+/** How often a metric is expected to have a reading. */
+enum class ReadingCadence {
+    /** Most days, for example anything the watch records continuously or every night. */
+    DAILY,
+
+    /** Now and then, for example a weigh-in or a manual blood pressure reading. */
+    OCCASIONAL
 }
 
 /**

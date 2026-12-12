@@ -2,21 +2,36 @@ package dev.baker272.vitals.core.model
 
 /** The single source of truth for metric descriptors. Every [MetricId] has exactly one descriptor here. */
 object MetricCatalog {
-    private val baseline = TypicalRangePolicy.PersonalBaseline(windowDays = 28, minimumDays = 14)
-    private val sparseBaseline = TypicalRangePolicy.PersonalBaseline(windowDays = 28, minimumDays = 4)
+    /** Window for metrics with a reading most days: four weeks, so every weekday appears four times. */
+    private const val DAILY_WINDOW_DAYS = 28
+
+    /** A daily baseline needs half its window with data, so a few days off the watch do not hide it. */
+    private const val DAILY_MINIMUM_DAYS = 14
+
+    /** Window for occasional readings: eight weeks, so a weekly weigh-in yields about eight readings. */
+    private const val OCCASIONAL_WINDOW_DAYS = 56
+
+    /** An occasional baseline appears after four readings, about a month of weekly weigh-ins. */
+    private const val OCCASIONAL_MINIMUM_DAYS = 4
+
+    private fun daily(minimumHalfWidth: Double) =
+        TypicalRangePolicy.PersonalBaseline(DAILY_WINDOW_DAYS, DAILY_MINIMUM_DAYS, minimumHalfWidth, ReadingCadence.DAILY)
+
+    private fun occasional(minimumHalfWidth: Double) =
+        TypicalRangePolicy.PersonalBaseline(OCCASIONAL_WINDOW_DAYS, OCCASIONAL_MINIMUM_DAYS, minimumHalfWidth, ReadingCadence.OCCASIONAL)
 
     /** All descriptors, in default display order. */
     val all: List<MetricDescriptor> =
         listOf(
-            MetricDescriptor(MetricId.STEPS, "Steps", MetricUnit.COUNT, AggregationKind.SUM, ChartKind.BAR, baseline),
-            MetricDescriptor(MetricId.DISTANCE, "Distance", MetricUnit.METERS, AggregationKind.SUM, ChartKind.BAR, baseline),
+            MetricDescriptor(MetricId.STEPS, "Steps", MetricUnit.COUNT, AggregationKind.SUM, ChartKind.BAR, daily(500.0)),
+            MetricDescriptor(MetricId.DISTANCE, "Distance", MetricUnit.METERS, AggregationKind.SUM, ChartKind.BAR, daily(400.0)),
             MetricDescriptor(
                 MetricId.FLOORS_CLIMBED,
                 "Floors climbed",
                 MetricUnit.COUNT,
                 AggregationKind.SUM,
                 ChartKind.BAR,
-                baseline
+                daily(2.0)
             ),
             MetricDescriptor(
                 MetricId.ACTIVE_CALORIES,
@@ -24,7 +39,7 @@ object MetricCatalog {
                 MetricUnit.KILOCALORIES,
                 AggregationKind.SUM,
                 ChartKind.BAR,
-                baseline
+                daily(50.0)
             ),
             MetricDescriptor(
                 MetricId.TOTAL_CALORIES,
@@ -32,7 +47,7 @@ object MetricCatalog {
                 MetricUnit.KILOCALORIES,
                 AggregationKind.SUM,
                 ChartKind.BAR,
-                baseline
+                daily(100.0)
             ),
             MetricDescriptor(
                 MetricId.HEART_RATE,
@@ -48,7 +63,7 @@ object MetricCatalog {
                 MetricUnit.BEATS_PER_MINUTE,
                 AggregationKind.LATEST,
                 ChartKind.LINE,
-                baseline
+                daily(2.0)
             ),
             MetricDescriptor(
                 MetricId.HEART_RATE_VARIABILITY,
@@ -56,7 +71,7 @@ object MetricCatalog {
                 MetricUnit.MILLISECONDS,
                 AggregationKind.AVERAGE,
                 ChartKind.LINE,
-                baseline
+                daily(4.0)
             ),
             MetricDescriptor(
                 MetricId.OXYGEN_SATURATION,
@@ -64,7 +79,7 @@ object MetricCatalog {
                 MetricUnit.PERCENT,
                 AggregationKind.AVERAGE,
                 ChartKind.LINE,
-                baseline
+                daily(1.0)
             ),
             MetricDescriptor(
                 MetricId.RESPIRATORY_RATE,
@@ -72,7 +87,7 @@ object MetricCatalog {
                 MetricUnit.BREATHS_PER_MINUTE,
                 AggregationKind.AVERAGE,
                 ChartKind.LINE,
-                baseline
+                daily(0.5)
             ),
             MetricDescriptor(
                 MetricId.SKIN_TEMPERATURE_DELTA,
@@ -80,7 +95,7 @@ object MetricCatalog {
                 MetricUnit.DEGREES_CELSIUS_DELTA,
                 AggregationKind.AVERAGE,
                 ChartKind.LINE,
-                baseline
+                daily(0.2)
             ),
             MetricDescriptor(
                 MetricId.SLEEP_DURATION,
@@ -88,7 +103,7 @@ object MetricCatalog {
                 MetricUnit.SECONDS,
                 AggregationKind.DURATION,
                 ChartKind.SLEEP_STAGES,
-                baseline
+                daily(1800.0)
             ),
             MetricDescriptor(
                 MetricId.WEIGHT,
@@ -96,16 +111,16 @@ object MetricCatalog {
                 MetricUnit.KILOGRAMS,
                 AggregationKind.LATEST,
                 ChartKind.POINTS,
-                sparseBaseline
+                occasional(0.5)
             ),
-            MetricDescriptor(MetricId.BODY_FAT, "Body fat", MetricUnit.PERCENT, AggregationKind.LATEST, ChartKind.POINTS, sparseBaseline),
+            MetricDescriptor(MetricId.BODY_FAT, "Body fat", MetricUnit.PERCENT, AggregationKind.LATEST, ChartKind.POINTS, occasional(0.5)),
             MetricDescriptor(
                 MetricId.VO2_MAX,
                 "VO2 max",
                 MetricUnit.ML_PER_KG_PER_MINUTE,
                 AggregationKind.LATEST,
                 ChartKind.POINTS,
-                sparseBaseline
+                occasional(1.0)
             ),
             MetricDescriptor(
                 MetricId.BLOOD_PRESSURE_SYSTOLIC,
@@ -113,7 +128,7 @@ object MetricCatalog {
                 MetricUnit.MILLIMETERS_OF_MERCURY,
                 AggregationKind.LATEST,
                 ChartKind.POINTS,
-                sparseBaseline
+                occasional(4.0)
             ),
             MetricDescriptor(
                 MetricId.BLOOD_PRESSURE_DIASTOLIC,
@@ -121,7 +136,7 @@ object MetricCatalog {
                 MetricUnit.MILLIMETERS_OF_MERCURY,
                 AggregationKind.LATEST,
                 ChartKind.POINTS,
-                sparseBaseline
+                occasional(3.0)
             )
         )
 

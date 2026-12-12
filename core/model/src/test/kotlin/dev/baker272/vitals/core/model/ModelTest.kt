@@ -20,6 +20,27 @@ class ModelTest {
     }
 
     @Test
+    fun `spot measurements use occasional baselines and continuous metrics use daily ones`() {
+        MetricCatalog.all.forEach { descriptor ->
+            val policy = descriptor.typicalRange as? TypicalRangePolicy.PersonalBaseline ?: return@forEach
+            val expected = if (descriptor.chartKind == ChartKind.POINTS) ReadingCadence.OCCASIONAL else ReadingCadence.DAILY
+            assertThat(policy.cadence).isEqualTo(expected)
+            assertThat(policy.minimumHalfWidth).isGreaterThan(0.0)
+            // A baseline must be reachable inside the 30 day default Health Connect read window.
+            assertThat(policy.minimumDays).isAtMost(30)
+        }
+        assertThat(MetricCatalog[MetricId.HEART_RATE].typicalRange).isEqualTo(TypicalRangePolicy.None)
+    }
+
+    @Test
+    fun `personal baseline rejects invalid settings`() {
+        assertThrows(IllegalArgumentException::class.java) { TypicalRangePolicy.PersonalBaseline(0, 1) }
+        assertThrows(IllegalArgumentException::class.java) { TypicalRangePolicy.PersonalBaseline(28, 29) }
+        assertThrows(IllegalArgumentException::class.java) { TypicalRangePolicy.PersonalBaseline(28, 14, -1.0) }
+        assertThrows(IllegalArgumentException::class.java) { TypicalRangePolicy.PersonalBaseline(28, 14, Double.NaN) }
+    }
+
+    @Test
     fun `metric keys are unique and round trip`() {
         assertThat(MetricId.entries.map { it.key }.toSet()).hasSize(MetricId.entries.size)
         MetricId.entries.forEach { assertThat(MetricId.fromKey(it.key)).isEqualTo(it) }
