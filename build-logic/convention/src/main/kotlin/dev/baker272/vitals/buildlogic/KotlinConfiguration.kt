@@ -50,7 +50,9 @@ private fun Project.configureKotlinCompiler() {
             jvmTarget.set(JvmTarget.JVM_17)
             allWarningsAsErrors.set(providers.gradleProperty("vitals.warningsAsErrors").map(String::toBoolean).orElse(false))
             freeCompilerArgs.addAll(
-                "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi"
+                "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
+                // Modules without coroutines on the classpath, such as :core:model, cannot resolve the marker above.
+                "-Xwarning-level=OPT_IN_REQUIREMENT_MARKER_IS_UNRESOLVED:disabled"
             )
         }
     }
