@@ -1,0 +1,76 @@
+package dev.baker272.vitals.data.repository
+
+import dev.baker272.vitals.core.model.AggregationKind
+import dev.baker272.vitals.core.model.DailySeries
+import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.Measurement
+import dev.baker272.vitals.core.model.MetricCatalog
+import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.SleepSession
+import java.time.LocalDate
+
+/**
+ * Rolls readings up into one [DailyValue] per local day, following each metric's [AggregationKind].
+ * Pure and deterministic; shared by the real repository and the fakes.
+ */
+object DailySeriesBuilder {
+    /**
+     * Builds a series for [metric] over [days].
+     *
+     * @param totals for [AggregationKind.SUM] metrics, the source's deduplicated daily totals. When null, readings are summed,
+     *   which is only correct for a single origin and is meant for fakes.
+     */
+    fun build(
+        metric: MetricId,
+        days: ClosedRange<LocalDate>,
+        measurements: List<Measurement>,
+        totals: Map<LocalDate, Double>? = null
+    ): DailySeries {
+        val aggregation = MetricCatalog[metric].aggregation
+        val byDay = measurements.filter { it.metric == metric }.groupBy { it.start.localDate }
+        val values =
+            dates(days).map { date ->
+                val readings = byDay[date].orEmpty()
+                if (aggregation == AggregationKind.SUM && totals != null) {
+                    totals[date]?.let { DailyValue.Present(date, it, sampleCount = readings.size) } ?: DailyValue.Missing(date)
+                } else {
+                    aggregate(date, aggregation, readings)
+                }
+            }
+        return DailySeries(metric, values)
+    }
+
+    /** Builds the [MetricId.SLEEP_DURATION] series in seconds asleep. A session counts toward the day it ends on. */
+    fun buildSleep(days: ClosedRange<LocalDate>, sessions: List<SleepSession>): DailySeries {
+        val byDay = sessions.groupBy { it.end.localDate }
+        val values =
+            dates(days).map { date ->
+                val day = byDay[date]
+                if (day.isNullOrEmpty()) {
+                    DailyValue.Missing(date)
+                } else {
+                    DailyValue.Present(date, day.sumOf { it.asleepDuration.seconds }.toDouble(), sampleCount = day.size)
+                }
+            }
+        return DailySeries(MetricId.SLEEP_DURATION, values)
+    }
+
+    private fun aggregate(date: LocalDate, aggregation: AggregationKind, readings: List<Measurement>): DailyValue {
+        if (readings.isEmpty()) return DailyValue.Missing(date)
+        val values = readings.map { it.value }
+        return when (aggregation) {
+            AggregationKind.SUM, AggregationKind.DURATION -> DailyValue.Present(date, values.sum(), sampleCount = values.size)
+
+            AggregationKind.AVERAGE -> DailyValue.Present(date, values.average(), sampleCount = values.size)
+
+            AggregationKind.RANGE ->
+                DailyValue.Present(date, values.average(), min = values.min(), max = values.max(), sampleCount = values.size)
+
+            AggregationKind.LATEST ->
+                DailyValue.Present(date, readings.maxBy { it.start.instant }.value, sampleCount = values.size)
+        }
+    }
+
+    private fun dates(days: ClosedRange<LocalDate>): List<LocalDate> =
+        generateSequence(days.start) { it.plusDays(1) }.takeWhile { !it.isAfter(days.endInclusive) }.toList()
+}

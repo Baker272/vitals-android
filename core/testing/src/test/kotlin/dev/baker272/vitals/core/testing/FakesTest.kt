@@ -1,0 +1,91 @@
+package dev.baker272.vitals.core.testing
+
+import app.cash.turbine.test
+import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.MetricAvailability
+import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.SourceChanges
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+class FakesTest {
+    private val end = SyntheticDatasets.DEFAULT_END
+    private val month = end.minusDays(29)..end
+
+    @Test
+    fun datasetsAreDeterministicAndSynthetic() {
+        assertThat(SyntheticDatasets.normal()).isEqualTo(SyntheticDatasets.normal())
+        listOf(SyntheticDatasets.normal(), SyntheticDatasets.sparse(), SyntheticDatasets.duplicatedOrigins()).forEach { data ->
+            assertThat(data.measurements.map { it.origin.packageName }.toSet().all { it.startsWith("com.example.synthetic.") }).isTrue()
+        }
+        assertThat(SyntheticDatasets.empty().measurements).isEmpty()
+    }
+
+    @Test
+    fun percentagesUseZeroToHundredScale() {
+        val data = SyntheticDatasets.normal()
+        listOf(MetricId.OXYGEN_SATURATION, MetricId.BODY_FAT).forEach { metric ->
+            val values = data.measurements.filter { it.metric == metric }.map { it.value }
+            assertThat(values).isNotEmpty()
+            assertThat(values.all { it in 1.0..100.0 }).isTrue()
+        }
+    }
+
+    @Test
+    fun fullYearCoversAYearAndSparseHasGaps() = runTest {
+        val year = SyntheticDatasets.fullYear()
+        assertThat(year.measurements.map { it.start.localDate }.toSet()).hasSize(365)
+
+        FakeHealthRepository(SyntheticDatasets.sparse()).observeDailySeries(MetricId.STEPS, month).test {
+            val days = awaitItem().days
+            assertThat(days.count { it is DailyValue.Missing }).isGreaterThan(days.size / 2)
+            assertThat(days.count { it is DailyValue.Present }).isGreaterThan(0)
+        }
+    }
+
+    @Test
+    fun dailyTotalsDedupeDuplicatedOrigins() = runTest {
+        val source = FakeHealthSource(SyntheticDatasets.duplicatedOrigins())
+        val totals = source.readDailyTotals(MetricId.STEPS, end..end, ZoneOffset.UTC)
+        val watchOnly =
+            SyntheticDatasets.duplicatedOrigins().measurements
+                .filter { it.metric == MetricId.STEPS && it.start.localDate == end && it.origin == SyntheticDatasets.WATCH }
+                .sumOf { it.value }
+        assertThat(totals.getValue(end)).isEqualTo(watchOnly)
+    }
+
+    @Test
+    fun revokedPermissionReadsEmptyAndShowsAsMissing() = runTest {
+        val source = FakeHealthSource(granted = MetricId.entries.toSet() - MetricId.HEART_RATE)
+        assertThat(source.readMeasurements(MetricId.HEART_RATE, Instant.EPOCH, Instant.MAX)).isEmpty()
+
+        val repository = FakeHealthRepository()
+        repository.observeAvailability().test {
+            assertThat(awaitItem()[MetricId.HEART_RATE]).isEqualTo(MetricAvailability.AVAILABLE)
+            repository.granted.value = MetricId.entries.toSet() - MetricId.HEART_RATE
+            assertThat(awaitItem()[MetricId.HEART_RATE]).isEqualTo(MetricAvailability.PERMISSION_MISSING)
+        }
+    }
+
+    @Test
+    fun changeFeedReplaysAdditionsDeletionsAndExpiry() = runTest {
+        val source = FakeHealthSource(SyntheticDatasets.empty())
+        val token = source.changesToken(setOf(MetricId.STEPS))
+        val reading = SyntheticDatasets.normal().measurements.first { it.metric == MetricId.STEPS }
+        source.addRecords(measurements = listOf(reading))
+        source.deleteRecords(setOf(reading.sourceId))
+
+        val first = source.changes(token) as SourceChanges.Batch
+        assertThat(first.measurements).containsExactly(reading)
+        assertThat(first.hasMore).isTrue()
+        val second = source.changes(first.nextToken) as SourceChanges.Batch
+        assertThat(second.deletedSourceIds).containsExactly(reading.sourceId)
+        assertThat(second.hasMore).isFalse()
+
+        source.expireTokens()
+        assertThat(source.changes(second.nextToken)).isEqualTo(SourceChanges.TokenExpired)
+    }
+}

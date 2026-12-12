@@ -1,0 +1,38 @@
+package dev.baker272.vitals.data.repository
+
+import dev.baker272.vitals.core.model.DailySeries
+import dev.baker272.vitals.core.model.Measurement
+import dev.baker272.vitals.core.model.MetricAvailability
+import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.SleepSession
+import dev.baker272.vitals.core.model.SyncStatus
+import dev.baker272.vitals.core.model.WorkoutSession
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The only way features read health data. Every Flow reads from the local cache, emits cached data straight away and
+ * updates after each sync, so a failed sync never blanks a screen.
+ */
+interface HealthRepository {
+    /** One value per local day in [days], with [dev.baker272.vitals.core.model.DailyValue.Missing] for days without data. */
+    fun observeDailySeries(metric: MetricId, days: ClosedRange<LocalDate>): Flow<DailySeries>
+
+    /** Raw readings of [metric] recorded on the local days in [days], oldest first. */
+    fun observeMeasurements(metric: MetricId, days: ClosedRange<LocalDate>): Flow<List<Measurement>>
+
+    /** Sleep sessions that end on the local days in [days], oldest first. */
+    fun observeSleepSessions(days: ClosedRange<LocalDate>): Flow<List<SleepSession>>
+
+    /** Workouts that start on the local days in [days], newest first. */
+    fun observeWorkouts(days: ClosedRange<LocalDate>): Flow<List<WorkoutSession>>
+
+    /** Availability of every metric, so screens can hide or quietly explain a missing one. */
+    fun observeAvailability(): Flow<Map<MetricId, MetricAvailability>>
+
+    /** Current sync state, including when data was last updated. */
+    val syncStatus: Flow<SyncStatus>
+
+    /** Asks for a sync now. Returns once the request is queued, not when the sync finishes. */
+    suspend fun requestSync()
+}
