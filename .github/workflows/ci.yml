@@ -48,8 +48,8 @@ jobs:
 
       - name: Privacy check, no network permissions
         run: |
-          scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk
-          scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk
+          scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk debug
+          scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk release
 
       - name: Upload reports on failure
         if: failure()
