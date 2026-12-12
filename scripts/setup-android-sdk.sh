@@ -4,7 +4,7 @@
 set -euo pipefail
 
 sdk="${ANDROID_HOME:-/opt/android-sdk}"
-tools_zip_version="${CMDLINE_TOOLS_VERSION:-11076708}"   # check developer.android.com/studio before bumping
+tools_zip_version="${CMDLINE_TOOLS_VERSION:-17093898}"   # check developer.android.com/studio before bumping
 platform="platforms;android-37.2"
 build_tools="build-tools;37.0.0"
 

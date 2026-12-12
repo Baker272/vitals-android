@@ -8,8 +8,8 @@ Owner: W7. Only the lead merges. Every build handed to the owner gets its own ve
 2. CI green on main.
 3. W8 sign-off recorded if the release touches a gated capability or a permission.
 4. Cloud build thread runs `scripts/setup-android-sdk.sh`, then `scripts/cloud-build.sh <version>`.
-5. Signing: copy `keystore.properties` and the keystore from the private project files into the working tree for the build, then delete them. They never enter git.
-6. Verify the staged APK: version matches, permission check passed, SHA-256 file written.
+5. Signing: copy `keystore.properties` and the keystore from the private project files into the working tree. `cloud-build.sh` fails without them, never stages an unsigned APK, and deletes both on exit. They never enter git.
+6. The script verifies the version, the permission check, and that the signer certificate SHA-256 matches the release key (`260d976d...d93a2`, a public fingerprint) so the owner can install over the previous build. It then writes the SHA-256 file.
 7. Post to the owner: short, casual, with a checklist of ten items or fewer saying what to tap and look for.
 
 ## Cloud build notes
