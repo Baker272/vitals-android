@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing material never enters the repo
+*.jks
+*.keystore
+keystore.properties
+signing/
+
+# Real-device data never enters the repo (public repository)
+audit-output/
+*.healthdata
