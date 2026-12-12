@@ -37,3 +37,12 @@ Each entry: date, decision, options, choice, reason. Newest last. Only the lead 
 
 - **Decision:** `scripts/check-permissions.sh` runs on debug and release APKs in CI with an explicit allowlist. The app manifest removes WorkManager's `ACCESS_NETWORK_STATE`.
 - **Reason:** The privacy rule must be enforced by the build, not by review alone.
+
+## 2026-12-12 First `:core:model` types (PR #5)
+
+- **Decision:** Adopt W1's proposal: `MetricId` with stable persisted keys, `MetricDescriptor` and `MetricCatalog`, `RecordTime` (UTC instant plus record offset), `DataOrigin`, `Measurement`, `DailyValue` with an explicit `Missing` state, `DailySeries`, `MetricAvailability`, `SleepSession`, `WorkoutSession`.
+- **Sleep day:** A sleep session belongs to the local day it ends on, the day the owner wakes up.
+- **Blood pressure:** Systolic and diastolic are separate metrics so each has its own series and baseline.
+- **Baseline policy:** 28-day window, 14 minimum days, 4 for sparse metrics (weight, body fat, VO2 max, blood pressure). These are placeholders that W5 owns and may change with evidence.
+- **Reason:** W2 to W5 need agreed domain types to build fixtures and screens. Adding a metric stays one descriptor plus one mapper.
+- **Follow-up:** Workout max heart rate and heart rate zones are added when W4 starts workout detail (v0.2).
