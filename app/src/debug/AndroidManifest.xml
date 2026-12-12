@@ -36,6 +36,7 @@
     <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
     <uses-permission android:name="android.permission.health.READ_HYDRATION" />
 
+    <!-- The rationale and permission usage entry points live in the main manifest and serve both builds. -->
     <application>
         <activity
             android:name=".audit.AuditActivity"
@@ -46,22 +47,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Health Connect opens this when the owner taps the privacy policy link on its permission screen. -->
-            <intent-filter>
-                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
-            </intent-filter>
         </activity>
-
-        <!-- Android 14 and later: Health Connect requires this alias before it shows the permission screen. -->
-        <activity-alias
-            android:name=".audit.AuditPermissionUsageActivity"
-            android:exported="true"
-            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
-            android:targetActivity=".audit.AuditActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
-            </intent-filter>
-        </activity-alias>
     </application>
 </manifest>
