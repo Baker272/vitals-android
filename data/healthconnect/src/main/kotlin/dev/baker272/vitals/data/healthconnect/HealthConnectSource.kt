@@ -143,7 +143,7 @@ class HealthConnectSource(
         )
     }
 
-    private suspend fun workoutsGranted(): Boolean = availability() == SourceAvailability.AVAILABLE &&
+    override suspend fun workoutsGranted(): Boolean = availability() == SourceAvailability.AVAILABLE &&
         WORKOUT_PERMISSION in client().permissionController.getGrantedPermissions()
 
     private suspend fun readAll(type: KClass<out Record>, filter: TimeRangeFilter): List<Record> {

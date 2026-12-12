@@ -22,7 +22,9 @@ import java.time.LocalDate
 class FakeHealthSource(
     dataset: SyntheticDataset = SyntheticDatasets.normal(),
     var availability: SourceAvailability = SourceAvailability.AVAILABLE,
-    var granted: Set<MetricId> = MetricId.entries.toSet()
+    var granted: Set<MetricId> = MetricId.entries.toSet(),
+    /** Whether workouts are readable; scripted separately because workouts are not a metric. */
+    var workoutAccess: Boolean = true
 ) : dev.baker272.vitals.core.model.HealthSource {
     /** The records currently held. Replace it to simulate a sync from the watch. */
     var dataset: SyntheticDataset = dataset
@@ -38,6 +40,8 @@ class FakeHealthSource(
     override suspend fun availability(): SourceAvailability = availability
 
     override suspend fun grantedMetrics(): Set<MetricId> = granted
+
+    override suspend fun workoutsGranted(): Boolean = workoutAccess
 
     override suspend fun readMeasurements(metric: MetricId, start: Instant, end: Instant): List<Measurement> {
         readCount++
@@ -81,6 +85,7 @@ class FakeHealthSource(
 
     override suspend fun readWorkouts(start: Instant, end: Instant): List<WorkoutSession> {
         readCount++
+        if (!workoutAccess) return emptyList()
         return dataset.workouts.filter { !it.start.instant.isBefore(start) && it.start.instant.isBefore(end) }
     }
 
