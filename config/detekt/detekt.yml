@@ -8,6 +8,9 @@ complexity:
     # Composables commonly take many optional parameters.
     ignoreAnnotated: ['Composable']
 style:
+  MaxLineLength:
+    # Match .editorconfig max_line_length so ktlint and detekt agree.
+    maxLineLength: 140
   MagicNumber:
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
