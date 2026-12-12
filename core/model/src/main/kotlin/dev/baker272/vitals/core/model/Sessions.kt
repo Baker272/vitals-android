@@ -95,6 +95,7 @@ data class WorkoutSession(
     val distanceMeters: Double? = null,
     val activeKilocalories: Double? = null,
     val averageHeartRate: Double? = null,
+    val maxHeartRate: Double? = null,
     val route: List<RoutePoint>? = null
 ) {
     init {
