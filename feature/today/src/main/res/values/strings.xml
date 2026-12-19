@@ -26,7 +26,7 @@
         <item quantity="other">From %1$d workouts</item>
     </plurals>
 
-    <string name="drift_steady">In range</string>
+    <string name="drift_steady">Steady</string>
     <string name="drift_above">Above usual</string>
     <string name="drift_below">Below usual</string>
     <string name="drift_learning">Not enough data yet</string>

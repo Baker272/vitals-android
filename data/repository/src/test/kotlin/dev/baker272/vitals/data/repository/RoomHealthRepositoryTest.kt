@@ -7,8 +7,10 @@ import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.database.VitalsDatabase
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.DiagnosticsSubject
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.RecordDiagnostics
 import dev.baker272.vitals.core.model.SourceAvailability
 import dev.baker272.vitals.core.model.SyncFailure
 import dev.baker272.vitals.core.model.SyncStatus
@@ -109,5 +111,49 @@ class RoomHealthRepositoryTest {
         val value = repository.observeDailySeries(MetricId.STEPS, today..today).first().days.single().present().value
 
         assertThat(value).isEqualTo(2.0)
+    }
+
+    private fun List<RecordDiagnostics>.of(metric: MetricId) = single { it.subject == DiagnosticsSubject.Metric(metric) }
+
+    @Test
+    fun diagnosticsBeforeAnySyncShowNoDataAndNoWriters() = runTest {
+        val rows = repository.observeDiagnostics().first()
+
+        assertThat(rows.map { it.subject }.last()).isEqualTo(DiagnosticsSubject.Exercise)
+        assertThat(rows.map { it.daysWithData30d }.toSet()).containsExactly(0)
+        assertThat(rows.flatMap { it.origins }).isEmpty()
+        assertThat(rows.mapNotNull { it.newestRecord }).isEmpty()
+    }
+
+    @Test
+    fun diagnosticsAfterSyncCountDaysAndNameWriters() = runTest {
+        repository.requestSync()
+
+        val rows = repository.observeDiagnostics().first()
+
+        val sleep = rows.of(MetricId.SLEEP_DURATION)
+        assertThat(sleep.availability.name).isEqualTo("AVAILABLE")
+        assertThat(sleep.daysWithData30d).isIn(1..RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS)
+        assertThat(sleep.newestRecord).isNotNull()
+        assertThat(sleep.origins).isNotEmpty()
+        val steps = rows.of(MetricId.STEPS)
+        assertThat(steps.daysWithData30d).isIn(1..RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS)
+        assertThat(steps.origins.map { it.packageName }).containsNoDuplicates()
+        // Heart rate is cached as daily ranges, so its days count even though raw samples are not kept.
+        assertThat(rows.of(MetricId.HEART_RATE).daysWithData30d).isGreaterThan(0)
+        assertThat(rows.last().subject).isEqualTo(DiagnosticsSubject.Exercise)
+    }
+
+    @Test
+    fun diagnosticsReportRevokedPermissionAfterTheNextSync() = runTest {
+        repository.requestSync()
+        fake.granted = fake.granted - MetricId.WEIGHT
+        repository.requestSync()
+
+        val weight = repository.observeDiagnostics().first().of(MetricId.WEIGHT)
+
+        assertThat(weight.availability.name).isEqualTo("PERMISSION_MISSING")
+        assertThat(weight.daysWithData30d).isEqualTo(0)
+        assertThat(weight.origins).isEmpty()
     }
 }

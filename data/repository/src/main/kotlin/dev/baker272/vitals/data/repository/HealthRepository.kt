@@ -4,6 +4,7 @@ import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.RecordDiagnostics
 import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.SyncStatus
 import dev.baker272.vitals.core.model.WorkoutSession
@@ -29,6 +30,12 @@ interface HealthRepository {
 
     /** Availability of every metric, so screens can hide or quietly explain a missing one. */
     fun observeAvailability(): Flow<Map<MetricId, MetricAvailability>>
+
+    /**
+     * What the cache holds per kind of data the app reads: availability, days with data in the last 30, newest record and
+     * writing apps. Counts and times only, never values. Order is the order the diagnostics screen shows.
+     */
+    fun observeDiagnostics(): Flow<List<RecordDiagnostics>>
 
     /** Current sync state, including when data was last updated. */
     val syncStatus: Flow<SyncStatus>

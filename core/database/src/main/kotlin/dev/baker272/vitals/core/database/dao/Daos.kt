@@ -10,6 +10,7 @@ import androidx.room.Upsert
 import dev.baker272.vitals.core.database.entity.DailyRangeEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.database.entity.MeasurementEntity
+import dev.baker272.vitals.core.database.entity.OriginColumns
 import dev.baker272.vitals.core.database.entity.SleepSessionEntity
 import dev.baker272.vitals.core.database.entity.SleepStageEntity
 import dev.baker272.vitals.core.database.entity.SyncStateEntity
@@ -207,4 +208,58 @@ interface SyncStateDao {
     /** Observes the state of [source]. */
     @Query("SELECT * FROM sync_state WHERE source = :source")
     fun observe(source: String): Flow<SyncStateEntity?>
+}
+
+/** Days with cached values for one metric. */
+data class MetricDays(val metric: String, val days: Int)
+
+/** End of the newest cached reading of one metric. */
+data class MetricNewest(val metric: String, @ColumnInfo(name = "newest_epoch_ms") val newestEpochMs: Long)
+
+/** One writer of cached readings of a metric. */
+data class MetricOrigin(val metric: String, @Embedded val origin: OriginColumns)
+
+/** Read-only counts and times for the diagnostics screen. Never returns values. Day arguments are local epoch days. */
+@Dao
+interface DiagnosticsDao {
+    /** Distinct local days from [fromDay] on with a reading, total or range, per metric. */
+    @Query(
+        "SELECT metric, COUNT(DISTINCT local_epoch_day) AS days FROM (" +
+            "SELECT metric, local_epoch_day FROM measurement WHERE local_epoch_day >= :fromDay " +
+            "UNION SELECT metric, local_epoch_day FROM daily_total WHERE local_epoch_day >= :fromDay " +
+            "UNION SELECT metric, local_epoch_day FROM daily_range WHERE local_epoch_day >= :fromDay) GROUP BY metric"
+    )
+    fun observeDaysWithData(fromDay: Long): Flow<List<MetricDays>>
+
+    /** End time of the newest cached reading per metric. */
+    @Query("SELECT metric, MAX(end_epoch_ms) AS newest_epoch_ms FROM measurement GROUP BY metric")
+    fun observeNewest(): Flow<List<MetricNewest>>
+
+    /** Distinct writers of cached readings per metric. */
+    @Query("SELECT DISTINCT metric, origin_package, recording_method, device_kind FROM measurement")
+    fun observeOrigins(): Flow<List<MetricOrigin>>
+
+    /** Distinct local wake-up days from [fromDay] on with a sleep session. */
+    @Query("SELECT COUNT(DISTINCT end_local_epoch_day) FROM sleep_session WHERE end_local_epoch_day >= :fromDay")
+    fun observeSleepDays(fromDay: Long): Flow<Int>
+
+    /** End time of the newest sleep session, or null if none. */
+    @Query("SELECT MAX(end_epoch_ms) FROM sleep_session")
+    fun observeSleepNewest(): Flow<Long?>
+
+    /** Distinct writers of cached sleep sessions. */
+    @Query("SELECT DISTINCT origin_package, recording_method, device_kind FROM sleep_session")
+    fun observeSleepOrigins(): Flow<List<OriginColumns>>
+
+    /** Distinct local start days from [fromDay] on with a workout. */
+    @Query("SELECT COUNT(DISTINCT start_local_epoch_day) FROM workout WHERE start_local_epoch_day >= :fromDay")
+    fun observeWorkoutDays(fromDay: Long): Flow<Int>
+
+    /** End time of the newest workout, or null if none. */
+    @Query("SELECT MAX(end_epoch_ms) FROM workout")
+    fun observeWorkoutNewest(): Flow<Long?>
+
+    /** Distinct writers of cached workouts. */
+    @Query("SELECT DISTINCT origin_package, recording_method, device_kind FROM workout")
+    fun observeWorkoutOrigins(): Flow<List<OriginColumns>>
 }

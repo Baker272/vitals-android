@@ -21,7 +21,8 @@ internal val TimeColumns.end get() = RecordTime(Instant.ofEpochMilli(endEpochMs)
 
 internal fun DataOrigin.toColumns() = OriginColumns(packageName, recordingMethod.name, deviceKind.name)
 
-internal fun OriginColumns.toModel() = DataOrigin(
+/** The writer of a cached row, with names this app version does not know read as unknown. */
+fun OriginColumns.toModel() = DataOrigin(
     packageName = packageName,
     recordingMethod = enumOrDefault(recordingMethod, RecordingMethod.UNKNOWN),
     deviceKind = enumOrDefault(deviceKind, DeviceKind.UNKNOWN)

@@ -20,7 +20,6 @@
     <string name="nights_title">Recent nights</string>
     <string name="night_choice">%1$s, %2$s asleep</string>
 
-    <string name="status_in_range">In range</string>
 
     <string name="no_data_title">No sleep recorded yet</string>
     <string name="no_data_body">Sleep appears here once Samsung Health shares some.</string>
