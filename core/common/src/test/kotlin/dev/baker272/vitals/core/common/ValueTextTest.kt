@@ -1,0 +1,61 @@
+package dev.baker272.vitals.core.common
+
+import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.model.DataOrigin
+import dev.baker272.vitals.core.model.MetricUnit
+import dev.baker272.vitals.core.model.RecordingMethod
+import org.junit.jupiter.api.Test
+
+class ValueTextTest {
+    private val us = ValueText(UnitSystem.US)
+    private val metric = ValueText(UnitSystem.METRIC)
+
+    @Test
+    fun `counts are grouped`() {
+        assertThat(us.format(MetricUnit.COUNT, 8412.0).text).isEqualTo("8,412")
+    }
+
+    @Test
+    fun `distance converts to miles or kilometers`() {
+        assertThat(us.format(MetricUnit.METERS, 8046.72).text).isEqualTo("5.00 mi")
+        assertThat(metric.format(MetricUnit.METERS, 8046.72).text).isEqualTo("8.05 km")
+        assertThat(us.format(MetricUnit.METERS, 1609.344).spoken).isEqualTo("1.00 miles")
+    }
+
+    @Test
+    fun `weight converts to pounds or kilograms`() {
+        assertThat(us.format(MetricUnit.KILOGRAMS, 80.0).text).isEqualTo("176.4 lb")
+        assertThat(metric.format(MetricUnit.KILOGRAMS, 80.0).text).isEqualTo("80.0 kg")
+    }
+
+    @Test
+    fun `sleep seconds read as hours and minutes`() {
+        val value = us.format(MetricUnit.SECONDS, 462 * 60.0)
+        assertThat(value.text).isEqualTo("7 h 42 min")
+        assertThat(value.spoken).isEqualTo("7 hours 42 minutes")
+    }
+
+    @Test
+    fun `heart rate and oxygen carry readable units`() {
+        assertThat(us.format(MetricUnit.BEATS_PER_MINUTE, 61.4).text).isEqualTo("61 bpm")
+        assertThat(us.format(MetricUnit.PERCENT, 96.0).spoken).isEqualTo("96 percent")
+    }
+
+    @Test
+    fun `temperature change is signed`() {
+        assertThat(metric.format(MetricUnit.DEGREES_CELSIUS_DELTA, 0.3).text).isEqualTo("+0.3 °C")
+        assertThat(metric.format(MetricUnit.DEGREES_CELSIUS_DELTA, -0.3).text).isEqualTo("-0.3 °C")
+    }
+
+    @Test
+    fun `origin names Samsung Health and never the watch`() {
+        val samsung = DataOrigin(OriginText.SAMSUNG_HEALTH_PACKAGE, RecordingMethod.AUTOMATICALLY_RECORDED)
+        val other = DataOrigin("com.example.synthetic.app", RecordingMethod.MANUAL_ENTRY)
+        assertThat(OriginText.describe(samsung)).isEqualTo("Samsung Health, recorded automatically")
+        assertThat(OriginText.describe(other)).isEqualTo("another app, entered by hand")
+        assertThat(OriginText.describeAll(listOf(samsung, samsung, other))).isEqualTo(
+            "Samsung Health, recorded automatically; another app, entered by hand"
+        )
+        assertThat(OriginText.describeAll(emptyList())).isNull()
+    }
+}

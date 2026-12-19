@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_title">Today</string>
+    <string name="today_sync_failed">Could not refresh. Showing what was saved.</string>
+
+    <string name="card_steps">Steps</string>
+    <string name="card_distance">Distance</string>
+    <string name="card_active_minutes">Active minutes</string>
+    <string name="card_heart_rate">Heart rate</string>
+    <string name="card_blood_oxygen">Blood oxygen</string>
+    <string name="card_sleep">Last night\'s sleep</string>
+    <string name="card_weight">Weight</string>
+    <string name="card_workouts">Workouts</string>
+
+    <string name="empty_generic">Nothing recorded yet</string>
+    <string name="empty_workouts">No workouts yet today</string>
+    <string name="permission_missing">Not shared with Vitals. You can allow it in Health Connect.</string>
+    <string name="unavailable">This phone does not provide this</string>
+
+    <string name="detail_so_far_today">So far today</string>
+    <string name="detail_heart_rate_range">Latest at %1$s. Today %2$s to %3$s bpm</string>
+    <string name="detail_recorded_on">From %1$s</string>
+    <string name="detail_woke_at">Woke at %1$s</string>
+    <plurals name="detail_across_workouts">
+        <item quantity="one">From %1$d workout</item>
+        <item quantity="other">From %1$d workouts</item>
+    </plurals>
+
+    <string name="drift_steady">Steady</string>
+    <string name="drift_above">Above usual</string>
+    <string name="drift_below">Below usual</string>
+    <string name="drift_learning">Learning your usual</string>
+
+    <string name="workout_walking">Walking</string>
+    <string name="workout_running">Running</string>
+    <string name="workout_cycling">Cycling</string>
+    <string name="workout_swimming">Swimming</string>
+    <string name="workout_hiking">Hiking</string>
+    <string name="workout_strength">Strength</string>
+    <string name="workout_yoga">Yoga and stretching</string>
+    <string name="workout_elliptical_rowing">Elliptical and rowing</string>
+    <string name="workout_sports">Sports</string>
+    <string name="workout_other">Workout</string>
+    <string name="workout_line">%1$s, %2$s, at %3$s</string>
+
+    <string name="info_button">About this number</string>
+    <string name="info_close">Close</string>
+    <string name="info_source">Source: %1$s</string>
+    <string name="info_source_combined">Source: Health Connect, combined across apps so nothing is counted twice</string>
+    <string name="info_source_none">Source: Health Connect. Nothing to show yet.</string>
+    <string name="info_usual">Your usual range: %1$s. It is the middle 80%% of the last %2$d days.</string>
+    <string name="info_usual_learning">Your usual range appears after a few more days of readings.</string>
+
+    <string name="info_steps">Steps counted so far today. Health Connect adds up steps from every app and removes overlaps.</string>
+    <string name="info_distance">Distance covered so far today, added up the same way as steps.</string>
+    <string name="info_active_minutes">Total time of today\'s recorded workouts. Casual movement is not included.</string>
+    <string name="info_heart_rate">The latest heart rate reading today, with the lowest and highest readings so far. Vitals keeps each day\'s range and the latest reading, not every sample.</string>
+    <string name="info_blood_oxygen">The most recent blood oxygen reading, shown as recorded. It has no thresholds or color coding.</string>
+    <string name="info_sleep">Time asleep in the latest sleep session that ended in the last two days. Time awake in the night is left out.</string>
+    <string name="info_weight">The most recent weight reading. It only changes when a new one is recorded.</string>
+    <string name="info_workouts">Workouts that started today, newest first.</string>
+
+    <string name="open_card">Opens details</string>
+</resources>
