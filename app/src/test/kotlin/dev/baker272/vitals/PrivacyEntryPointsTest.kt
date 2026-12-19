@@ -1,22 +1,21 @@
 package dev.baker272.vitals
 
 import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.data.healthconnect.ACTION_SHOW_PERMISSIONS_RATIONALE
 import dev.baker272.vitals.data.healthconnect.V01_READ_PERMISSIONS
 import dev.baker272.vitals.data.healthconnect.isPermissionRationaleIntent
 import dev.baker272.vitals.feature.settings.privacy.V01_PRIVACY_DATA_TYPES
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.w3c.dom.Element
 
 /** Health Connect must be able to reach the privacy screen, and the screen must cover every read (release gate G1). */
 @RunWith(RobolectricTestRunner::class)
 class PrivacyEntryPointsTest {
-    private val packageManager: PackageManager = ApplicationProvider.getApplicationContext<android.app.Application>().packageManager
-
     @Test
     fun rationaleActionRoutesToPrivacy() {
         assertThat(isPermissionRationaleIntent(Intent(ACTION_SHOW_PERMISSIONS_RATIONALE))).isTrue()
@@ -34,16 +33,32 @@ class PrivacyEntryPointsTest {
     }
 
     @Test
-    fun manifestResolvesRationaleActionToMainActivity() {
-        val resolved = packageManager.queryIntentActivities(Intent(ACTION_SHOW_PERMISSIONS_RATIONALE), 0)
-        assertThat(resolved.map { it.activityInfo.name }).contains("dev.baker272.vitals.MainActivity")
+    fun manifestSendsRationaleActionToMainActivity() {
+        val activity = manifestElements("activity").single { it.getAttribute("android:name") == ".MainActivity" }
+        assertThat(actionsOf(activity)).contains(ACTION_SHOW_PERMISSIONS_RATIONALE)
     }
 
     @Test
-    fun manifestResolvesViewPermissionUsageToTheAlias() {
-        val intent = Intent(Intent.ACTION_VIEW_PERMISSION_USAGE).addCategory("android.intent.category.HEALTH_PERMISSIONS")
-        val resolved = packageManager.queryIntentActivities(intent, 0)
-        assertThat(resolved.map { it.activityInfo.name }).contains("dev.baker272.vitals.ViewPermissionUsageActivity")
+    fun manifestAliasForViewPermissionUsageTargetsMainActivity() {
+        val alias = manifestElements("activity-alias").single { it.getAttribute("android:name") == ".ViewPermissionUsageActivity" }
+        assertThat(alias.getAttribute("android:targetActivity")).isEqualTo(".MainActivity")
+        assertThat(alias.getAttribute("android:exported")).isEqualTo("true")
+        assertThat(actionsOf(alias)).contains(Intent.ACTION_VIEW_PERMISSION_USAGE)
+        val categories = alias.getElementsByTagName("category")
+        assertThat((0 until categories.length).map { (categories.item(it) as Element).getAttribute("android:name") })
+            .contains("android.intent.category.HEALTH_PERMISSIONS")
+    }
+
+    private fun manifestElements(tag: String): List<Element> {
+        // Unit tests run from the module directory.
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val nodes = document.getElementsByTagName(tag)
+        return (0 until nodes.length).map { nodes.item(it) as Element }
+    }
+
+    private fun actionsOf(element: Element): List<String> {
+        val actions = element.getElementsByTagName("action")
+        return (0 until actions.length).map { (actions.item(it) as Element).getAttribute("android:name") }
     }
 
     @Test
