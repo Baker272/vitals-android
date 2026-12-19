@@ -17,8 +17,9 @@ import androidx.compose.ui.platform.LocalDensity
  */
 @Composable
 fun VitalsTabletopLayout(top: @Composable () -> Unit, bottom: @Composable () -> Unit, modifier: Modifier = Modifier) {
-    val hinge = hingeBounds().firstOrNull { it.width >= it.height }
-    if (isTabletop() && hinge != null) {
+    val fold = rememberFoldState()
+    val hinge = fold.horizontalHinge?.bounds
+    if (fold.isTabletop && hinge != null) {
         val topHeight = with(LocalDensity.current) { hinge.top.toDp() }
         Column(modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(topHeight)) { top() }

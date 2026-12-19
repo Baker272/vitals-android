@@ -1,0 +1,170 @@
+package dev.baker272.vitals.feature.metric
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.baker272.vitals.core.charts.MetricChart
+import dev.baker272.vitals.core.common.UnitSystem
+import dev.baker272.vitals.core.common.ValueText
+import dev.baker272.vitals.core.designsystem.component.EmptyState
+import dev.baker272.vitals.core.designsystem.component.InfoBubble
+import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
+import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.component.StatRow
+import dev.baker272.vitals.core.designsystem.component.StatusPill
+import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
+import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.core.model.MetricCatalog
+
+private val ContentMaxWidth = 640.dp
+
+/**
+ * Detail for one metric: a chart over day, week or month with a plain summary. Chart on top and controls below when the
+ * phone is half-folded on a table; one scrolling column otherwise.
+ */
+@Composable
+fun MetricDetailScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: MetricDetailViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val range by viewModel.range.collectAsStateWithLifecycle()
+    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier)
+}
+
+@Composable
+internal fun MetricDetailContent(
+    state: MetricUiState,
+    range: MetricRange,
+    onRange: (MetricRange) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxSize()) {
+        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = VitalsTheme.spacing.minTouchTarget)) {
+            Text(stringResource(R.string.back))
+        }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = ContentMaxWidth).padding(horizontal = VitalsTheme.spacing.lg)) {
+                when (state) {
+                    MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
+
+                    MetricUiState.UnknownMetric ->
+                        EmptyState(stringResource(R.string.unknown_title), stringResource(R.string.unknown_body))
+
+                    is MetricUiState.PermissionMissing ->
+                        EmptyState(state.title, stringResource(R.string.permission_body, state.title.lowercase()))
+
+                    is MetricUiState.NoData -> {
+                        Title(state.title)
+                        RangeTabs(range, onRange)
+                        EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
+                    }
+
+                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (MetricRange) -> Unit) {
+    val text = ValueText(UnitSystem.US)
+    val descriptor = MetricCatalog[content.metric]
+    VitalsTabletopLayout(
+        top = {
+            Column(verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.md)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Title(content.title) }
+                    InfoBubble(infoContent(content))
+                }
+                RangeTabs(range, onRange)
+                HeadlineBlock(content.headline)
+                content.chart?.let { MetricChart(descriptor, it, { value -> text.format(descriptor.unit, value).text }) }
+            }
+        },
+        bottom = {
+            Column(
+                Modifier.padding(PaddingValues(top = VitalsTheme.spacing.md, bottom = VitalsTheme.spacing.xl)),
+                verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
+            ) {
+                content.status?.let { StatusPill(it.toPill()) }
+                Text(summaryLine(content), style = MaterialTheme.typography.bodyLarge)
+                content.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
+                if (content.range == MetricRange.DAY) Readings(content)
+                LastUpdatedStamp(content.updatedText, originText = content.source)
+            }
+        }
+    )
+}
+
+@Composable
+private fun Title(title: String) {
+    Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+private fun RangeTabs(selected: MetricRange, onSelect: (MetricRange) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        MetricRange.entries.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, MetricRange.entries.size),
+                modifier = Modifier.heightIn(min = VitalsTheme.spacing.minTouchTarget)
+            ) { Text(stringResource(option.labelRes())) }
+        }
+    }
+}
+
+@Composable
+private fun HeadlineBlock(headline: Headline) {
+    Column {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.xs)) {
+            Text(headline.value.number, style = MaterialTheme.typography.displayMedium)
+            if (headline.value.unit.isNotEmpty()) {
+                Text(
+                    headline.value.unit,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = VitalsTheme.spacing.sm)
+                )
+            }
+        }
+        Text(headlineCaption(headline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Readings(content: MetricContent) {
+    Text(stringResource(R.string.readings_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    if (content.readings.isEmpty()) {
+        Text(
+            stringResource(R.string.readings_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    content.readings.forEach { StatRow(it.time, it.value) }
+}
