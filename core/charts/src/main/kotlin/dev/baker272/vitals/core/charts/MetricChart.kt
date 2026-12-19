@@ -17,14 +17,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
-import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalBox
+import com.patrykandpatrick.vico.compose.cartesian.decoration.Decoration
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -34,6 +36,7 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesi
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
@@ -84,7 +87,7 @@ fun MetricChart(
     val labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val axisLabel = rememberTextComponent(labelStyle)
     val chart = rememberCartesianChart(
-        if (useBars) rememberBarLayer() else rememberLineLayer(),
+        if (useBars) rememberBarLayer(data) else rememberLineLayer(data),
         startAxis = VerticalAxis.rememberStart(
             label = axisLabel,
             valueFormatter = CartesianValueFormatter { _, value, _ -> formatValue(value) }
@@ -126,32 +129,56 @@ private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartMo
 private fun ChartSegment.xs(): List<Int> = values.indices.map { startIndex + it }
 
 @Composable
-private fun rememberBarLayer(): ColumnCartesianLayer = rememberColumnCartesianLayer(
+private fun rememberBarLayer(data: ChartData): ColumnCartesianLayer = rememberColumnCartesianLayer(
     ColumnCartesianLayer.ColumnProvider.series(
         rememberLineComponent(Fill(MaterialTheme.colorScheme.primary), BAR_WIDTH)
-    )
+    ),
+    rangeProvider = rememberRangeProvider(data, zeroBased = true)
 )
+
+@Composable
+private fun rememberRangeProvider(data: ChartData, zeroBased: Boolean): CartesianLayerRangeProvider = remember(data, zeroBased) {
+    val range = data.yRange(zeroBased)
+    CartesianLayerRangeProvider.fixed(minY = range.start, maxY = range.endInclusive)
+}
 
 /** A dot on every point keeps a lone day, between two gaps, visible. */
 @Composable
-private fun rememberLineLayer(): LineCartesianLayer {
+private fun rememberLineLayer(data: ChartData): LineCartesianLayer {
     val accent = Fill(MaterialTheme.colorScheme.primary)
     return rememberLineCartesianLayer(
-        LineCartesianLayer.LineProvider.series(
+        lineProvider = LineCartesianLayer.LineProvider.series(
             LineCartesianLayer.rememberLine(
                 fill = LineCartesianLayer.LineFill.single(accent),
                 pointProvider = LineCartesianLayer.PointProvider.single(
                     LineCartesianLayer.Point(rememberShapeComponent(accent), POINT_SIZE)
                 )
             )
-        )
+        ),
+        rangeProvider = rememberRangeProvider(data, zeroBased = false)
     )
 }
 
 @Composable
-private fun rememberUsualRangeBand(range: UsualRange?): HorizontalBox? {
+private fun rememberUsualRangeBand(range: UsualRange?): Decoration? {
     val box = rememberShapeComponent(Fill(VitalsTheme.colors.usualRangeBand))
-    return if (range == null) null else HorizontalBox(y = { range.low..range.high }, box = box)
+    return if (range == null) null else UnderLayersBand(range, box)
+}
+
+/** The usual range band, drawn under the layers so it can never cover a line or a bar. */
+private class UnderLayersBand(private val range: UsualRange, private val box: ShapeComponent) : Decoration {
+    override fun drawUnderLayers(context: CartesianDrawingContext) {
+        with(context) {
+            val y = ranges.getYRange(null)
+            val top = layerBounds.bottom - ((range.high - y.minY) / y.length).toFloat() * layerBounds.height
+            val bottom = layerBounds.bottom - ((range.low - y.minY) / y.length).toFloat() * layerBounds.height
+            box.draw(context, layerBounds.left, top, layerBounds.right, bottom)
+        }
+    }
+
+    override fun equals(other: Any?) = other is UnderLayersBand && range == other.range && box == other.box
+
+    override fun hashCode() = 31 * range.hashCode() + box.hashCode()
 }
 
 @Composable
