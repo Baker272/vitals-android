@@ -73,5 +73,5 @@ Third-party packages other than the known ones are shown as "other app". On this
 | Body composition | no | Tier 2 |
 | Energy score | no | Tier 2 |
 | Stress, ECG, antioxidant index, vascular load | no | Tier 2b (export) |
-| Weight (Withings scale) | no | Tier 1 once the Withings app writes to Health Connect |
+| Weight (manual entry in Samsung Health) | no | Tier 1 once Samsung Health shares weight with Health Connect, otherwise Tier 2 |
 | Blood pressure | no | Tier 2 or 2b |
