@@ -42,8 +42,8 @@ object RepositoryModule {
     /** The repository every feature reads from. */
     @Provides
     @Singleton
-    fun healthRepository(database: VitalsDatabase, runner: SyncRunner, scheduler: SyncScheduler): HealthRepository =
-        RoomHealthRepository(database, runner, scheduler)
+    fun healthRepository(database: VitalsDatabase, runner: SyncRunner, scheduler: SyncScheduler, clock: Clock): HealthRepository =
+        RoomHealthRepository(database, runner, scheduler, clock = clock)
 
     private object CurrentZoneClock : Clock() {
         override fun getZone(): ZoneId = ZoneId.systemDefault()
