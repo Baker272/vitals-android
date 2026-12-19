@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -58,6 +59,8 @@ class ChartScreenshotTest {
     @Test fun mainDarkLargeText() = shoot("main-dark-200", MAIN_WIDTH, dark = true, fontScale = 2f)
 
     private fun shoot(name: String, width: Int, dark: Boolean, fontScale: Float) {
+        // The window defaults to a small phone, so size it to the gallery or the root capture is clipped.
+        RuntimeEnvironment.setQualifiers("w${width}dp-h${GALLERY_HEIGHT}dp")
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
