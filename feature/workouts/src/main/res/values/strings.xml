@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workouts_title">Workouts</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="row_summary">%1$s, %2$s, %3$s at %4$s</string>
+    <string name="back">Back to workouts</string>
+
+    <string name="stat_distance">Distance</string>
+    <string name="stat_active_calories">Active calories</string>
+    <string name="stat_average_heart_rate">Average heart rate</string>
+    <string name="stat_max_heart_rate">Highest heart rate</string>
+    <string name="detail_duration">Duration</string>
+    <string name="detail_when">%1$s, %2$s</string>
+
+    <string name="empty_title">No workouts yet</string>
+    <string name="empty_body">Workouts appear here once Samsung Health shares some.</string>
+
+    <string name="workout_walking">Walking</string>
+    <string name="workout_running">Running</string>
+    <string name="workout_cycling">Cycling</string>
+    <string name="workout_swimming">Swimming</string>
+    <string name="workout_hiking">Hiking</string>
+    <string name="workout_strength">Strength</string>
+    <string name="workout_yoga">Yoga and stretching</string>
+    <string name="workout_elliptical_rowing">Elliptical and rowing</string>
+    <string name="workout_sports">Sports</string>
+    <string name="workout_other">Workout</string>
+
+    <string name="info_what">One recorded workout. Figures the source did not write, such as heart rate, are left out rather than shown as zero.</string>
+    <string name="info_how">Duration is the time from start to end. Distance, active calories and heart rate are the totals the writing app stored with the workout. Vitals does not recalculate them.</string>
+</resources>

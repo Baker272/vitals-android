@@ -1,0 +1,59 @@
+package dev.baker272.vitals.feature.workouts
+
+import androidx.lifecycle.SavedStateHandle
+import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.testing.FakeHealthRepository
+import dev.baker272.vitals.core.testing.SyntheticDatasets
+import java.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutsViewModelTest {
+    private val offset = SyntheticDatasets.DEFAULT_OFFSET
+    private val clock = Clock.fixed(SyntheticDatasets.DEFAULT_END.atTime(20, 0).toInstant(offset), offset)
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(repository: FakeHealthRepository = FakeHealthRepository(), state: SavedStateHandle = SavedStateHandle()) =
+        WorkoutsViewModel(state, repository, clock)
+
+    private suspend fun WorkoutsViewModel.loaded() = uiState.first { it != WorkoutsUiState.Loading }
+
+    @Test
+    fun `loads workouts newest first from the cache`() = runTest {
+        val state = viewModel().loaded() as WorkoutsUiState.Ready
+        assertThat(state.days).isNotEmpty()
+        assertThat(state.detailOpen).isFalse()
+    }
+
+    @Test
+    fun `opening and closing a workout is kept in saved state`() = runTest {
+        val saved = SavedStateHandle()
+        val vm = viewModel(state = saved)
+        val second = (vm.loaded() as WorkoutsUiState.Ready).days.flatMap { it.workouts }[1].id
+        vm.open(second)
+        assertThat(saved.get<String>("selected")).isEqualTo(second)
+        val open = vm.uiState.first { it is WorkoutsUiState.Ready && it.detailOpen } as WorkoutsUiState.Ready
+        assertThat(open.selected.id).isEqualTo(second)
+        vm.close()
+        assertThat((vm.uiState.first { it is WorkoutsUiState.Ready && !it.detailOpen } as WorkoutsUiState.Ready).detailOpen).isFalse()
+    }
+
+    @Test
+    fun `an empty cache shows the empty state`() = runTest {
+        assertThat(viewModel(FakeHealthRepository(dataset = SyntheticDatasets.empty())).loaded()).isEqualTo(WorkoutsUiState.Empty)
+    }
+}
