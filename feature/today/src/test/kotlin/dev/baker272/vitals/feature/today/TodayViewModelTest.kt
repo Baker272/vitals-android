@@ -1,10 +1,12 @@
 package dev.baker272.vitals.feature.today
 
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.SyncFailure
 import dev.baker272.vitals.core.model.SyncStatus
 import dev.baker272.vitals.core.testing.FakeHealthRepository
+import dev.baker272.vitals.core.testing.FakeSettingsStore
 import dev.baker272.vitals.core.testing.SyntheticDatasets
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -30,8 +32,8 @@ class TodayViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private suspend fun stateOf(repository: FakeHealthRepository): TodayUiState =
-        TodayViewModel(repository, clock).uiState.first { it.cards.isNotEmpty() }
+    private suspend fun stateOf(repository: FakeHealthRepository, settings: FakeSettingsStore = FakeSettingsStore()): TodayUiState =
+        TodayViewModel(repository, settings, clock).uiState.first { it.cards.isNotEmpty() }
 
     private fun TodayUiState.card(id: TodayCardId) = cards.single { it.id == id }
 
@@ -122,5 +124,13 @@ class TodayViewModelTest {
             assertThat(workouts).isEqualTo(CardContent.NoData)
             assertThat(active).isEqualTo(CardContent.NoData)
         }
+    }
+
+    @Test
+    fun `distance follows the unit setting`() = runTest {
+        fun TodayUiState.distanceUnit() = (card(TodayCardId.DISTANCE).content as CardContent.Value).value.unit
+
+        assertThat(stateOf(FakeHealthRepository()).distanceUnit()).isEqualTo("mi")
+        assertThat(stateOf(FakeHealthRepository(), FakeSettingsStore(UnitSystem.METRIC)).distanceUnit()).isEqualTo("km")
     }
 }

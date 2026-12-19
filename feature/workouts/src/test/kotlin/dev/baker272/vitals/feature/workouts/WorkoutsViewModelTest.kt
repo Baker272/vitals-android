@@ -2,7 +2,9 @@ package dev.baker272.vitals.feature.workouts
 
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.testing.FakeHealthRepository
+import dev.baker272.vitals.core.testing.FakeSettingsStore
 import dev.baker272.vitals.core.testing.SyntheticDatasets
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +29,11 @@ class WorkoutsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(repository: FakeHealthRepository = FakeHealthRepository(), state: SavedStateHandle = SavedStateHandle()) =
-        WorkoutsViewModel(state, repository, clock)
+    private fun viewModel(
+        repository: FakeHealthRepository = FakeHealthRepository(),
+        state: SavedStateHandle = SavedStateHandle(),
+        settings: FakeSettingsStore = FakeSettingsStore()
+    ) = WorkoutsViewModel(state, repository, settings, clock)
 
     private suspend fun WorkoutsViewModel.loaded() = uiState.first { it != WorkoutsUiState.Loading }
 
@@ -55,5 +60,14 @@ class WorkoutsViewModelTest {
     @Test
     fun `an empty cache shows the empty state`() = runTest {
         assertThat(viewModel(FakeHealthRepository(dataset = SyntheticDatasets.empty())).loaded()).isEqualTo(WorkoutsUiState.Empty)
+    }
+
+    @Test
+    fun `distances follow the unit setting`() = runTest {
+        suspend fun distances(settings: FakeSettingsStore) =
+            (viewModel(settings = settings).loaded() as WorkoutsUiState.Ready).days.flatMap { it.workouts }.mapNotNull { it.distance }
+
+        assertThat(distances(FakeSettingsStore()).all { it.endsWith(" mi") }).isTrue()
+        assertThat(distances(FakeSettingsStore(UnitSystem.METRIC)).all { it.endsWith(" km") }).isTrue()
     }
 }

@@ -49,7 +49,8 @@ private val ContentMaxWidth = 640.dp
 fun MetricDetailScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: MetricDetailViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val range by viewModel.range.collectAsStateWithLifecycle()
-    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier)
+    val units by viewModel.units.collectAsStateWithLifecycle()
+    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units)
 }
 
 @Composable
@@ -58,7 +59,8 @@ internal fun MetricDetailContent(
     range: MetricRange,
     onRange: (MetricRange) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    units: UnitSystem = UnitSystem.US
 ) {
     Column(modifier.fillMaxSize()) {
         TextButton(onClick = onBack, modifier = Modifier.heightIn(min = VitalsTheme.spacing.minTouchTarget)) {
@@ -81,7 +83,7 @@ internal fun MetricDetailContent(
                         EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
                     }
 
-                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange)
+                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units)
                 }
             }
         }
@@ -89,8 +91,8 @@ internal fun MetricDetailContent(
 }
 
 @Composable
-private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (MetricRange) -> Unit) {
-    val text = ValueText(UnitSystem.US)
+private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (MetricRange) -> Unit, units: UnitSystem) {
+    val text = ValueText(units)
     val descriptor = MetricCatalog[content.metric]
     VitalsTabletopLayout(
         top = {

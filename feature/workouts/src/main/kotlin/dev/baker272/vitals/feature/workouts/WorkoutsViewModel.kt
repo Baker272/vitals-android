@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.baker272.vitals.core.common.TimeText
-import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
+import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.data.repository.HealthRepository
 import java.time.Clock
 import java.time.LocalDate
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 class WorkoutsViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     repository: HealthRepository,
+    settings: SettingsStore,
     private val clock: Clock
 ) : ViewModel() {
     private val selectedId: StateFlow<String?> = savedState.getStateFlow<String?>(SELECTED_KEY, null)
@@ -32,12 +33,13 @@ class WorkoutsViewModel @Inject constructor(
     /** Current state of the screen. */
     val uiState: StateFlow<WorkoutsUiState> = run {
         val today = LocalDate.now(clock)
-        val builder = WorkoutsBuilder(today, ValueText(UnitSystem.US, Locale.getDefault()), Locale.getDefault())
         combine(
             repository.observeWorkouts(today.minusDays(WINDOW_DAYS - 1L)..today),
             repository.syncStatus,
-            selectedId
-        ) { workouts, sync, selected ->
+            selectedId,
+            settings.unitSystem
+        ) { workouts, sync, selected, units ->
+            val builder = WorkoutsBuilder(today, ValueText(units, Locale.getDefault()), Locale.getDefault())
             val updated = TimeText.sinceUpdate(sync.lastSuccess, clock.instant(), clock.zone).orEmpty()
             builder.build(workouts, selected, updated)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), WorkoutsUiState.Loading)

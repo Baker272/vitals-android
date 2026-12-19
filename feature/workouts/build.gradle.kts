@@ -5,5 +5,6 @@ plugins {
 
 dependencies {
     implementation(projects.core.charts)
+    implementation(projects.core.datastore)
     implementation(projects.domain.insights)
 }
