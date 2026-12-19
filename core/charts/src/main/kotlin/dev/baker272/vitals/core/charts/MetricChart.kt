@@ -1,0 +1,164 @@
+package dev.baker272.vitals.core.charts
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.Scroll
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
+import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalBox
+import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
+import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
+import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
+import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.core.model.ChartKind
+import dev.baker272.vitals.core.model.MetricDescriptor
+import java.util.Locale
+
+private val DefaultChartHeight: Dp = 220.dp
+private val BAR_WIDTH: Dp = 6.dp
+private val POINT_SIZE: Dp = 6.dp
+private const val GAP_LABEL = "No data in this period"
+
+/**
+ * Chart for one metric's daily series, shaped by [MetricDescriptor.chartKind]: bars for totals, a line for readings.
+ *
+ * - Days with no value are gaps. Lines are drawn per run of present days, bars are simply absent.
+ * - The usual range, when given, is a quiet band behind the data.
+ * - Pressing and dragging shows the day and its value in human-readable units.
+ * - The whole chart is one TalkBack node carrying [ChartText.summary].
+ *
+ * Values in [data] are in the metric's internal unit. [formatValue] converts and formats them for display, so unit
+ * handling stays with the caller.
+ */
+@Composable
+fun MetricChart(
+    descriptor: MetricDescriptor,
+    data: ChartData,
+    formatValue: (Double) -> String,
+    modifier: Modifier = Modifier,
+    locale: Locale = Locale.getDefault()
+) {
+    val summary = remember(descriptor.label, data, formatValue) { ChartText.summary(descriptor.label, data, formatValue) }
+    val sized = modifier.fillMaxWidth().height(DefaultChartHeight).clearAndSetSemantics { contentDescription = summary }
+    if (data.presentValues.isEmpty()) {
+        Box(sized, contentAlignment = Alignment.Center) {
+            Text(
+                GAP_LABEL,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
+    val useBars = descriptor.chartKind == ChartKind.BAR
+    val producer = rememberChartModel(data, useBars)
+    val labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val axisLabel = rememberTextComponent(labelStyle)
+    val chart = rememberCartesianChart(
+        if (useBars) rememberBarLayer() else rememberLineLayer(),
+        startAxis = VerticalAxis.rememberStart(
+            label = axisLabel,
+            valueFormatter = CartesianValueFormatter { _, value, _ -> formatValue(value) }
+        ),
+        bottomAxis = HorizontalAxis.rememberBottom(
+            label = axisLabel,
+            valueFormatter = CartesianValueFormatter { _, value, _ ->
+                data.points.getOrNull(value.toInt())?.let { ChartText.day(it.date, locale) } ?: ""
+            }
+        ),
+        marker = rememberScrubMarker(data, formatValue, locale),
+        decorations = listOfNotNull(rememberUsualRangeBand(data.usualRange))
+    )
+    CartesianChartHost(
+        chart = chart,
+        modelProducer = producer,
+        modifier = sized,
+        scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
+    )
+}
+
+/** Feeds one series per run of present days, so a missing day is a gap in the line and an absent bar. */
+@Composable
+private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartModelProducer {
+    val producer = remember { CartesianChartModelProducer() }
+    LaunchedEffect(data, bars) {
+        val segments = data.segments()
+        producer.runTransaction {
+            if (bars) {
+                columnModel { segments.forEachIndexed { i, s -> series(s.xs(), s.values, key = i) } }
+            } else {
+                lineModel { segments.forEachIndexed { i, s -> series(s.xs(), s.values, key = i) } }
+            }
+        }
+    }
+    return producer
+}
+
+private fun ChartSegment.xs(): List<Int> = values.indices.map { startIndex + it }
+
+@Composable
+private fun rememberBarLayer(): ColumnCartesianLayer = rememberColumnCartesianLayer(
+    ColumnCartesianLayer.ColumnProvider.series(
+        rememberLineComponent(Fill(MaterialTheme.colorScheme.primary), BAR_WIDTH)
+    )
+)
+
+/** A dot on every point keeps a lone day, between two gaps, visible. */
+@Composable
+private fun rememberLineLayer(): LineCartesianLayer {
+    val accent = Fill(MaterialTheme.colorScheme.primary)
+    return rememberLineCartesianLayer(
+        LineCartesianLayer.LineProvider.series(
+            LineCartesianLayer.rememberLine(
+                fill = LineCartesianLayer.LineFill.single(accent),
+                pointProvider = LineCartesianLayer.PointProvider.single(
+                    LineCartesianLayer.Point(rememberShapeComponent(accent), POINT_SIZE)
+                )
+            )
+        )
+    )
+}
+
+@Composable
+private fun rememberUsualRangeBand(range: UsualRange?): HorizontalBox? {
+    val box = rememberShapeComponent(Fill(VitalsTheme.colors.usualRangeBand))
+    return if (range == null) null else HorizontalBox(y = { range.low..range.high }, box = box)
+}
+
+@Composable
+private fun rememberScrubMarker(data: ChartData, formatValue: (Double) -> String, locale: Locale) = rememberDefaultCartesianMarker(
+    label = rememberTextComponent(TextStyle(color = MaterialTheme.colorScheme.onSurface)),
+    valueFormatter = { _, targets ->
+        val point = targets.firstOrNull()?.x?.toInt()?.let(data.points::getOrNull)
+        point?.let { ChartText.scrub(it, formatValue, locale) } ?: ""
+    }
+)
