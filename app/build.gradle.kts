@@ -76,9 +76,10 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.designsystem)
     implementation(projects.data.repository)
-    // Debug-only W1 data availability audit screen.
-    debugImplementation(projects.data.healthconnect)
-    debugImplementation(libs.androidx.health.connect.client)
+    // Health Connect SDK status, permission set and permission screen for the onboarding gateway, plus the debug audit screen.
+    implementation(projects.data.healthconnect)
+    implementation(libs.androidx.health.connect.client)
+    implementation(projects.core.datastore)
 
     implementation(projects.feature.onboarding)
     implementation(projects.feature.today)
