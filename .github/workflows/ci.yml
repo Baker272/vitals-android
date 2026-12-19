@@ -65,7 +65,9 @@ jobs:
           path: |
             **/src/test/snapshots/*_compare.png
             **/src/test/snapshots/*_actual.png
-          if-no-files-found: ignore
+            **/build/outputs/roborazzi/**
+            **/build/reports/roborazzi/**
+          if-no-files-found: warn
           retention-days: 7
 
       - name: Upload reports on failure
