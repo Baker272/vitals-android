@@ -4,8 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +65,7 @@ private fun LaneRow(lane: SleepLane, bars: List<SleepBar>) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(LabelWidth)
         )
-        Canvas(Modifier.weight(1f).fillMaxHeight().heightIn(min = LaneHeight)) {
+        Canvas(Modifier.weight(1f).height(LaneHeight)) {
             val corner = CornerRadius(BarCorner.toPx())
             val barHeight = size.height * BAR_HEIGHT_SHARE
             val top = (size.height - barHeight) / 2f
