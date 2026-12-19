@@ -36,7 +36,7 @@ gh api -X POST repos/Baker272/vitals-android/actions/workflows/screenshots-recor
 
 `ref=main` is the workflow definition to run. The `branch` input is where goldens are recorded and committed.
 
-Robolectric's default window is 320 x 470 dp and clips tall content, which silently cuts goldens. Size the window to the content with `RuntimeEnvironment.setQualifiers("w${width}dp-h${height}dp")` right before `setContent`. Gallery tests use `w360dp-h2600dp` for cover and `w740dp-h2600dp` for main.
+Robolectric's default window is 320 x 470 dp and clips tall content, which silently cuts goldens. Size the window to the content with `RuntimeEnvironment.setQualifiers("w${width}dp-h${height}dp")` right before `setContent`. Gallery tests use `w360dp-h2600dp` for cover and `w840dp-h2600dp` for main.
 
 A module opts in with `alias(libs.plugins.vitals.android.screenshots)` after the library and compose plugins. Test data stays synthetic. Test data looks synthetic and never contains real values.
 
