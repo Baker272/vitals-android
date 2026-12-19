@@ -3,6 +3,7 @@ package dev.baker272.vitals.feature.today
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import dev.baker272.vitals.core.designsystem.component.MetricStatus
 import dev.baker272.vitals.core.model.WorkoutCategory
 
 internal fun TodayCardId.titleRes() = when (this) {
@@ -90,3 +91,10 @@ internal fun cardSummary(card: TodayCard, title: String): String {
 }
 
 internal fun TodayCardId.emptyRes() = if (this == TodayCardId.WORKOUTS) R.string.empty_workouts else R.string.empty_generic
+
+internal fun DriftKind.toStatus() = when (this) {
+    DriftKind.STEADY -> MetricStatus.InRange
+    DriftKind.ABOVE -> MetricStatus.AboveUsual
+    DriftKind.BELOW -> MetricStatus.BelowUsual
+    DriftKind.LEARNING -> MetricStatus.NoBaseline
+}

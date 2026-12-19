@@ -71,7 +71,7 @@ class MetricDetailViewModel @Inject constructor(
             if (availability[metric] == MetricAvailability.PERMISSION_MISSING) {
                 MetricUiState.PermissionMissing(descriptor.label)
             } else {
-                val updated = TimeText.lastUpdated(sync.lastSuccess, clock.instant(), clock.zone)
+                val updated = TimeText.sinceUpdate(sync.lastSuccess, clock.instant(), clock.zone).orEmpty()
                 builder.build(range, series, readings, updated)
             }
         }
