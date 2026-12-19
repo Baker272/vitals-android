@@ -99,7 +99,6 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                     Box(Modifier.weight(1f)) { Title(content.title) }
                     InfoBubble(infoContent(content))
                 }
-                RangeTabs(range, onRange)
                 HeadlineBlock(content.headline)
                 content.chart?.let { MetricChart(descriptor, it, { value -> text.format(descriptor.unit, value).text }) }
             }
@@ -109,6 +108,7 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                 Modifier.padding(PaddingValues(top = VitalsTheme.spacing.md, bottom = VitalsTheme.spacing.xl)),
                 verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
             ) {
+                RangeTabs(range, onRange)
                 content.status?.let { StatusPill(it.toPill()) }
                 Text(summaryLine(content), style = MaterialTheme.typography.bodyLarge)
                 content.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
