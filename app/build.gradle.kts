@@ -96,6 +96,9 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
 
+    // Synthetic fakes for the benchmark build type only. Never on the debug or release classpath.
+    "benchmarkImplementation"(projects.core.testing)
+
     testImplementation(libs.junit4)
     testImplementation(libs.truth)
     testImplementation(libs.robolectric)

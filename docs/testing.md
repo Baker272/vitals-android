@@ -44,6 +44,12 @@ A module opts in with `alias(libs.plugins.vitals.android.screenshots)` after the
 
 Judged on release builds only, on the owner's phone. Target: no dropped frames at 120 Hz scrolling Today or scrubbing a chart. Baseline profile covers Today and metric detail.
 
+## Frame metrics
+
+`:benchmark` has `ChartJourneyBenchmark`: `todayScroll` (flings Today down and up) and `metricChartScrub` (opens the Steps detail and drags across the chart), both with `FrameTimingMetric`. Read `frameDurationCpuMs` at P50, P90 and P99 and `frameOverrunMs`; the target is no jank at 120 Hz.
+
+The `benchmark` build type runs on synthetic data, not on the owner's Health Connect. Its source set (`app/src/benchmark`) binds a `FakeHealthSource` holding a year of data that ends today and a gateway that is always available, and a content provider marks onboarding done before the first screen. Hilt cannot override a binding, so the real Health Connect source and gateway are bound in `app/src/debug` and `app/src/release` (keep those two files identical). `:core:testing` is a `benchmarkImplementation` dependency only. Run on a real device, never the emulator. Nothing runs these in CI yet.
+
 ## CI budget
 
 Under 15 minutes per PR. Keep the gradle cache warm on main, run tasks in one invocation where possible, and move slow checks (emulator, benchmarks) to separate non-blocking jobs.

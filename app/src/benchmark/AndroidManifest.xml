@@ -3,5 +3,11 @@
     <application>
         <!-- Lets Macrobenchmark profile the release-like build without a debuggable flag. -->
         <profileable android:shell="true" />
+
+        <!-- Benchmark build only: skips onboarding so the journeys start on Today. Not exported. -->
+        <provider
+            android:name="dev.baker272.vitals.benchmark.BenchmarkBootstrap"
+            android:authorities="${applicationId}.benchmark-bootstrap"
+            android:exported="false" />
     </application>
 </manifest>
