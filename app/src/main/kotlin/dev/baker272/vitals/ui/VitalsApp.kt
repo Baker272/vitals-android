@@ -41,6 +41,8 @@ import dev.baker272.vitals.feature.metric.MetricRoute
 import dev.baker272.vitals.feature.onboarding.OnboardingGate
 import dev.baker272.vitals.feature.onboarding.OnboardingUiState
 import dev.baker272.vitals.feature.onboarding.OnboardingViewModel
+import dev.baker272.vitals.feature.settings.diagnostics.DiagnosticsScreen
+import dev.baker272.vitals.feature.settings.home.SettingsScreen
 import dev.baker272.vitals.feature.settings.privacy.PrivacyScreen
 import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.navigation.Route
@@ -119,7 +121,13 @@ private fun VitalsNavHost(navController: NavHostController, openedFromHealthConn
         composable<Route.Sleep> { PlaceholderScreen(R.string.nav_sleep) }
         composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
         composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
-        composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
+        composable<Route.Settings> {
+            SettingsScreen(
+                onOpenPrivacy = { navController.navigate(Route.Privacy) { launchSingleTop = true } },
+                onOpenDiagnostics = { navController.navigate(Route.Diagnostics) { launchSingleTop = true } }
+            )
+        }
+        composable<Route.Diagnostics> { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
         composable<Route.Privacy> {
             val leave: () -> Unit = { if (openedFromHealthConnect) onFinish() else navController.popBackStack() }
             BackHandler(enabled = openedFromHealthConnect, onBack = leave)

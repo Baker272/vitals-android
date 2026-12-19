@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_body">What Vitals reads and where it stays.</string>
+    <string name="settings_diagnostics">Data check</string>
+    <string name="settings_diagnostics_body">What Vitals has saved from Health Connect, to compare with its own data view.</string>
+
+    <string name="diagnostics_title">Data check</string>
+    <string name="diagnostics_intro">This is what Vitals has saved on this phone from Health Connect. It shows counts and times, never your readings.</string>
+    <string name="diagnostics_footer">To change what Vitals can read, open the Health Connect settings on your phone.</string>
+    <string name="diagnostics_loading">Loading</string>
+
+    <string name="diagnostics_row_steps">Steps</string>
+    <string name="diagnostics_row_distance">Distance</string>
+    <string name="diagnostics_row_heart_rate">Heart rate</string>
+    <string name="diagnostics_row_oxygen">Blood oxygen</string>
+    <string name="diagnostics_row_sleep">Sleep</string>
+    <string name="diagnostics_row_weight">Weight</string>
+    <string name="diagnostics_row_exercise">Exercise</string>
+    <string name="diagnostics_row_other">Other data</string>
+
+    <string name="diagnostics_status_found">Data found</string>
+    <string name="diagnostics_status_none">Nothing saved in the last 30 days</string>
+    <string name="diagnostics_status_not_permitted">Not allowed in Health Connect</string>
+    <string name="diagnostics_status_unavailable">Health Connect is not available</string>
+
+    <plurals name="diagnostics_days">
+        <item quantity="one">%d day with data in the last 30</item>
+        <item quantity="other">%d days with data in the last 30</item>
+    </plurals>
+    <string name="diagnostics_newest">Newest record: %1$s, %2$s</string>
+    <string name="diagnostics_newest_none">Newest record: none saved</string>
+    <string name="diagnostics_writers">Written by: %s</string>
+    <string name="diagnostics_writers_none">Written by: no one yet</string>
+
+    <string name="diagnostics_info_what">How many of the last 30 days have at least one value saved on this phone.</string>
+    <string name="diagnostics_info_source">Vitals\' own saved copy of what Health Connect shared. The app names are the ones that wrote the records.</string>
+    <string name="diagnostics_info_how">A day counts when any reading, total or range is saved for it. Compare the same type in Health Connect\'s own data view.</string>
+</resources>

@@ -25,9 +25,11 @@ import dev.baker272.vitals.data.repository.sync.SyncRunner
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 /** Asks for a sync to run soon. Implemented with WorkManager in the app and directly in tests. */
@@ -114,9 +116,13 @@ class RoomHealthRepository(
         }.distinctUntilChanged()
     }
 
-    override fun observeDiagnostics(): Flow<List<RecordDiagnostics>> {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeDiagnostics(): Flow<List<RecordDiagnostics>> = localDates(clock).flatMapLatest { today ->
+        diagnosticsFrom(today.toEpochDay() - (RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS - 1))
+    }
+
+    private fun diagnosticsFrom(fromDay: Long): Flow<List<RecordDiagnostics>> {
         val dao = database.diagnosticsDao()
-        val fromDay = LocalDate.now(clock).toEpochDay() - (RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS - 1)
         val metrics =
             combine(dao.observeDaysWithData(fromDay), dao.observeNewest(), dao.observeOrigins()) { days, newest, origins ->
                 Triple(days.associate { it.metric to it.days }, newest.associate { it.metric to it.newestEpochMs }, origins)
