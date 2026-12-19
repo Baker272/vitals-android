@@ -62,3 +62,10 @@ Each entry: date, decision, options, choice, reason. Newest last. Only the lead 
 
 - **Decision:** No build handed to the owner may request Health Connect permissions until `MainActivity` routes the rationale and usage intents to the privacy screen, and that screen lists every type read, why, and on-device storage.
 - **Reason:** W8 review of #18 (`docs/safety/2026-12-12-v01-healthconnect-permissions.md`).
+
+## 2026-12-19 Visual direction: Calm paper (D9)
+
+- **Decision:** The owner picked direction A, "Calm paper". Warm off-white and warm near-black surfaces, a serif face for numerals and headings, a sans face for body text, a single sage accent, and drift shown in dusty violet with the words "Above usual" or "Below usual". No red for health values.
+- **Options:** A Calm paper (roomy, journal feel); B Instrument (dense, dark first, mono numerals, teal accent, amber drift).
+- **Layout:** Cover uses a single column with a bottom navigation bar. Unfolded uses a navigation rail with a card grid on Today and list-detail on metric screens.
+- **Reason:** Owner preference. Fits the "am I holding steady?" framing better than a dashboard look. Final font licensing and Android font loading approach (bundled variable fonts) is settled in the theme PR.
