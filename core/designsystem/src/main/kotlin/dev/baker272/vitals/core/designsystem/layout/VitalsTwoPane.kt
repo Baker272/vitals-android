@@ -25,7 +25,7 @@ fun VitalsTwoPane(
     modifier: Modifier = Modifier,
     firstFraction: Float = 0.4f
 ) {
-    val hinge = hingeBounds().firstOrNull { it.height > it.width }
+    val hinge = rememberFoldState().verticalHinge?.bounds
     val density = LocalDensity.current
     if (hinge == null) {
         Row(modifier.fillMaxSize()) {
