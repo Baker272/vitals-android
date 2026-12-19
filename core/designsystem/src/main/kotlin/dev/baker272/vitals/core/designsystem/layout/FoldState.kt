@@ -55,3 +55,9 @@ fun foldStateOf(features: List<DisplayFeature>): FoldState = FoldState(
         )
     }
 )
+
+/**
+ * Distance from a layout's own start edge to a hinge edge. Hinge bounds are in window coordinates, so a layout that
+ * sits under a top bar, insets or a navigation rail subtracts its own window [layoutOrigin]. Never negative.
+ */
+internal fun hingeOffsetFromLayout(hingeEdge: Float, layoutOrigin: Float): Float = (hingeEdge - layoutOrigin).coerceAtLeast(0f)

@@ -52,4 +52,10 @@ class FoldStateTest {
         assertThat(state.verticalHinge).isNull()
         assertThat(state.isTabletop).isFalse()
     }
+
+    @Test
+    fun hingeOffsetSubtractsLayoutOriginAndNeverGoesNegative() {
+        assertThat(hingeOffsetFromLayout(hingeEdge = 1000f, layoutOrigin = 160f)).isEqualTo(840f)
+        assertThat(hingeOffsetFromLayout(hingeEdge = 100f, layoutOrigin = 160f)).isEqualTo(0f)
+    }
 }
