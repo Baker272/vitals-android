@@ -20,6 +20,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -28,6 +29,7 @@ import dev.baker272.vitals.R
 import dev.baker272.vitals.core.designsystem.layout.VitalsNavItem
 import dev.baker272.vitals.core.designsystem.layout.VitalsNavigationScaffold
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
 
@@ -54,23 +56,32 @@ fun VitalsApp(modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewM
         VitalsNavigationScaffold(
             items = items,
             selectedIndex = selectedIndex,
-            onSelect = { index ->
-                navController.navigate(destinations[index].route) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
+            onSelect = { index -> navController.navigateTopLevel(destinations[index].route) },
             modifier = Modifier.safeDrawingPadding()
         ) {
             NavHost(navController = navController, startDestination = Route.Today) {
-                composable<Route.Today> { PlaceholderScreen(R.string.nav_today) }
+                composable<Route.Today> {
+                    TodayScreen(
+                        onOpenMetric = null,
+                        onOpenSleep = { navController.navigateTopLevel(Route.Sleep) },
+                        onOpenWorkouts = { navController.navigateTopLevel(Route.Workouts) }
+                    )
+                }
                 composable<Route.Sleep> { PlaceholderScreen(R.string.nav_sleep) }
                 composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
                 composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
                 composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
             }
         }
+    }
+}
+
+/** Switches to a top-level tab the way the navigation bar does, keeping each tab's saved state. */
+private fun NavHostController.navigateTopLevel(route: Route) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

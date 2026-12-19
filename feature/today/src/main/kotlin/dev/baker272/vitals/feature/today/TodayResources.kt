@@ -1,0 +1,92 @@
+package dev.baker272.vitals.feature.today
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import dev.baker272.vitals.core.model.WorkoutCategory
+
+internal fun TodayCardId.titleRes() = when (this) {
+    TodayCardId.STEPS -> R.string.card_steps
+    TodayCardId.DISTANCE -> R.string.card_distance
+    TodayCardId.ACTIVE_MINUTES -> R.string.card_active_minutes
+    TodayCardId.HEART_RATE -> R.string.card_heart_rate
+    TodayCardId.BLOOD_OXYGEN -> R.string.card_blood_oxygen
+    TodayCardId.SLEEP -> R.string.card_sleep
+    TodayCardId.WEIGHT -> R.string.card_weight
+    TodayCardId.WORKOUTS -> R.string.card_workouts
+}
+
+internal fun TodayCardId.infoRes() = when (this) {
+    TodayCardId.STEPS -> R.string.info_steps
+    TodayCardId.DISTANCE -> R.string.info_distance
+    TodayCardId.ACTIVE_MINUTES -> R.string.info_active_minutes
+    TodayCardId.HEART_RATE -> R.string.info_heart_rate
+    TodayCardId.BLOOD_OXYGEN -> R.string.info_blood_oxygen
+    TodayCardId.SLEEP -> R.string.info_sleep
+    TodayCardId.WEIGHT -> R.string.info_weight
+    TodayCardId.WORKOUTS -> R.string.info_workouts
+}
+
+internal fun DriftKind.labelRes() = when (this) {
+    DriftKind.STEADY -> R.string.drift_steady
+    DriftKind.ABOVE -> R.string.drift_above
+    DriftKind.BELOW -> R.string.drift_below
+    DriftKind.LEARNING -> R.string.drift_learning
+}
+
+internal fun WorkoutCategory.labelRes() = when (this) {
+    WorkoutCategory.WALKING -> R.string.workout_walking
+    WorkoutCategory.RUNNING -> R.string.workout_running
+    WorkoutCategory.CYCLING -> R.string.workout_cycling
+    WorkoutCategory.SWIMMING -> R.string.workout_swimming
+    WorkoutCategory.HIKING -> R.string.workout_hiking
+    WorkoutCategory.STRENGTH -> R.string.workout_strength
+    WorkoutCategory.YOGA_AND_STRETCHING -> R.string.workout_yoga
+    WorkoutCategory.ELLIPTICAL_AND_ROWING -> R.string.workout_elliptical_rowing
+    WorkoutCategory.SPORTS -> R.string.workout_sports
+    WorkoutCategory.OTHER -> R.string.workout_other
+}
+
+@Composable
+internal fun detailText(detail: CardDetail): String = when (detail) {
+    CardDetail.SoFarToday -> stringResource(R.string.detail_so_far_today)
+    is CardDetail.HeartRateRange -> stringResource(R.string.detail_heart_rate_range, detail.latestAt, detail.low, detail.high)
+    is CardDetail.RecordedOn -> stringResource(R.string.detail_recorded_on, detail.day)
+    is CardDetail.WokeAt -> stringResource(R.string.detail_woke_at, detail.time)
+    is CardDetail.AcrossWorkouts -> pluralStringResource(R.plurals.detail_across_workouts, detail.count, detail.count)
+}
+
+@Composable
+internal fun workoutLineText(line: WorkoutLine): String =
+    stringResource(R.string.workout_line, line.title ?: stringResource(line.category.labelRes()), line.duration, line.startedAt)
+
+/** One sentence for TalkBack that covers the whole card, so each card is read as a unit. */
+@Composable
+internal fun cardSummary(card: TodayCard, title: String): String {
+    val body =
+        when (val content = card.content) {
+            is CardContent.Value -> listOfNotNull(content.value.spoken, content.detail?.let { detailText(it) })
+
+            is CardContent.Workouts -> content.lines.map { workoutLineText(it) }
+
+            CardContent.NoData -> listOf(
+                stringResource(
+                    if (card.id ==
+                        TodayCardId.WORKOUTS
+                    ) {
+                        R.string.empty_workouts
+                    } else {
+                        R.string.empty_generic
+                    }
+                )
+            )
+
+            CardContent.PermissionMissing -> listOf(stringResource(R.string.permission_missing))
+
+            CardContent.Unavailable -> listOf(stringResource(R.string.unavailable))
+        }
+    val drift = card.drift?.let { stringResource(it.kind.labelRes()) }
+    return (listOf(title) + body + listOfNotNull(drift)).joinToString(". ")
+}
+
+internal fun TodayCardId.emptyRes() = if (this == TodayCardId.WORKOUTS) R.string.empty_workouts else R.string.empty_generic
