@@ -70,6 +70,6 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    /** Where to send the owner to update Health Connect. */
-    fun updateIntent(): Intent = gateway.updateIntent()
+    /** Where to send the owner to update Health Connect, most preferred first. */
+    fun updateIntents(): List<Intent> = gateway.updateIntents()
 }

@@ -20,6 +20,6 @@ interface HealthConnectGateway {
     /** The Health Connect permission screen. Its result is the set of permissions the owner granted. */
     val permissionContract: ActivityResultContract<Set<String>, Set<String>>
 
-    /** Opens the place where Health Connect can be updated. */
-    fun updateIntent(): Intent
+    /** Ways to open the place where Health Connect can be updated, most preferred first. The first that some app can handle is used. */
+    fun updateIntents(): List<Intent>
 }

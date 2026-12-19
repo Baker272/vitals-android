@@ -25,11 +25,17 @@ class AppHealthConnectGateway @Inject constructor(@ApplicationContext private va
     override val permissionContract: ActivityResultContract<Set<String>, Set<String>> =
         PermissionController.createRequestPermissionResultContract()
 
-    override fun updateIntent(): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(HEALTH_CONNECT_STORE_URL))
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    override fun updateIntents(): List<Intent> = listOf(MARKET_URI, STORE_URL).map { uri ->
+        Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
     private companion object {
-        /** The Health Connect listing on Google Play, from the Health Connect getting started guide. */
-        const val HEALTH_CONNECT_STORE_URL = "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata"
+        const val PROVIDER_PACKAGE = "com.google.android.apps.healthdata"
+
+        /** Opens the Play Store app directly. */
+        const val MARKET_URI = "market://details?id=$PROVIDER_PACKAGE"
+
+        /** The Health Connect listing on Google Play, from the Health Connect getting started guide. Used if no app takes [MARKET_URI]. */
+        const val STORE_URL = "https://play.google.com/store/apps/details?id=$PROVIDER_PACKAGE"
     }
 }
