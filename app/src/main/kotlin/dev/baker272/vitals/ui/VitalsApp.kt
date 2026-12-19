@@ -37,6 +37,7 @@ import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.metric.MetricDetailScreen
 import dev.baker272.vitals.feature.metric.MetricRoute
 import dev.baker272.vitals.feature.settings.privacy.PrivacyScreen
+import dev.baker272.vitals.feature.sleep.SleepScreen
 import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
@@ -85,7 +86,7 @@ fun VitalsApp(privacyRequest: Int, onFinish: () -> Unit, modifier: Modifier = Mo
                     )
                 }
                 composable<MetricRoute> { MetricDetailScreen(onBack = { navController.popBackStack() }) }
-                composable<Route.Sleep> { PlaceholderScreen(R.string.nav_sleep) }
+                composable<Route.Sleep> { SleepScreen() }
                 composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
                 composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
                 composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
