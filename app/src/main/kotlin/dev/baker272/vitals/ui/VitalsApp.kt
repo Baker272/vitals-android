@@ -1,0 +1,99 @@
+package dev.baker272.vitals.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import dev.baker272.vitals.R
+import dev.baker272.vitals.core.designsystem.layout.VitalsNavItem
+import dev.baker272.vitals.core.designsystem.layout.VitalsNavigationScaffold
+import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.navigation.Route
+import dev.baker272.vitals.navigation.TopLevelDestination
+
+/**
+ * Navigation host and adaptive scaffold. Bottom bar on the cover display, rail when unfolded. The nav controller and
+ * its back stack live above the scaffold, so fold, unfold and rotation keep the current destination.
+ */
+@Composable
+fun VitalsApp(modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onForeground()
+        onPauseOrDispose { }
+    }
+
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destinations = TopLevelDestination.entries
+    val selectedIndex = destinations.indexOfFirst { dest ->
+        backStackEntry?.destination?.hasRoute(dest.route::class) == true
+    }.coerceAtLeast(0)
+    val items = destinations.map { VitalsNavItem(stringResource(it.labelRes), it.icon) }
+
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        VitalsNavigationScaffold(
+            items = items,
+            selectedIndex = selectedIndex,
+            onSelect = { index ->
+                navController.navigate(destinations[index].route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+            modifier = Modifier.safeDrawingPadding()
+        ) {
+            NavHost(navController = navController, startDestination = Route.Today) {
+                composable<Route.Today> { PlaceholderScreen(R.string.nav_today) }
+                composable<Route.Sleep> { PlaceholderScreen(R.string.nav_sleep) }
+                composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
+                composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
+                composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
+            }
+        }
+    }
+}
+
+/** Stand-in until each feature module provides its screen. */
+@Composable
+private fun PlaceholderScreen(@StringRes titleRes: Int, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(titleRes), style = MaterialTheme.typography.headlineMedium)
+            Text(
+                stringResource(R.string.placeholder_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Preview(name = "Cover display", widthDp = 360, heightDp = 780)
+@Preview(name = "Main display", widthDp = 840, heightDp = 760)
+@Composable
+private fun PlaceholderScreenPreview() {
+    VitalsTheme {
+        PlaceholderScreen(R.string.nav_today)
+    }
+}
