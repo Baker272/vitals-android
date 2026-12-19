@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import dev.baker272.vitals.R
 import dev.baker272.vitals.core.designsystem.layout.VitalsNavItem
 import dev.baker272.vitals.core.designsystem.layout.VitalsNavigationScaffold
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.feature.settings.privacy.PrivacyScreen
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
 
@@ -36,13 +38,17 @@ import dev.baker272.vitals.navigation.TopLevelDestination
  * its back stack live above the scaffold, so fold, unfold and rotation keep the current destination.
  */
 @Composable
-fun VitalsApp(modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
+fun VitalsApp(privacyRequest: Int, modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
     LifecycleResumeEffect(viewModel) {
         viewModel.onForeground()
         onPauseOrDispose { }
     }
 
     val navController = rememberNavController()
+    // Health Connect asked to see the privacy screen. The counter lets a second request re-open it after the owner left.
+    LaunchedEffect(privacyRequest) {
+        if (privacyRequest > 0) navController.navigate(Route.Privacy) { launchSingleTop = true }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destinations = TopLevelDestination.entries
     val selectedIndex = destinations.indexOfFirst { dest ->
@@ -69,6 +75,7 @@ fun VitalsApp(modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewM
                 composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
                 composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
                 composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
+                composable<Route.Privacy> { PrivacyScreen(onBack = { navController.popBackStack() }) }
             }
         }
     }

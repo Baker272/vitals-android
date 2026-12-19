@@ -76,6 +76,8 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.designsystem)
     implementation(projects.data.repository)
+    // Only for the Health Connect intent helpers that route to the privacy screen.
+    implementation(projects.data.healthconnect)
     // Debug-only W1 data availability audit screen.
     debugImplementation(projects.data.healthconnect)
     debugImplementation(libs.androidx.health.connect.client)
@@ -97,4 +99,6 @@ dependencies {
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
 }

@@ -18,4 +18,8 @@ sealed interface Route {
 
     @Serializable
     data object Settings : Route
+
+    /** Privacy screen. Not a top-level destination; Health Connect and Settings open it. */
+    @Serializable
+    data object Privacy : Route
 }

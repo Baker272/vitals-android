@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_back">Back</string>
+    <string name="privacy_intro">Vitals shows data that already lives in Health Connect. It reads seven kinds of data, only the ones listed here, and it never writes anything back.</string>
+
+    <string name="privacy_reads_heading">What Vitals reads</string>
+    <string name="privacy_reads_window">Only the last 30 days are read.</string>
+
+    <string name="privacy_steps_title">Steps</string>
+    <string name="privacy_steps_why">Shows today\'s step count and how it compares with your usual days.</string>
+    <string name="privacy_distance_title">Distance</string>
+    <string name="privacy_distance_why">Shows how far you moved today and over recent days.</string>
+    <string name="privacy_heart_rate_title">Heart rate</string>
+    <string name="privacy_heart_rate_why">Shows your latest reading and the range for each day. Only the daily range and the latest reading are kept, not every sample.</string>
+    <string name="privacy_oxygen_title">Blood oxygen</string>
+    <string name="privacy_oxygen_why">Shows your readings next to your own usual range.</string>
+    <string name="privacy_sleep_title">Sleep</string>
+    <string name="privacy_sleep_why">Shows how long you slept and the stages, for last night and recent nights.</string>
+    <string name="privacy_weight_title">Weight</string>
+    <string name="privacy_weight_why">Shows your latest weight and how it has moved. It only appears if you enter weight in Samsung Health.</string>
+    <string name="privacy_exercise_title">Exercise</string>
+    <string name="privacy_exercise_why">Shows today\'s workouts and active minutes.</string>
+
+    <string name="privacy_stays_heading">Where it stays</string>
+    <string name="privacy_stays_body">Everything is stored on this phone, in a private database that no other app can open. Vitals has no internet permission, no account and no analytics. App backup and device transfer are switched off, so this data does not leave the phone.</string>
+    <string name="privacy_stored_body">Each cached value keeps the app that wrote it and how it was recorded, so Vitals can tell you where a number came from.</string>
+
+    <string name="privacy_revoke_heading">If you change your mind</string>
+    <string name="privacy_revoke_body">You can remove any of these permissions in Health Connect at any time. When you do, Vitals deletes its saved copy of that kind of data the next time it syncs. Your data in Health Connect is not touched.</string>
+
+    <string name="privacy_disclaimer">This app is for general wellness information and is not medical advice.</string>
+</resources>
