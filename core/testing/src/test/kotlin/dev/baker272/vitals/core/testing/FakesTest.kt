@@ -3,6 +3,7 @@ package dev.baker272.vitals.core.testing
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.DiagnosticsSubject
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
@@ -11,6 +12,7 @@ import dev.baker272.vitals.core.model.SourceChanges
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -112,5 +114,29 @@ class FakesTest {
 
         source.expireTokens()
         assertThat(source.changes(second.nextToken)).isEqualTo(SourceChanges.TokenExpired)
+    }
+
+    @Test
+    fun diagnosticsFollowTheDatasetAndGrants() = runTest {
+        val repo = FakeHealthRepository(SyntheticDatasets.normal(), granted = MetricId.entries.toSet() - MetricId.WEIGHT)
+
+        val rows = repo.observeDiagnostics().first()
+
+        assertThat(rows.last().subject).isEqualTo(DiagnosticsSubject.Exercise)
+        val weight = rows.single { it.subject == DiagnosticsSubject.Metric(MetricId.WEIGHT) }
+        assertThat(weight.availability).isEqualTo(MetricAvailability.PERMISSION_MISSING)
+        assertThat(weight.daysWithData30d).isEqualTo(0)
+        val steps = rows.single { it.subject == DiagnosticsSubject.Metric(MetricId.STEPS) }
+        assertThat(steps.availability).isEqualTo(MetricAvailability.AVAILABLE)
+        assertThat(steps.daysWithData30d).isEqualTo(30)
+        assertThat(steps.origins).isNotEmpty()
+    }
+
+    @Test
+    fun diagnosticsOfAnEmptyDatasetAreAllNoData() = runTest {
+        val rows = FakeHealthRepository(SyntheticDatasets.empty()).observeDiagnostics().first()
+
+        assertThat(rows.map { it.availability }.toSet()).containsExactly(MetricAvailability.NO_DATA)
+        assertThat(rows.map { it.daysWithData30d }.toSet()).containsExactly(0)
     }
 }

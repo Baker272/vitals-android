@@ -1,9 +1,12 @@
 package dev.baker272.vitals.core.testing
 
 import dev.baker272.vitals.core.model.DailySeries
+import dev.baker272.vitals.core.model.DataOrigin
+import dev.baker272.vitals.core.model.DiagnosticsSubject
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.RecordDiagnostics
 import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.SyncStatus
 import dev.baker272.vitals.core.model.WorkoutSession
@@ -75,6 +78,83 @@ class FakeHealthRepository(
             }
         }
     }
+
+    /**
+     * Diagnostics for the six v0.1 metrics and exercise. The 30 day window ends on the day of the newest record in
+     * [dataset], so scripted datasets give the same answer whatever the date is.
+     */
+    override fun observeDiagnostics(): Flow<List<RecordDiagnostics>> = combine(dataset, granted) { data, allowed ->
+        val newestDay =
+            (
+                data.measurements.map { it.end.localDate } + data.sleepSessions.map { it.end.localDate } +
+                    data.workouts.map { it.end.localDate }
+                )
+                .maxOrNull()
+        fun inWindow(day: LocalDate) =
+            newestDay != null && day <= newestDay && day > newestDay.minusDays(RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS.toLong())
+
+        fun row(
+            subject: DiagnosticsSubject,
+            availability: MetricAvailability,
+            days: Set<LocalDate>,
+            newest: java.time.Instant?,
+            origins: List<DataOrigin>
+        ) = RecordDiagnostics(subject, availability, days.count(::inWindow), newest, origins.distinct())
+
+        val metrics =
+            listOf(
+                MetricId.STEPS,
+                MetricId.DISTANCE,
+                MetricId.HEART_RATE,
+                MetricId.OXYGEN_SATURATION,
+                MetricId.SLEEP_DURATION,
+                MetricId.WEIGHT
+            )
+        metrics.map { metric ->
+            val subject = DiagnosticsSubject.Metric(metric)
+            when {
+                metric !in allowed -> row(subject, MetricAvailability.PERMISSION_MISSING, emptySet(), null, emptyList())
+
+                metric == MetricId.SLEEP_DURATION -> {
+                    val sessions = data.sleepSessions
+                    row(
+                        subject,
+                        availabilityOf(sessions.isNotEmpty()),
+                        sessions.map {
+                            it.end.localDate
+                        }.toSet(),
+                        sessions.maxOfOrNull { it.end.instant },
+                        sessions.map { it.origin }
+                    )
+                }
+
+                else -> {
+                    val readings = data.measurements.filter { it.metric == metric }
+                    row(
+                        subject,
+                        availabilityOf(readings.isNotEmpty()),
+                        readings.map {
+                            it.start.localDate
+                        }.toSet(),
+                        readings.maxOfOrNull { it.end.instant },
+                        readings.map { it.origin }
+                    )
+                }
+            }
+        } + data.workouts.let { workouts ->
+            row(
+                DiagnosticsSubject.Exercise,
+                availabilityOf(workouts.isNotEmpty()),
+                workouts.map {
+                    it.start.localDate
+                }.toSet(),
+                workouts.maxOfOrNull { it.end.instant },
+                workouts.map { it.origin }
+            )
+        }
+    }
+
+    private fun availabilityOf(hasData: Boolean) = if (hasData) MetricAvailability.AVAILABLE else MetricAvailability.NO_DATA
 
     override suspend fun requestSync() {
         syncRequests++

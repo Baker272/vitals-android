@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import dev.baker272.vitals.core.database.dao.DailyRangeDao
 import dev.baker272.vitals.core.database.dao.DailyTotalDao
+import dev.baker272.vitals.core.database.dao.DiagnosticsDao
 import dev.baker272.vitals.core.database.dao.MeasurementDao
 import dev.baker272.vitals.core.database.dao.SleepDao
 import dev.baker272.vitals.core.database.dao.SyncStateDao
@@ -56,6 +57,9 @@ abstract class VitalsDatabase : RoomDatabase() {
 
     /** Sync bookkeeping. */
     abstract fun syncStateDao(): SyncStateDao
+
+    /** Read-only counts and times for diagnostics. */
+    abstract fun diagnosticsDao(): DiagnosticsDao
 
     /** Schema constants. */
     companion object {
