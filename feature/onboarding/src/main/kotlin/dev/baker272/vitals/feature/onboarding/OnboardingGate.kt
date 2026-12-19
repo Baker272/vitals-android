@@ -1,6 +1,8 @@
 package dev.baker272.vitals.feature.onboarding
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,15 +37,21 @@ fun OnboardingGate(
             state = state,
             onContinue = { launcher.launch(viewModel.readPermissions) },
             onOpenPrivacy = onOpenPrivacy,
-            onUpdate = {
-                try {
-                    context.startActivity(viewModel.updateIntent())
-                } catch (_: ActivityNotFoundException) {
-                    // No app can open the update link. The screen stays so the owner can try again.
-                }
-            },
+            onUpdate = { openFirstHandled(context, viewModel.updateIntents()) },
             onCheckAgain = viewModel::refresh,
             modifier = modifier
         )
+    }
+}
+
+/** Starts the first intent that an app can handle. If none can be handled the screen stays so the owner can try again. */
+private fun openFirstHandled(context: Context, intents: List<Intent>) {
+    for (intent in intents) {
+        try {
+            context.startActivity(intent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Try the next way to open the update page.
+        }
     }
 }

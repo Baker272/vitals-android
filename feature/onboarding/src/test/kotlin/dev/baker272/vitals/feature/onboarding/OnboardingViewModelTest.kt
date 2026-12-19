@@ -31,7 +31,7 @@ class OnboardingViewModelTest {
             override fun parseResult(resultCode: Int, intent: Intent?) = emptySet<String>()
         }
 
-        override fun updateIntent() = Intent()
+        override fun updateIntents() = listOf(Intent(), Intent())
     }
 
     private class FakeStore(done: Boolean = false) : OnboardingStore {
