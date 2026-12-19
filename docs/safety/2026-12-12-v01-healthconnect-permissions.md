@@ -89,6 +89,6 @@ No names, emails, device identifiers or readings in the diff or PR text.
 
 **Conditions and notes.**
 
-- **Weight.** The audit found no weight records, yet `READ_WEIGHT` stays. That is acceptable short term, since the Withings scale is a listed owner device that may not be linked yet. Per the lead's own tracking, drop it before 0.1.0 unless weight data reaches Health Connect by then.
+- **Weight.** The audit found no weight records, and `READ_WEIGHT` stays. The owner has confirmed that weight is entered by hand in Samsung Health, not by a scale, and that none was entered in the audit window, so zero records is expected and the read has a purpose. No condition. The Withings scale listed in AGENTS.md section 2 is not in use, so that row should be updated (lead).
 - **Blood oxygen wording.** This is the most clinical-looking number in v0.1. On Today, the metric screen and any insight, show it the same way as every other metric. No fixed thresholds such as "below 95%", no red or amber, and no words like "low" outside the personal usual range rules. Insight changes in percent use "points" (note N2 of the weekly summary review).
 - **G1** is unchanged. The privacy screen must list blood oxygen in place of resting heart rate.
