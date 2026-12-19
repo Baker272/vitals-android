@@ -69,3 +69,26 @@ No names, emails, device identifiers or readings in the diff or PR text.
 ## Verdict
 
 **Pass.** Merge when CI is green. G1 must hold before any owner build can request these permissions.
+
+## Addendum, 2026-12-19: PR #28 permission set change
+
+| Field | Value |
+|---|---|
+| PR | #28, v0.1 permission set after the data audit |
+| Head reviewed | `1c1a532` |
+| Verdict | **Pass**. G1 still stands. |
+
+**Change.** Drops `READ_RESTING_HEART_RATE` and adds `READ_OXYGEN_SATURATION`. The other six reads are unchanged. The manifest, `V01_READ_PERMISSIONS`, the release allowlist and `HealthConnectPermissionsTest` change together in one PR, so the three-way pin still holds.
+
+**Checked.**
+
+- Least privilege improves on resting heart rate. The audit found no records for it in the 30-day window, so asking for it bought nothing.
+- Blood oxygen is present from Samsung Health in the audit, and it goes on Today, so the new read has a purpose.
+- Still no history, background, route, write or network permission. `OXYGEN_SATURATION` contains none of the gated substrings the test checks.
+- The public audit summary (`docs/audit/health-connect-audit.md`) follows section 10: types, presence, known packages or "other app", and bucketed counts only. No timestamps or values.
+
+**Conditions and notes.**
+
+- **Weight.** The audit found no weight records, and `READ_WEIGHT` stays. The owner has confirmed that weight is entered by hand in Samsung Health, not by a scale, and that none was entered in the audit window, so zero records is expected and the read has a purpose. No condition. The Withings scale listed in AGENTS.md section 2 is not in use, so that row should be updated (lead).
+- **Blood oxygen wording.** This is the most clinical-looking number in v0.1. On Today, the metric screen and any insight, show it the same way as every other metric. No fixed thresholds such as "below 95%", no red or amber, and no words like "low" outside the personal usual range rules. Insight changes in percent use "points" (note N2 of the weekly summary review).
+- **G1** is unchanged. The privacy screen must list blood oxygen in place of resting heart rate.
