@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
 # Builds, verifies and stages a SIGNED release APK from a cloud session.
-# Usage: scripts/cloud-build.sh <expected-version> [output-dir]
+# Usage: scripts/cloud-build.sh [--skip-tests] <expected-version> [output-dir]
+# --skip-tests leaves out the unit test run. Use it in cloud sessions where some test jars cannot be downloaded;
+# CI already gates tests on every PR, and signing and permission checks still run.
 # Requires keystore.properties (and the keystore it points to) copied from the private project files.
 # Both are removed from the working tree on exit. An unsigned APK is never staged.
 set -euo pipefail
 
-expected="${1:?usage: cloud-build.sh <expected-version> [output-dir]}"
+skip_tests=0
+if [[ "${1:-}" == "--skip-tests" ]]; then
+  skip_tests=1
+  shift
+fi
+
+expected="${1:?usage: cloud-build.sh [--skip-tests] <expected-version> [output-dir]}"
 out="${2:-/mnt/project-files/vitals/releases}"
 # Public cert fingerprint of the release key. Safe to commit; it identifies the key, it is not the key.
 expected_cert="260d976d83156d99fc5ffa7aac4926b04e3258867e2de57152ff0f0abc9d93a2"
@@ -37,7 +45,13 @@ if [[ "$actual" != "$expected" ]]; then
   exit 1
 fi
 
-./gradlew spotlessCheck detekt test lintDebug :app:assembleRelease -Pvitals.warningsAsErrors=true
+tasks=(spotlessCheck detekt lintDebug :app:assembleRelease)
+if [[ $skip_tests -eq 0 ]]; then
+  tasks=(test "${tasks[@]}")
+else
+  echo "Skipping unit tests (--skip-tests). CI gates them on every PR."
+fi
+./gradlew "${tasks[@]}" -Pvitals.warningsAsErrors=true
 
 apk="$(ls app/build/outputs/apk/release/*.apk | head -1)"
 if [[ "$(basename "$apk")" == *unsigned* ]]; then
