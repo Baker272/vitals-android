@@ -1,5 +1,6 @@
 package dev.baker272.vitals.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -31,6 +38,10 @@ import dev.baker272.vitals.core.designsystem.layout.VitalsNavigationScaffold
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.metric.MetricDetailScreen
 import dev.baker272.vitals.feature.metric.MetricRoute
+import dev.baker272.vitals.feature.onboarding.OnboardingGate
+import dev.baker272.vitals.feature.onboarding.OnboardingUiState
+import dev.baker272.vitals.feature.onboarding.OnboardingViewModel
+import dev.baker272.vitals.feature.settings.privacy.PrivacyScreen
 import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
@@ -40,13 +51,33 @@ import dev.baker272.vitals.navigation.TopLevelDestination
  * its back stack live above the scaffold, so fold, unfold and rotation keep the current destination.
  */
 @Composable
-fun VitalsApp(modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
+fun VitalsApp(privacyRequest: Int, onFinish: () -> Unit, modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
     LifecycleResumeEffect(viewModel) {
         viewModel.onForeground()
         onPauseOrDispose { }
     }
 
+    val onboardingViewModel: OnboardingViewModel = hiltViewModel()
+    val onboarding by onboardingViewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    // Health Connect asked to see the privacy screen. The counter lets a second request re-open it after the owner left.
+    // While true, Back on the privacy screen returns to Health Connect instead of the app's own screens.
+    var openedFromHealthConnect by rememberSaveable { mutableStateOf(false) }
+    // The privacy screen shown over the onboarding screens, from the welcome link or a Health Connect request.
+    var gatePrivacy by rememberSaveable { mutableStateOf(false) }
+    var handledRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(privacyRequest, onboarding) {
+        if (privacyRequest > handledRequest && onboarding != OnboardingUiState.Checking) {
+            handledRequest = privacyRequest
+            openedFromHealthConnect = true
+            if (onboarding == OnboardingUiState.Done) {
+                navController.navigate(Route.Privacy) { launchSingleTop = true }
+            } else {
+                gatePrivacy = true
+            }
+        }
+    }
+    val leaveGatePrivacy: () -> Unit = { if (openedFromHealthConnect) onFinish() else gatePrivacy = false }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destinations = TopLevelDestination.entries
     val selectedIndex = destinations.indexOfFirst { dest ->
@@ -55,26 +86,44 @@ fun VitalsApp(modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewM
     val items = destinations.map { VitalsNavItem(stringResource(it.labelRes), it.icon) }
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        VitalsNavigationScaffold(
-            items = items,
-            selectedIndex = selectedIndex,
-            onSelect = { index -> navController.navigateTopLevel(destinations[index].route) },
-            modifier = Modifier.safeDrawingPadding()
-        ) {
-            NavHost(navController = navController, startDestination = Route.Today) {
-                composable<Route.Today> {
-                    TodayScreen(
-                        onOpenMetric = { navController.navigate(MetricRoute(it.key)) },
-                        onOpenSleep = { navController.navigateTopLevel(Route.Sleep) },
-                        onOpenWorkouts = { navController.navigateTopLevel(Route.Workouts) }
-                    )
+        if (gatePrivacy && onboarding != OnboardingUiState.Done) {
+            BackHandler(onBack = leaveGatePrivacy)
+            PrivacyScreen(onBack = leaveGatePrivacy)
+        } else {
+            OnboardingGate(onOpenPrivacy = { gatePrivacy = true }, viewModel = onboardingViewModel) {
+                VitalsNavigationScaffold(
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    onSelect = { index -> navController.navigateTopLevel(destinations[index].route) },
+                    modifier = Modifier.safeDrawingPadding()
+                ) {
+                    VitalsNavHost(navController, openedFromHealthConnect, onFinish)
                 }
-                composable<MetricRoute> { MetricDetailScreen(onBack = { navController.popBackStack() }) }
-                composable<Route.Sleep> { PlaceholderScreen(R.string.nav_sleep) }
-                composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
-                composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
-                composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
             }
+        }
+    }
+}
+
+/** The app's screens. Back on the privacy screen leaves the app when Health Connect opened it. */
+@Composable
+private fun VitalsNavHost(navController: NavHostController, openedFromHealthConnect: Boolean, onFinish: () -> Unit) {
+    NavHost(navController = navController, startDestination = Route.Today) {
+        composable<Route.Today> {
+            TodayScreen(
+                onOpenMetric = { navController.navigate(MetricRoute(it.key)) },
+                onOpenSleep = { navController.navigateTopLevel(Route.Sleep) },
+                onOpenWorkouts = { navController.navigateTopLevel(Route.Workouts) }
+            )
+        }
+        composable<MetricRoute> { MetricDetailScreen(onBack = { navController.popBackStack() }) }
+        composable<Route.Sleep> { PlaceholderScreen(R.string.nav_sleep) }
+        composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
+        composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
+        composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
+        composable<Route.Privacy> {
+            val leave: () -> Unit = { if (openedFromHealthConnect) onFinish() else navController.popBackStack() }
+            BackHandler(enabled = openedFromHealthConnect, onBack = leave)
+            PrivacyScreen(onBack = leave)
         }
     }
 }
