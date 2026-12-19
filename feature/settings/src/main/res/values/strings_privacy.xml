@@ -5,7 +5,7 @@
     <string name="privacy_intro">Vitals shows data that already lives in Health Connect. It reads seven kinds of data, only the ones listed here, and it never writes anything back.</string>
 
     <string name="privacy_reads_heading">What Vitals reads</string>
-    <string name="privacy_reads_window">Only the last 30 days are read.</string>
+    <string name="privacy_reads_window">Each time Vitals updates, it reads the last 30 days from Health Connect. What it has read stays on this phone, so its history grows over time. It is removed when you uninstall Vitals.</string>
 
     <string name="privacy_steps_title">Steps</string>
     <string name="privacy_steps_why">Shows today\'s step count and how it compares with your usual days.</string>

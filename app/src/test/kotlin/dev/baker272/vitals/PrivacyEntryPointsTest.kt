@@ -48,6 +48,17 @@ class PrivacyEntryPointsTest {
 
     @Test
     fun privacyScreenListsEveryPermissionRead() {
-        assertThat(V01_PRIVACY_DATA_TYPES).hasSize(V01_READ_PERMISSIONS.size)
+        val permissionByKey =
+            mapOf(
+                "steps" to "READ_STEPS",
+                "distance" to "READ_DISTANCE",
+                "heart_rate" to "READ_HEART_RATE",
+                "oxygen_saturation" to "READ_OXYGEN_SATURATION",
+                "sleep" to "READ_SLEEP",
+                "weight" to "READ_WEIGHT",
+                "exercise" to "READ_EXERCISE"
+            )
+        val listed = V01_PRIVACY_DATA_TYPES.map { "android.permission.health." + permissionByKey.getValue(it.key) }
+        assertThat(listed).containsExactlyElementsIn(V01_READ_PERMISSIONS)
     }
 }

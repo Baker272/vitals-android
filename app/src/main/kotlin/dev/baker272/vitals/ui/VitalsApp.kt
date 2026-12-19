@@ -1,5 +1,6 @@
 package dev.baker272.vitals.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,7 +42,7 @@ import dev.baker272.vitals.navigation.TopLevelDestination
  * its back stack live above the scaffold, so fold, unfold and rotation keep the current destination.
  */
 @Composable
-fun VitalsApp(privacyRequest: Int, modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
+fun VitalsApp(privacyRequest: Int, onFinish: () -> Unit, modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
     LifecycleResumeEffect(viewModel) {
         viewModel.onForeground()
         onPauseOrDispose { }
@@ -46,8 +50,13 @@ fun VitalsApp(privacyRequest: Int, modifier: Modifier = Modifier, viewModel: App
 
     val navController = rememberNavController()
     // Health Connect asked to see the privacy screen. The counter lets a second request re-open it after the owner left.
+    // While true, Back on the privacy screen returns to Health Connect instead of the app's own screens.
+    var openedFromHealthConnect by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(privacyRequest) {
-        if (privacyRequest > 0) navController.navigate(Route.Privacy) { launchSingleTop = true }
+        if (privacyRequest > 0) {
+            openedFromHealthConnect = true
+            navController.navigate(Route.Privacy) { launchSingleTop = true }
+        }
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destinations = TopLevelDestination.entries
@@ -75,7 +84,11 @@ fun VitalsApp(privacyRequest: Int, modifier: Modifier = Modifier, viewModel: App
                 composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
                 composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
                 composable<Route.Settings> { PlaceholderScreen(R.string.nav_settings) }
-                composable<Route.Privacy> { PrivacyScreen(onBack = { navController.popBackStack() }) }
+                composable<Route.Privacy> {
+                    val leave: () -> Unit = { if (openedFromHealthConnect) onFinish() else navController.popBackStack() }
+                    BackHandler(enabled = openedFromHealthConnect, onBack = leave)
+                    PrivacyScreen(onBack = leave)
+                }
             }
         }
     }

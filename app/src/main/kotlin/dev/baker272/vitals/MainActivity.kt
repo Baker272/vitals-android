@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) noteIntent(intent)
         setContent {
             VitalsTheme {
-                VitalsApp(privacyRequest = privacyRequest)
+                VitalsApp(privacyRequest = privacyRequest, onFinish = ::finish)
             }
         }
     }
