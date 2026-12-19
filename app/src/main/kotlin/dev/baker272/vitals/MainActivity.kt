@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
-import dev.baker272.vitals.ui.FoundationScreen
+import dev.baker272.vitals.ui.VitalsApp
 
 /** The single activity. Navigation between screens happens inside Compose. */
 @AndroidEntryPoint
@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             VitalsTheme {
-                FoundationScreen(versionName = BuildConfig.VERSION_NAME)
+                VitalsApp()
             }
         }
     }
