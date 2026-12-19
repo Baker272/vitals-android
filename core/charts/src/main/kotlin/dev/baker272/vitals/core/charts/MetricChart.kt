@@ -7,11 +7,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -69,10 +75,12 @@ fun MetricChart(
     modifier: Modifier = Modifier,
     locale: Locale = Locale.getDefault()
 ) {
-    val summary = remember(descriptor.label, data, formatValue) { ChartText.summary(descriptor.label, data, formatValue) }
-    val sized = modifier.fillMaxWidth().height(DefaultChartHeight).clearAndSetSemantics { contentDescription = summary }
+    val summary = remember(descriptor.label, data, formatValue, locale) {
+        ChartText.summary(descriptor.label, data, formatValue, locale)
+    }
+    val sized = modifier.fillMaxWidth().height(DefaultChartHeight)
     if (data.presentValues.isEmpty()) {
-        Box(sized, contentAlignment = Alignment.Center) {
+        Box(sized.clearAndSetSemantics { contentDescription = summary }, contentAlignment = Alignment.Center) {
             Text(
                 GAP_LABEL,
                 style = MaterialTheme.typography.bodyMedium,
@@ -104,7 +112,7 @@ fun MetricChart(
     CartesianChartHost(
         chart = chart,
         modelProducer = producer,
-        modifier = sized,
+        modifier = sized.chartSemantics(summary, data, formatValue, locale),
         scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
     )
 }
@@ -189,3 +197,26 @@ private fun rememberScrubMarker(data: ChartData, formatValue: (Double) -> String
         point?.let { ChartText.scrub(it, formatValue, locale) } ?: ""
     }
 )
+
+/**
+ * One TalkBack node for the chart: the summary as its description, plus "Previous day" and "Next day" actions that move a
+ * selection and announce it in words ("Tue 8 Dec, 7,420"). Touch scrubbing is unchanged; this is the non-touch route.
+ */
+@Composable
+private fun Modifier.chartSemantics(summary: String, data: ChartData, formatValue: (Double) -> String, locale: Locale): Modifier {
+    var selected by remember(data) { mutableStateOf<Int?>(null) }
+    val last = data.points.lastIndex
+    fun move(delta: Int): Boolean {
+        selected = selected?.plus(delta)?.coerceIn(0, last) ?: last
+        return true
+    }
+    val announcement = selected?.let { ChartText.spoken(data.points[it], formatValue, locale) }
+    return clearAndSetSemantics {
+        contentDescription = summary
+        announcement?.let { stateDescription = it }
+        customActions = listOf(
+            CustomAccessibilityAction("Previous day") { move(-1) },
+            CustomAccessibilityAction("Next day") { move(1) }
+        )
+    }
+}
