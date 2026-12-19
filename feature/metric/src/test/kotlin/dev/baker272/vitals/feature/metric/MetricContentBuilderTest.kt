@@ -1,0 +1,144 @@
+package dev.baker272.vitals.feature.metric
+
+import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.common.UnitSystem
+import dev.baker272.vitals.core.common.ValueText
+import dev.baker272.vitals.core.model.DailySeries
+import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.domain.insights.DriftStatus
+import java.time.LocalDate
+import java.util.Locale
+import org.junit.Test
+
+class MetricContentBuilderTest {
+    private val today = LocalDate.of(2030, 1, 31)
+
+    private fun builder(metric: MetricId) = MetricContentBuilder(metric, today, ValueText(UnitSystem.US, Locale.US), Locale.US)
+
+    /** Sixty days ending today; [value] returns null for a missing day. */
+    private fun series(metric: MetricId, value: (Int) -> Double?) = DailySeries(
+        metric,
+        List(60) { i ->
+            val date = today.minusDays((59 - i).toLong())
+            value(i)?.let { DailyValue.Present(date, it, sampleCount = 1) } ?: DailyValue.Missing(date)
+        }
+    )
+
+    private fun ready(state: MetricUiState) = (state as MetricUiState.Ready).content
+
+    @Test
+    fun `week of steps has a total, average and chart of seven days`() {
+        val state = builder(MetricId.STEPS).build(
+            MetricRange.WEEK,
+            series(MetricId.STEPS) {
+                8000.0 + it % 2 * 1000
+            },
+            emptyList(),
+            "Updated just now"
+        )
+        val content = ready(state)
+        assertThat(content.chart?.points).hasSize(7)
+        assertThat(content.stats.map { it.kind }).containsExactly(
+            StatKind.TOTAL,
+            StatKind.AVERAGE,
+            StatKind.LOWEST,
+            StatKind.HIGHEST,
+            StatKind.DAYS_WITH_DATA
+        ).inOrder()
+        assertThat(content.stats.last().text).isEqualTo("7 of 7")
+        assertThat(content.headline.kind).isEqualTo(HeadlineKind.AVERAGE)
+        assertThat(content.status).isEqualTo(DriftStatus.STEADY)
+        assertThat(content.chart?.usualRange).isNotNull()
+    }
+
+    @Test
+    fun `month chart covers thirty days and keeps gaps as gaps`() {
+        val content = ready(
+            builder(MetricId.STEPS).build(
+                MetricRange.MONTH,
+                series(MetricId.STEPS) {
+                    if (it ==
+                        40
+                    ) {
+                        null
+                    } else {
+                        8000.0
+                    }
+                },
+                emptyList(),
+                ""
+            )
+        )
+        assertThat(content.chart?.points).hasSize(30)
+        assertThat(content.chart?.points?.count { it.value == null }).isEqualTo(1)
+        assertThat(content.stats.last().text).isEqualTo("29 of 30")
+    }
+
+    @Test
+    fun `day view shows the latest day, no chart and the day's readings`() {
+        val content = ready(builder(MetricId.STEPS).build(MetricRange.DAY, series(MetricId.STEPS) { 8000.0 }, emptyList(), ""))
+        assertThat(content.chart).isNull()
+        assertThat(content.headline.kind).isEqualTo(HeadlineKind.LATEST)
+        assertThat(content.headline.isToday).isTrue()
+        assertThat(content.headline.value.text).isEqualTo("8,000")
+    }
+
+    @Test
+    fun `latest day reads as a date when today has no data`() {
+        val state = builder(MetricId.WEIGHT).build(
+            MetricRange.DAY,
+            series(MetricId.WEIGHT) {
+                if (it ==
+                    55
+                ) {
+                    80.0
+                } else {
+                    null
+                }
+            },
+            emptyList(),
+            ""
+        )
+        // Only weight readings older than today exist, so the latest day is not today.
+        val content = ready(state)
+        assertThat(content.headline.isToday).isFalse()
+        assertThat(content.headline.dayText).isEqualTo("Sun 27 Jan")
+        assertThat(content.headline.value.text).isEqualTo("176.4 lb")
+    }
+
+    @Test
+    fun `heart rate and blood oxygen have no usual range or badge`() {
+        for (metric in NO_USUAL_RANGE) {
+            val content = ready(builder(metric).build(MetricRange.WEEK, series(metric) { 70.0 }, emptyList(), ""))
+            assertThat(content.status).isNull()
+            assertThat(content.usual).isNull()
+            assertThat(content.chart?.usualRange).isNull()
+        }
+    }
+
+    @Test
+    fun `no data in the window is a state, not zeros`() {
+        val state = builder(MetricId.STEPS).build(MetricRange.WEEK, series(MetricId.STEPS) { null }, emptyList(), "")
+        assertThat(state).isInstanceOf(MetricUiState.NoData::class.java)
+    }
+
+    @Test
+    fun `data only older than the range shows no data for that range`() {
+        val state = builder(MetricId.WEIGHT).build(
+            MetricRange.WEEK,
+            series(MetricId.WEIGHT) {
+                if (it <
+                    20
+                ) {
+                    80.0
+                } else {
+                    null
+                }
+            },
+            emptyList(),
+            ""
+        )
+        assertThat(state).isInstanceOf(MetricUiState.NoData::class.java)
+    }
+}

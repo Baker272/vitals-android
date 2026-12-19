@@ -12,11 +12,9 @@ import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.SleepSession
-import dev.baker272.vitals.core.model.TypicalRangePolicy
 import dev.baker272.vitals.core.model.WorkoutSession
-import dev.baker272.vitals.domain.insights.DriftClassifier
-import dev.baker272.vitals.domain.insights.DriftDirection
-import dev.baker272.vitals.domain.insights.DriftState
+import dev.baker272.vitals.domain.insights.DriftStatus
+import dev.baker272.vitals.domain.insights.DriftSummaries
 import java.time.Duration
 import java.time.LocalDate
 import java.util.Locale
@@ -161,23 +159,16 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
         }
 
     private fun drift(series: DailySeries, metric: MetricId): DriftInfo? {
-        val descriptor = MetricCatalog[metric]
-        val policy = descriptor.typicalRange as? TypicalRangePolicy.PersonalBaseline ?: return null
-        val unit = descriptor.unit
-        fun usual(low: Double, high: Double) = text.range(unit, low, high)
-        return when (val state = DriftClassifier.classify(series, descriptor, DriftClassifier.lastCompleteDay(descriptor, today))) {
-            is DriftState.Steady -> DriftInfo(DriftKind.STEADY, usual(state.baseline.low, state.baseline.high), policy.windowDays)
-
-            is DriftState.Drifting ->
-                DriftInfo(
-                    if (state.direction == DriftDirection.ABOVE) DriftKind.ABOVE else DriftKind.BELOW,
-                    usual(state.baseline.low, state.baseline.high),
-                    policy.windowDays
-                )
-
-            is DriftState.NotEnoughHistory -> DriftInfo(DriftKind.LEARNING, null, policy.windowDays)
-
-            DriftState.NoTypicalRange, is DriftState.NoRecentData -> null
-        }
+        val summary = DriftSummaries.of(series, MetricCatalog[metric], today) ?: return null
+        val unit = MetricCatalog[metric].unit
+        val usual = summary.baseline?.let { text.range(unit, it.low, it.high) }
+        val kind =
+            when (summary.status) {
+                DriftStatus.STEADY -> DriftKind.STEADY
+                DriftStatus.ABOVE -> DriftKind.ABOVE
+                DriftStatus.BELOW -> DriftKind.BELOW
+                DriftStatus.LEARNING -> DriftKind.LEARNING
+            }
+        return DriftInfo(kind, usual, summary.windowDays)
     }
 }

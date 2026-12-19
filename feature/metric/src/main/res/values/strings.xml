@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="range_day">Day</string>
+    <string name="range_week">Week</string>
+    <string name="range_month">Month</string>
+
+    <string name="headline_today">Today</string>
+    <string name="headline_latest_day">Latest, %1$s</string>
+    <string name="headline_average">Average over the last %1$d days</string>
+
+    <string name="status_steady">Steady</string>
+    <string name="status_above">Above usual</string>
+    <string name="status_below">Below usual</string>
+    <string name="status_learning">Learning your usual</string>
+
+    <string name="stat_total">Total</string>
+    <string name="stat_average">Daily average</string>
+    <string name="stat_lowest">Lowest</string>
+    <string name="stat_highest">Highest</string>
+    <string name="stat_days_with_data">Days with data</string>
+
+    <string name="readings_title">Readings</string>
+    <string name="readings_empty">No individual readings are saved for this day.</string>
+
+    <string name="summary_total">You averaged %1$s a day over the last %2$d days.</string>
+    <string name="summary_spot">Your average over the last %2$d days is %1$s.</string>
+    <string name="summary_day">The latest day with data is %1$s.</string>
+    <string name="usual_line">Your usual range is %1$s.</string>
+
+    <string name="no_data_title">Nothing recorded yet</string>
+    <string name="no_data_body">There is no %1$s data in the last 30 days. It appears here once Samsung Health shares some.</string>
+    <string name="permission_title">Not shared with Vitals</string>
+    <string name="permission_body">You can allow %1$s in Health Connect whenever you like.</string>
+    <string name="unknown_title">This metric is not available</string>
+    <string name="unknown_body">This version of Vitals does not know that metric.</string>
+
+    <string name="info_source_combined">Health Connect, combined across apps so nothing is counted twice.</string>
+    <string name="info_source_none">Health Connect. Nothing to show yet.</string>
+    <string name="info_how_total">Each day is the total for that local day. The usual range is the middle 80%% of the last %1$d days, measured before each day, so a change never hides inside its own baseline.</string>
+    <string name="info_how_spot">Each day is the average of that day\'s readings, or the latest reading for spot measurements. The usual range is the middle 80%% of the last %1$d days.</string>
+    <string name="info_how_no_range">Each day is summarised from that day\'s readings. This metric has no usual range and no thresholds.</string>
+    <string name="info_how_learning">Each day is summarised from that day\'s readings. Your usual range appears after a few more days of data.</string>
+
+    <string name="info_what_steps">Steps counted per day.</string>
+    <string name="info_what_distance">Distance covered per day.</string>
+    <string name="info_what_heart_rate">Heart rate readings, shown as the average of each day.</string>
+    <string name="info_what_blood_oxygen">Blood oxygen readings as recorded, with no thresholds or color coding.</string>
+    <string name="info_what_weight">Weight readings. The value only changes when a new one is recorded.</string>
+    <string name="info_what_generic">Daily values for %1$s.</string>
+</resources>
