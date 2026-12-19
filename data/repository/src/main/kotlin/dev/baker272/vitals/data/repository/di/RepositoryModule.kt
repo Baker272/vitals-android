@@ -51,7 +51,8 @@ object RepositoryModule {
     /** Erases the cache and settings for "Delete all app data". */
     @Provides
     @Singleton
-    fun dataEraser(database: VitalsDatabase, settings: SettingsStore): DataEraser = RoomDataEraser(database, settings)
+    fun dataEraser(database: VitalsDatabase, settings: SettingsStore, scheduler: SyncScheduler, runner: SyncRunner): DataEraser =
+        RoomDataEraser(database, settings, scheduler, runner)
 
     private object CurrentZoneClock : Clock() {
         override fun getZone(): ZoneId = ZoneId.systemDefault()

@@ -6,12 +6,14 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.await
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import dev.baker272.vitals.core.model.SyncFailure
 import dev.baker272.vitals.data.repository.SyncScheduler
+import kotlinx.coroutines.flow.first
 
 /**
  * Runs one sync through [SyncRunner]. Created by WorkManager's default factory, so it reaches the graph through an entry
@@ -44,6 +46,12 @@ class WorkManagerSyncScheduler(private val context: Context) : SyncScheduler {
         WorkManager.getInstance(
             context
         ).enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SyncWorker>().build())
+    }
+
+    override suspend fun cancelAndAwait() {
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelUniqueWork(UNIQUE_NAME).await()
+        workManager.getWorkInfosForUniqueWorkFlow(UNIQUE_NAME).first { infos -> infos.all { it.state.isFinished } }
     }
 
     private companion object {

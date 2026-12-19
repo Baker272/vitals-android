@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
@@ -21,6 +22,7 @@ import dev.baker272.vitals.data.healthconnect.isPermissionRationaleIntent
 import dev.baker272.vitals.ui.AppLockGate
 import dev.baker272.vitals.ui.VitalsApp
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /** The single activity. Navigation between screens happens inside Compose. */
 @AndroidEntryPoint
@@ -35,6 +37,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // After a rotation or fold change the same intent is delivered again, so only act on a fresh launch.
         if (savedInstanceState == null) noteIntent(intent)
+        // Keep the recent-apps preview blank until the lock setting is known, and whenever the lock is on.
+        setRecentsScreenshotEnabled(false)
+        lifecycleScope.launch { settings.appLockEnabled.collect { setRecentsScreenshotEnabled(!it) } }
         setContent {
             VitalsTheme {
                 val lockEnabled by settings.appLockEnabled.collectAsState(initial = null)

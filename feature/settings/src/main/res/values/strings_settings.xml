@@ -16,7 +16,7 @@
     <string name="settings_delete_button">Delete all app data</string>
     <string name="settings_delete_body">Removes everything Vitals has saved on this phone: its copy of your data, your settings and your welcome progress. Your data in Health Connect is not touched.</string>
     <string name="settings_delete_confirm_title">Delete all app data?</string>
-    <string name="settings_delete_confirm_body">Vitals will start fresh, like a new install. Health Connect keeps all of your data, and Vitals can read the last 30 days again if you allow it.</string>
+    <string name="settings_delete_confirm_body">Vitals will start fresh, like a new install. Your data in Health Connect is not touched, and Vitals keeps the access you gave it. To stop Vitals reading, remove its permissions in Health Connect.</string>
     <string name="settings_delete_confirm">Delete</string>
     <string name="settings_delete_cancel">Cancel</string>
 </resources>

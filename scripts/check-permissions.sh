@@ -16,9 +16,9 @@ allowed=(
   "android.permission.FOREGROUND_SERVICE"       # WorkManager long-running work
   "dev.baker272.vitals.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # AndroidX core, app-private
   "dev.baker272.vitals.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" # same, debug application id suffix
-  # App lock (decision D8, off by default). androidx.biometric merges both; neither touches the network or health data.
-  "android.permission.USE_BIOMETRIC"             # BiometricPrompt for the optional app lock
-  "android.permission.USE_FINGERPRINT"          # legacy twin that androidx.biometric declares for older API levels
+  # App lock (decision D8, off by default). Touches neither the network nor health data. The app manifest removes the legacy
+  # USE_FINGERPRINT that androidx.biometric also merges in, since minSdk 34 does not need it.
+  "android.permission.USE_BIOMETRIC"            # BiometricPrompt for the optional app lock
   # v0.1 Health Connect reads (app/src/main/AndroidManifest.xml), W8 reviewed. Never history, background, route or write.
   "android.permission.health.READ_STEPS"
   "android.permission.health.READ_DISTANCE"

@@ -49,6 +49,9 @@ class SyncRunner(private val source: HealthSource, private val syncer: HealthSyn
         _granted.value = if (availability == SourceAvailability.AVAILABLE) source.grantedMetrics() else emptySet()
     }
 
+    /** Runs [block] while no sync can run, after any sync already running has finished. */
+    suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { block() }
+
     /** Runs one sync. Never throws except for cancellation, which leaves the state [RunState.Idle]. */
     @Suppress("TooGenericExceptionCaught") // Access checks fail calmly, like the syncer's own calls.
     suspend fun run(): SyncOutcome = mutex.withLock {
