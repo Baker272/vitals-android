@@ -46,6 +46,7 @@ import dev.baker272.vitals.feature.settings.home.SettingsScreen
 import dev.baker272.vitals.feature.settings.privacy.PrivacyScreen
 import dev.baker272.vitals.feature.sleep.SleepScreen
 import dev.baker272.vitals.feature.today.TodayScreen
+import dev.baker272.vitals.feature.workouts.WorkoutsScreen
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
 
@@ -120,7 +121,7 @@ private fun VitalsNavHost(navController: NavHostController, openedFromHealthConn
         }
         composable<MetricRoute> { MetricDetailScreen(onBack = { navController.popBackStack() }) }
         composable<Route.Sleep> { SleepScreen() }
-        composable<Route.Workouts> { PlaceholderScreen(R.string.nav_workouts) }
+        composable<Route.Workouts> { WorkoutsScreen() }
         composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
         composable<Route.Settings> {
             SettingsScreen(
