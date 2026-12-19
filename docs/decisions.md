@@ -69,3 +69,9 @@ Each entry: date, decision, options, choice, reason. Newest last. Only the lead 
 - **Options:** A Calm paper (roomy, journal feel); B Instrument (dense, dark first, mono numerals, teal accent, amber drift).
 - **Layout:** Cover uses a single column with a bottom navigation bar. Unfolded uses a navigation rail with a card grid on Today and list-detail on metric screens.
 - **Reason:** Owner preference. Fits the "am I holding steady?" framing better than a dashboard look. Final font licensing and Android font loading approach (bundled variable fonts) is settled in the theme PR.
+
+## 2026-12-19 v0.1 metric set after the audit
+
+- **Decision:** v0.1 reads steps, distance, heart rate, blood oxygen, sleep, weight and exercise. Resting heart rate is dropped from v0.1.
+- **Reason:** The audit (`docs/audit/health-connect-audit.md`) found no resting heart rate in Health Connect; it returns with Tier 2. Blood oxygen is present from Samsung Health. Weight is entered by hand in Samsung Health (no Withings scale); it stays in v0.1 if Samsung Health shares weight with Health Connect, otherwise it moves to Tier 2.
+- **Origin wording:** Samsung Health records carry no device type, so the UI names the app ("Samsung Health") and never says "your watch".

@@ -20,7 +20,7 @@ Non-goals: not a medical device; does not record data (Samsung Health keeps reco
 |---|---|
 | Phone | Galaxy Z Fold8 Ultra. 8.0 in main and 6.5 in cover display, 120 Hz, Android 17 (One UI 9). Only test device. |
 | Watch | Galaxy Watch8 Classic. Records through Samsung Health. |
-| Weight | Withings scale, via the Withings app into Health Connect. |
+| Weight | Entered by hand in Samsung Health, shared into Health Connect if Samsung Health allows weight sharing. |
 
 Never write device serials, account names or real readings anywhere in the repo.
 
