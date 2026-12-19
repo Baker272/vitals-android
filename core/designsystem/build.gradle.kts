@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.vitals.android.library)
     alias(libs.plugins.vitals.android.compose)
+    alias(libs.plugins.vitals.android.screenshots)
 }
 
 dependencies {

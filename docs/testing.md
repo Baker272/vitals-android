@@ -18,7 +18,16 @@ Every mapper, every repository path, every insight rule, and these sync edge cas
 
 ## Screenshot matrix
 
-Cover (compact width) and main (expanded, near-square), light and dark, 100% and 200% font scale. That is 8 images per screen. Baselines live in the repo under `src/test/snapshots` and diffs fail CI (`verifyRoborazzi`). Intentional change: run `recordRoborazzi` locally and commit the new baselines in the same PR as the UI change. Test data looks synthetic and never contains real values.
+Cover (compact width) and main (expanded, near-square), light and dark, 100% and 200% font scale. That is 8 images per screen. Baselines live in the repo under `src/test/snapshots`. CI runs `verifyRoborazziDebug` on every PR and fails on any unintended change, uploading the diff images as the `screenshot-diffs` artifact.
+
+Goldens are recorded in CI, never locally, because Robolectric's runtime jars cannot be downloaded in agent containers and local renders differ from CI anyway. The flow:
+
+1. Push the UI change to your `wN/<topic>` branch and open the PR.
+2. Run the **Record screenshots** workflow (Actions tab, or `gh workflow run screenshots-record.yml -f branch=<your branch>`). It records `recordRoborazziDebug`, commits the PNGs back to the branch, then starts CI on the new head. It refuses to run on `main`.
+3. Pull the branch and eyeball the new or changed PNGs in the PR diff. Reject anything that looks wrong and fix the code, not the golden.
+4. CI verifies against the committed goldens. Merge once it is green.
+
+A module opts in with `alias(libs.plugins.vitals.android.screenshots)` after the library and compose plugins. Test data stays synthetic. Test data looks synthetic and never contains real values.
 
 ## Performance
 
