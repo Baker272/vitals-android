@@ -38,6 +38,8 @@ gh api -X POST repos/Baker272/vitals-android/actions/workflows/screenshots-recor
 
 Robolectric's default window is 320 x 470 dp and clips tall content, which silently cuts goldens. Size the window to the content with `RuntimeEnvironment.setQualifiers("w${width}dp-h${height}dp")` right before `setContent`. Gallery tests use `w360dp-h2600dp` for cover and `w840dp-h2600dp` for main.
 
+Triage a failed verify from the `screenshot-diffs` artifact: open the `_compare.png` next to its `_actual.png`. A real change shows a consistent, explainable region. A one-off diff that passes on re-run is nondeterminism, so fix the test's settling (see the chart settle helpers in the Sleep and Metric detail screenshot tests) rather than loosening the comparison. Do not add a tolerance without a diff image showing the difference is rendering noise.
+
 A module opts in with `alias(libs.plugins.vitals.android.screenshots)` after the library and compose plugins. Test data stays synthetic. Test data looks synthetic and never contains real values.
 
 ## Performance
