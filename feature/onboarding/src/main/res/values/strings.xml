@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">See whether you are holding steady</string>
+    <string name="onboarding_welcome_intro">Vitals reads these from Health Connect and compares them with your own usual range.</string>
+    <string name="onboarding_type_steps">Steps</string>
+    <string name="onboarding_type_distance">Distance</string>
+    <string name="onboarding_type_heart_rate">Heart rate</string>
+    <string name="onboarding_type_oxygen">Blood oxygen</string>
+    <string name="onboarding_type_sleep">Sleep</string>
+    <string name="onboarding_type_weight">Weight</string>
+    <string name="onboarding_type_exercise">Exercise sessions</string>
+    <string name="onboarding_local_only">Everything stays on this phone. Vitals has no account and no internet access, and it never changes your Health Connect data.</string>
+    <string name="onboarding_choose">Health Connect will ask what to share. You can share only some of it.</string>
+    <string name="onboarding_privacy_link">Read the privacy details</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_update_title">Health Connect needs an update</string>
+    <string name="onboarding_update_body">Vitals reads your data through Health Connect. Update it, then come back.</string>
+    <string name="onboarding_update_action">Update Health Connect</string>
+    <string name="onboarding_unavailable_title">Health Connect is not available</string>
+    <string name="onboarding_unavailable_body">This phone does not have Health Connect, so Vitals has nothing to read.</string>
+    <string name="onboarding_check_again">Check again</string>
+</resources>
