@@ -95,7 +95,7 @@ class ChartScreenshotTest {
 
     private companion object {
         const val COVER_WIDTH = 360
-        const val MAIN_WIDTH = 740
+        const val MAIN_WIDTH = 840
         const val GALLERY_HEIGHT = 2600
         const val ANIMATION_SETTLE_MS = 2_000L
     }
