@@ -53,4 +53,22 @@ class ChartDataTest {
     fun `usual range rejects inverted bounds`() {
         assertThrows(IllegalArgumentException::class.java) { UsualRange(5.0, 1.0) }
     }
+
+    @Test
+    fun `bar range starts at zero and covers the band`() {
+        val range = data(100.0, 300.0, range = UsualRange(200.0, 500.0)).yRange(zeroBased = true)
+        assertEquals(0.0..500.0, range)
+    }
+
+    @Test
+    fun `line range is padded and always contains the whole band`() {
+        val range = data(50.0, 60.0, range = UsualRange(40.0, 90.0)).yRange(zeroBased = false)
+        assertTrue(range.start < 40.0 && range.endInclusive > 90.0)
+    }
+
+    @Test
+    fun `flat line still gets a visible range`() {
+        val range = data(70.0, 70.0).yRange(zeroBased = false)
+        assertTrue(range.start < 70.0 && range.endInclusive > 70.0)
+    }
 }

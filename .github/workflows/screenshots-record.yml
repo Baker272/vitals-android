@@ -1,0 +1,79 @@
+name: Record screenshots
+
+# Records Roborazzi goldens on a PR branch and commits them back. Never runs on main.
+# Agent containers cannot download Robolectric's runtime jars, so goldens come from here.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to record goldens on (not main)
+        required: true
+        type: string
+
+concurrency:
+  group: screenshots-record-${{ inputs.branch }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record and commit goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # contents: write lets the job push the goldens; actions: write lets it start CI on the new head.
+    permissions:
+      contents: write
+      actions: write
+    env:
+      TARGET_BRANCH: ${{ inputs.branch }}
+    steps:
+      - name: Refuse main
+        run: |
+          if [[ "$TARGET_BRANCH" == "main" || "$TARGET_BRANCH" == "refs/heads/main" ]]; then
+            echo "::error::Goldens are never recorded on main. Record on a PR branch."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+
+      - name: Record goldens
+        run: ./gradlew recordRoborazziDebug -Pvitals.warningsAsErrors=true
+
+      - name: Commit goldens
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- '**/src/test/snapshots/*.png'
+          if git diff --cached --quiet; then
+            echo "No golden changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "test: record screenshot goldens"
+            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start CI on the new head
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$TARGET_BRANCH"

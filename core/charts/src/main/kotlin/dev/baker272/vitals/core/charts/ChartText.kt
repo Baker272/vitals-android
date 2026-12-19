@@ -15,7 +15,7 @@ object ChartText {
      *
      * Describes only; it never judges a value. [formatValue] turns an internal-unit value into display text.
      */
-    fun summary(label: String, data: ChartData, formatValue: (Double) -> String): String {
+    fun summary(label: String, data: ChartData, formatValue: (Double) -> String, locale: Locale = Locale.getDefault()): String {
         val span = "last ${data.points.size} ${if (data.points.size == 1) "day" else "days"}"
         val present = data.presentValues
         if (present.isEmpty()) return "$label, $span, no data."
@@ -23,10 +23,17 @@ object ChartText {
         val high = present.max()
         val parts = mutableListOf(label, span)
         parts += if (low == high) "steady at ${formatValue(low)}" else "from ${formatValue(low)} to ${formatValue(high)}"
+        if (low != high) parts += latestPhrase(data, formatValue, locale)
         data.usualRange?.let { parts += rangePhrase(present, it) }
         val missing = data.points.size - present.size
         if (missing > 0) parts += "$missing ${if (missing == 1) "day" else "days"} with no data"
         return parts.joinToString(", ") + "."
+    }
+
+    private fun latestPhrase(data: ChartData, formatValue: (Double) -> String, locale: Locale): String {
+        val lastPresent = data.points.last { it.value != null }
+        val value = formatValue(checkNotNull(lastPresent.value))
+        return if (lastPresent === data.points.last()) "latest $value" else "latest $value on ${day(lastPresent.date, locale)}"
     }
 
     private fun rangePhrase(present: List<Double>, range: UsualRange): String {
@@ -48,4 +55,8 @@ object ChartText {
     /** The label shown while scrubbing: the day and its value, or "No data" for a gap. */
     fun scrub(point: ChartPoint, formatValue: (Double) -> String, locale: Locale = Locale.getDefault()): String =
         "${day(point.date, locale)}: ${point.value?.let(formatValue) ?: "No data"}"
+
+    /** What TalkBack says for the selected day: "Tue 8 Dec, 7 h 42 min", or "Tue 8 Dec, no data" for a gap. */
+    fun spoken(point: ChartPoint, formatValue: (Double) -> String, locale: Locale = Locale.getDefault()): String =
+        "${day(point.date, locale)}, ${point.value?.let(formatValue) ?: "no data"}"
 }

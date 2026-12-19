@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Lets screenshots-record start a run on the branch it just committed to, since pushes made with
+  # the workflow token do not trigger CI by themselves.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -43,6 +46,9 @@ jobs:
       - name: Android lint
         run: ./gradlew lintDebug -Pvitals.warningsAsErrors=true
 
+      - name: Verify screenshots
+        run: ./gradlew verifyRoborazziDebug -Pvitals.warningsAsErrors=true
+
       - name: Assemble debug and release
         run: ./gradlew :app:assembleDebug :app:assembleRelease -Pvitals.warningsAsErrors=true
 
@@ -50,6 +56,17 @@ jobs:
         run: |
           scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk debug
           scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk release
+
+      - name: Upload screenshot diffs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-diffs
+          path: |
+            **/src/test/snapshots/*_compare.png
+            **/src/test/snapshots/*_actual.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload reports on failure
         if: failure()

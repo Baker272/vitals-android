@@ -63,8 +63,24 @@ data class ChartData(val points: List<ChartPoint>, val usualRange: UsualRange? =
         return result
     }
 
+    /**
+     * The y range a chart should show: it always contains every value and the whole usual range band.
+     *
+     * Totals ([zeroBased], bars) start at zero so small differences are not exaggerated. Readings (lines) are padded
+     * by [LINE_PADDING_SHARE] of their span on each side so points and band edges are not clipped.
+     */
+    fun yRange(zeroBased: Boolean): ClosedFloatingPointRange<Double> {
+        val values = presentValues + listOfNotNull(usualRange?.low, usualRange?.high)
+        val top = values.maxOrNull() ?: 1.0
+        val bottom = values.minOrNull() ?: 0.0
+        val pad = (top - bottom).takeIf { it > 0.0 }?.times(LINE_PADDING_SHARE) ?: 1.0
+        return if (zeroBased) 0.0..(if (top > 0.0) top else 1.0) else (bottom - pad)..(top + pad)
+    }
+
     /** Builders for [ChartData]. */
     companion object {
+        private const val LINE_PADDING_SHARE = 0.08
+
         /** Builds chart data from a stored daily series. [DailyValue.Missing] days become gaps, never zeros. */
         fun from(series: DailySeries, usualRange: UsualRange? = null): ChartData = ChartData(
             points = series.days.map { day ->

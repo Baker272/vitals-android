@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder mark: a steady pulse line. Replaced when W2 delivers the visual direction. -->
+<!-- Calm paper mark: a steady line inside the soft usual-range band, ending in one small step above it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M30,56 L44,56 L49,44 L56,68 L61,52 L64,56 L78,56"
-        android:strokeWidth="5"
-        android:strokeColor="#FFE8F1EE"
+        android:fillColor="#FFDFE9E1"
+        android:pathData="M30,42 H78 A6,6 0 0 1 84,48 V60 A6,6 0 0 1 78,66 H30 A6,6 0 0 1 24,60 V48 A6,6 0 0 1 30,42 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M29,55 L37,51 L45,58 L53,52 L61,57 L68,53 L75,45"
+        android:strokeColor="#FF4F7A63"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
+        android:strokeWidth="4" />
+    <path
+        android:fillColor="#FF6D5AA6"
+        android:pathData="M75,40.5 A4.5,4.5 0 1 1 74.99,40.5 Z" />
 </vector>

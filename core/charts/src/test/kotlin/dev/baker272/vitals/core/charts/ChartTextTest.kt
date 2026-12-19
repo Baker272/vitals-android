@@ -15,29 +15,35 @@ class ChartTextTest {
     @Test
     fun `summary says mostly within the usual range`() {
         val d = data(4210.0, 8000.0, 9000.0, 7000.0, 11830.0, 8500.0, 9100.0, range = UsualRange(4000.0, 12000.0))
-        assertEquals("Steps, last 7 days, from 4,210 to 11,830, mostly within your usual range.", ChartText.summary("Steps", d, fmt))
+        assertEquals(
+            "Steps, last 7 days, from 4,210 to 11,830, latest 9,100, mostly within your usual range.",
+            ChartText.summary("Steps", d, fmt)
+        )
     }
 
     @Test
     fun `summary says mostly above and below with neutral words`() {
         val range = UsualRange(100.0, 200.0)
         assertEquals(
-            "Weight, last 3 days, from 250 to 300, mostly above your usual range.",
+            "Weight, last 3 days, from 250 to 300, latest 280, mostly above your usual range.",
             ChartText.summary("Weight", data(250.0, 300.0, 280.0, range = range), fmt)
         )
         assertEquals(
-            "Weight, last 3 days, from 10 to 30, mostly below your usual range.",
+            "Weight, last 3 days, from 10 to 30, latest 30, mostly below your usual range.",
             ChartText.summary("Weight", data(10.0, 20.0, 30.0, range = range), fmt)
         )
         assertEquals(
-            "Weight, last 2 days, from 50 to 300, sometimes above and sometimes below your usual range.",
+            "Weight, last 2 days, from 50 to 300, latest 300, sometimes above and sometimes below your usual range.",
             ChartText.summary("Weight", data(50.0, 300.0, range = range), fmt)
         )
     }
 
     @Test
     fun `summary counts missing days and handles no data`() {
-        assertEquals("Steps, last 3 days, from 1 to 2, 1 day with no data.", ChartText.summary("Steps", data(1.0, null, 2.0), fmt))
+        assertEquals(
+            "Steps, last 3 days, from 1 to 2, latest 2, 1 day with no data.",
+            ChartText.summary("Steps", data(1.0, null, 2.0), fmt)
+        )
         assertEquals("Steps, last 2 days, no data.", ChartText.summary("Steps", data(null, null), fmt))
         assertEquals("Steps, last 1 day, steady at 5.", ChartText.summary("Steps", data(5.0), fmt))
     }
@@ -46,5 +52,19 @@ class ChartTextTest {
     fun `scrub label uses a readable day and marks gaps`() {
         assertEquals("Tue 8 Dec: 7,420", ChartText.scrub(ChartPoint(start, 7420.0), fmt, Locale.US))
         assertEquals("Tue 8 Dec: No data", ChartText.scrub(ChartPoint(start, null), fmt, Locale.US))
+    }
+
+    @Test
+    fun `summary names the day of the latest reading when the last days are gaps`() {
+        assertEquals(
+            "Steps, last 3 days, from 1 to 2, latest 2 on Wed 9 Dec, 1 day with no data.",
+            ChartText.summary("Steps", data(1.0, 2.0, null), fmt, Locale.US)
+        )
+    }
+
+    @Test
+    fun `spoken selection is a plain phrase`() {
+        assertEquals("Tue 8 Dec, 7,420", ChartText.spoken(ChartPoint(start, 7420.0), fmt, Locale.US))
+        assertEquals("Tue 8 Dec, no data", ChartText.spoken(ChartPoint(start, null), fmt, Locale.US))
     }
 }
