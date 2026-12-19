@@ -64,6 +64,9 @@ class MetricDetailScreenshotTest {
                 }
             }
         }
+        // The chart feeds its model in a coroutine and animates in, so let it settle before the image is taken.
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(CHART_SETTLE_MILLIS)
         composeRule.onRoot().captureRoboImage("src/test/snapshots/metric_$name.png")
     }
 
@@ -87,5 +90,6 @@ class MetricDetailScreenshotTest {
         const val COVER_WIDTH_DP = 360
         const val MAIN_WIDTH_DP = 840
         const val SCREEN_HEIGHT_DP = 1400
+        const val CHART_SETTLE_MILLIS = 2_000L
     }
 }
