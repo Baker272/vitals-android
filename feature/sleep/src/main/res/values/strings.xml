@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sleep_title">Sleep</string>
+    <string name="headline_last_night">Last night</string>
+    <string name="headline_night_ending">Night ending %1$s</string>
+    <string name="headline_asleep">asleep</string>
+    <string name="in_bed">In bed</string>
+
+    <string name="stages_title">Stages</string>
+    <string name="stage_awake">Awake</string>
+    <string name="stage_rem">REM</string>
+    <string name="stage_light">Light</string>
+    <string name="stage_deep">Deep</string>
+
+    <string name="trend_title">Time asleep</string>
+    <string name="range_week">Week</string>
+    <string name="range_month">Month</string>
+    <string name="usual_line">Your usual range is %1$s.</string>
+
+    <string name="nights_title">Recent nights</string>
+    <string name="night_choice">%1$s, %2$s asleep</string>
+
+
+    <string name="no_data_title">No sleep recorded yet</string>
+    <string name="no_data_body">Sleep appears here once Samsung Health shares some.</string>
+    <string name="permission_title">Not shared with Vitals</string>
+    <string name="permission_body">You can allow sleep in Health Connect whenever you like.</string>
+
+    <string name="info_what">The time you were asleep in a sleep session, with the stages the session reported. Time awake is not counted as sleep.</string>
+    <string name="info_source_none">Health Connect.</string>
+    <string name="info_how">A night belongs to the day you woke up. The usual range is the middle 80%% of the last %1$d nights, measured before each night.</string>
+    <string name="info_how_learning">A night belongs to the day you woke up. Your usual range appears after a few more nights.</string>
+</resources>

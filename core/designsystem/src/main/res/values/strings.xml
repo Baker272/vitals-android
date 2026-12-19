@@ -5,7 +5,7 @@
     <string name="ds_info_source">Where it comes from</string>
     <string name="ds_info_how">How it is calculated</string>
     <string name="ds_info_close">Close</string>
-    <string name="ds_status_in_range">In range</string>
+    <string name="ds_status_in_range">Steady</string>
     <string name="ds_status_above">Above usual</string>
     <string name="ds_status_below">Below usual</string>
     <string name="ds_status_no_baseline">Not enough data yet</string>
