@@ -22,3 +22,7 @@ signing/
 # Real-device data never enters the repo (public repository)
 audit-output/
 *.healthdata
+
+# Roborazzi verify output, uploaded by CI on failure, never committed
+**/src/test/snapshots/*_compare.png
+**/src/test/snapshots/*_actual.png

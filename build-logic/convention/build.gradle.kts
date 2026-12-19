@@ -24,6 +24,7 @@ dependencies {
     compileOnly(libs.ksp.gradlePlugin)
     compileOnly(libs.room.gradlePlugin)
     compileOnly(libs.hilt.gradlePlugin)
+    implementation(libs.roborazzi.gradlePlugin)
 }
 
 gradlePlugin {
@@ -31,6 +32,10 @@ gradlePlugin {
         register("androidApplication") {
             id = "vitals.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
+        }
+        register("androidScreenshots") {
+            id = "vitals.android.screenshots"
+            implementationClass = "AndroidScreenshotsConventionPlugin"
         }
         register("androidTest") {
             id = "vitals.android.test"
