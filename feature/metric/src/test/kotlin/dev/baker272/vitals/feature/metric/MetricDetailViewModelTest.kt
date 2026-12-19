@@ -2,8 +2,10 @@ package dev.baker272.vitals.feature.metric
 
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.testing.FakeHealthRepository
+import dev.baker272.vitals.core.testing.FakeSettingsStore
 import dev.baker272.vitals.core.testing.SyntheticDatasets
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +30,12 @@ class MetricDetailViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(key: String, repository: FakeHealthRepository = FakeHealthRepository(), state: SavedStateHandle? = null) =
-        MetricDetailViewModel(state ?: SavedStateHandle(mapOf("key" to key)), repository, clock)
+    private fun viewModel(
+        key: String,
+        repository: FakeHealthRepository = FakeHealthRepository(),
+        state: SavedStateHandle? = null,
+        settings: FakeSettingsStore = FakeSettingsStore()
+    ) = MetricDetailViewModel(state ?: SavedStateHandle(mapOf("key" to key)), repository, settings, clock)
 
     private suspend fun MetricDetailViewModel.loaded() = uiState.first { it != MetricUiState.Loading }
 
@@ -71,5 +77,14 @@ class MetricDetailViewModelTest {
     fun `an empty cache shows the no data state`() = runTest {
         val repository = FakeHealthRepository(dataset = SyntheticDatasets.empty())
         assertThat(viewModel("steps", repository).loaded()).isInstanceOf(MetricUiState.NoData::class.java)
+    }
+
+    @Test
+    fun `distance headline follows the unit setting`() = runTest {
+        suspend fun unitOf(settings: FakeSettingsStore) =
+            ((viewModel("distance", settings = settings).loaded()) as MetricUiState.Ready).content.headline.value.unit
+
+        assertThat(unitOf(FakeSettingsStore())).isEqualTo("mi")
+        assertThat(unitOf(FakeSettingsStore(UnitSystem.METRIC))).isEqualTo("km")
     }
 }

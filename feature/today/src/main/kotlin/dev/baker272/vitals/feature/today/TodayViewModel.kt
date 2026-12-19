@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.baker272.vitals.core.common.TimeText
-import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
+import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.SyncStatus
@@ -27,20 +27,27 @@ import kotlinx.coroutines.flow.stateIn
  * Reads Today's cards from the cache only. A failed sync never blanks the screen: cards keep their cached values and the
  * header says when the data was last updated.
  *
- * Units are US until the settings screen provides a switch (decision D3).
+ * Values follow the owner's unit choice from settings (US by default, decision D3).
  */
 @HiltViewModel
-class TodayViewModel @Inject constructor(private val repository: HealthRepository, private val clock: Clock) : ViewModel() {
+class TodayViewModel @Inject constructor(
+    private val repository: HealthRepository,
+    private val settings: SettingsStore,
+    private val clock: Clock
+) : ViewModel() {
     /** Current state of the screen. */
     val uiState: StateFlow<TodayUiState> =
         build().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TodayUiState.Loading)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun build(): Flow<TodayUiState> = combine(repository.observeAvailability(), repository.syncStatus) { availability, sync ->
-        availability to sync
-    }.flatMapLatest { (availability, sync) ->
+    private fun build(): Flow<TodayUiState> = combine(
+        repository.observeAvailability(),
+        repository.syncStatus,
+        settings.unitSystem,
+        ::Triple
+    ).flatMapLatest { (availability, sync, units) ->
         val today = LocalDate.now(clock)
-        val cards = TodayCards(today, ValueText(UnitSystem.US, Locale.getDefault()), Locale.getDefault())
+        val cards = TodayCards(today, ValueText(units, Locale.getDefault()), Locale.getDefault())
         cardFlows(today, cards, availability).let { flows ->
             combine(flows) { it.toList() }.map { list ->
                 TodayUiState(
