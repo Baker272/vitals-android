@@ -23,9 +23,20 @@ Cover (compact width) and main (expanded, near-square), light and dark, 100% and
 Goldens are recorded in CI, never locally, because Robolectric's runtime jars cannot be downloaded in agent containers and local renders differ from CI anyway. The flow:
 
 1. Push the UI change to your `wN/<topic>` branch and open the PR.
-2. Run the **Record screenshots** workflow (Actions tab, or `gh workflow run screenshots-record.yml -f branch=<your branch>`). It records `recordRoborazziDebug`, commits the PNGs back to the branch, then starts CI on the new head. It refuses to run on `main`.
+2. Run the **Record screenshots** workflow (Actions tab, or the REST call below). It records `recordRoborazziDebug`, commits the PNGs back to the branch, then starts CI on the new head. It refuses to run on `main`.
 3. Pull the branch and eyeball the new or changed PNGs in the PR diff. Reject anything that looks wrong and fix the code, not the golden.
 4. CI verifies against the committed goldens. Merge once it is green.
+
+Dispatch over REST. `gh workflow run` needs GraphQL, which agent sessions cannot use:
+
+```
+gh api -X POST repos/Baker272/vitals-android/actions/workflows/screenshots-record.yml/dispatches \
+  -f ref=main -f 'inputs[branch]=<your branch>'
+```
+
+`ref=main` is the workflow definition to run. The `branch` input is where goldens are recorded and committed.
+
+Robolectric's default window is 320 x 470 dp and clips tall content, so gallery and full screen tests must set the size explicitly (for example `RobolectricDeviceQualifiers` or `@Config(qualifiers = "w411dp-h891dp")`) and, for scrolling content, capture a layout taller than the window.
 
 A module opts in with `alias(libs.plugins.vitals.android.screenshots)` after the library and compose plugins. Test data stays synthetic. Test data looks synthetic and never contains real values.
 
