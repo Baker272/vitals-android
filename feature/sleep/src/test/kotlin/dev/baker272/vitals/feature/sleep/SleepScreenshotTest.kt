@@ -20,6 +20,7 @@ import dev.baker272.vitals.core.model.RecordTime
 import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.SleepStage
 import dev.baker272.vitals.core.model.SleepStageType
+import dev.baker272.vitals.core.testing.settleChart
 import dev.baker272.vitals.data.repository.DailySeriesBuilder
 import java.time.Duration
 import java.time.LocalDate
@@ -84,21 +85,8 @@ class SleepScreenshotTest {
             }
         }
         // The trend chart feeds its model in a coroutine and animates in, so let it settle before the image is taken.
-        settleChart()
+        composeRule.settleChart()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/sleep_$name.png")
-    }
-
-    /**
-     * The chart feeds its model from a background coroutine that the Compose test clock does not control, and then animates
-     * in. Waiting on the test clock alone raced it, which showed up as a rare one-off golden diff in CI. Give the background
-     * work real time, then step the test clock, a few times over, before the image is taken.
-     */
-    private fun settleChart() {
-        repeat(SETTLE_ROUNDS) {
-            Thread.sleep(SETTLE_REAL_TIME_MILLIS)
-            composeRule.waitForIdle()
-            composeRule.mainClock.advanceTimeBy(CHART_SETTLE_MILLIS)
-        }
     }
 
     @Test fun coverLight100() = capture("cover_light_100", COVER_WIDTH_DP, dark = false, fontScale = 1f)
@@ -121,8 +109,5 @@ class SleepScreenshotTest {
         const val COVER_WIDTH_DP = 360
         const val MAIN_WIDTH_DP = 840
         const val SCREEN_HEIGHT_DP = 2000
-        const val CHART_SETTLE_MILLIS = 1_000L
-        const val SETTLE_ROUNDS = 3
-        const val SETTLE_REAL_TIME_MILLIS = 300L
     }
 }
