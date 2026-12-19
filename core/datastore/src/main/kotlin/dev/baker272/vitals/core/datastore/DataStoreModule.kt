@@ -20,6 +20,9 @@ abstract class DataStoreModule {
     @Binds
     abstract fun onboardingStore(impl: DataStoreOnboardingStore): OnboardingStore
 
+    @Binds
+    abstract fun settingsStore(impl: DataStoreSettingsStore): SettingsStore
+
     internal companion object {
         @Provides
         @Singleton

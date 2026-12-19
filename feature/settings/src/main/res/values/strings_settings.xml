@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_units_heading">Units</string>
+    <string name="settings_units_us">US units</string>
+    <string name="settings_units_us_body">Miles and pounds.</string>
+    <string name="settings_units_metric">Metric units</string>
+    <string name="settings_units_metric_body">Kilometers and kilograms.</string>
+
+    <string name="settings_about_heading">About your data</string>
+    <string name="settings_lock_heading">App lock</string>
+    <string name="settings_lock_title">Ask to unlock Vitals</string>
+    <string name="settings_lock_body">Uses your fingerprint, face or screen lock each time you open the app. Off by default.</string>
+    <string name="settings_lock_unavailable">Set up a screen lock on your phone to use this.</string>
+
+    <string name="settings_delete_heading">Your data</string>
+    <string name="settings_delete_button">Delete all app data</string>
+    <string name="settings_delete_body">Removes everything Vitals has saved on this phone: its copy of your data, your settings and your welcome progress. Your data in Health Connect is not touched.</string>
+    <string name="settings_delete_confirm_title">Delete all app data?</string>
+    <string name="settings_delete_confirm_body">Vitals will start fresh, like a new install. Health Connect keeps all of your data, and Vitals can read the last 30 days again if you allow it.</string>
+    <string name="settings_delete_confirm">Delete</string>
+    <string name="settings_delete_cancel">Cancel</string>
+</resources>

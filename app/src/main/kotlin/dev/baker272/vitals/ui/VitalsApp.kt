@@ -54,7 +54,13 @@ import dev.baker272.vitals.navigation.TopLevelDestination
  * its back stack live above the scaffold, so fold, unfold and rotation keep the current destination.
  */
 @Composable
-fun VitalsApp(privacyRequest: Int, onFinish: () -> Unit, modifier: Modifier = Modifier, viewModel: AppViewModel = hiltViewModel()) {
+fun VitalsApp(
+    privacyRequest: Int,
+    onFinish: () -> Unit,
+    onDataDeleted: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AppViewModel = hiltViewModel()
+) {
     LifecycleResumeEffect(viewModel) {
         viewModel.onForeground()
         onPauseOrDispose { }
@@ -100,7 +106,7 @@ fun VitalsApp(privacyRequest: Int, onFinish: () -> Unit, modifier: Modifier = Mo
                     onSelect = { index -> navController.navigateTopLevel(destinations[index].route) },
                     modifier = Modifier.safeDrawingPadding()
                 ) {
-                    VitalsNavHost(navController, openedFromHealthConnect, onFinish)
+                    VitalsNavHost(navController, openedFromHealthConnect, onFinish, onDataDeleted)
                 }
             }
         }
@@ -109,7 +115,12 @@ fun VitalsApp(privacyRequest: Int, onFinish: () -> Unit, modifier: Modifier = Mo
 
 /** The app's screens. Back on the privacy screen leaves the app when Health Connect opened it. */
 @Composable
-private fun VitalsNavHost(navController: NavHostController, openedFromHealthConnect: Boolean, onFinish: () -> Unit) {
+private fun VitalsNavHost(
+    navController: NavHostController,
+    openedFromHealthConnect: Boolean,
+    onFinish: () -> Unit,
+    onDataDeleted: () -> Unit
+) {
     NavHost(navController = navController, startDestination = Route.Today) {
         composable<Route.Today> {
             TodayScreen(
@@ -125,7 +136,8 @@ private fun VitalsNavHost(navController: NavHostController, openedFromHealthConn
         composable<Route.Settings> {
             SettingsScreen(
                 onOpenPrivacy = { navController.navigate(Route.Privacy) { launchSingleTop = true } },
-                onOpenDiagnostics = { navController.navigate(Route.Diagnostics) { launchSingleTop = true } }
+                onOpenDiagnostics = { navController.navigate(Route.Diagnostics) { launchSingleTop = true } },
+                onDataDeleted = onDataDeleted
             )
         }
         composable<Route.Diagnostics> { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
