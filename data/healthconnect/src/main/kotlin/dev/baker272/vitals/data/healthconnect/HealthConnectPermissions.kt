@@ -7,14 +7,15 @@ import dev.baker272.vitals.core.model.MetricId
 
 /**
  * Health Connect read permissions requested in v0.1, matching the Today screen: steps, distance, heart rate (current and
- * range), resting heart rate, last night's sleep, latest weight and today's workouts.
+ * range), blood oxygen, last night's sleep, latest weight and today's workouts. Resting heart rate is left out because the
+ * owner's data audit found no records in Health Connect; it returns with the Samsung tier.
  *
  * Active minutes are derived from exercise session durations, so they need no permission beyond [ExerciseSessionRecord]'s.
  * No history, background, route or write permission is requested. Every entry must also be declared in the app manifest
  * and allowed in `scripts/check-permissions.sh`.
  */
 val V01_READ_PERMISSIONS: Set<String> =
-    listOf(MetricId.STEPS, MetricId.DISTANCE, MetricId.HEART_RATE, MetricId.RESTING_HEART_RATE, MetricId.SLEEP_DURATION, MetricId.WEIGHT)
+    listOf(MetricId.STEPS, MetricId.DISTANCE, MetricId.HEART_RATE, MetricId.OXYGEN_SATURATION, MetricId.SLEEP_DURATION, MetricId.WEIGHT)
         .map(::readPermission)
         .toSet() + HealthPermission.getReadPermission(ExerciseSessionRecord::class)
 

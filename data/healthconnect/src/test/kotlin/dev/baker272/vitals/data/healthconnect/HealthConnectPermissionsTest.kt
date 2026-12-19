@@ -14,7 +14,7 @@ class HealthConnectPermissionsTest {
                 "READ_STEPS",
                 "READ_DISTANCE",
                 "READ_HEART_RATE",
-                "READ_RESTING_HEART_RATE",
+                "READ_OXYGEN_SATURATION",
                 "READ_SLEEP",
                 "READ_WEIGHT",
                 "READ_EXERCISE"
