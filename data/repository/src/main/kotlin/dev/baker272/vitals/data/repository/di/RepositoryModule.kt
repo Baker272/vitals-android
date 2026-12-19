@@ -7,8 +7,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.baker272.vitals.core.database.VitalsDatabase
+import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.core.model.HealthSource
+import dev.baker272.vitals.data.repository.DataEraser
 import dev.baker272.vitals.data.repository.HealthRepository
+import dev.baker272.vitals.data.repository.RoomDataEraser
 import dev.baker272.vitals.data.repository.RoomHealthRepository
 import dev.baker272.vitals.data.repository.SyncScheduler
 import dev.baker272.vitals.data.repository.sync.HealthSyncer
@@ -44,6 +47,12 @@ object RepositoryModule {
     @Singleton
     fun healthRepository(database: VitalsDatabase, runner: SyncRunner, scheduler: SyncScheduler, clock: Clock): HealthRepository =
         RoomHealthRepository(database, runner, scheduler, clock = clock)
+
+    /** Erases the cache and settings for "Delete all app data". */
+    @Provides
+    @Singleton
+    fun dataEraser(database: VitalsDatabase, settings: SettingsStore, scheduler: SyncScheduler, runner: SyncRunner): DataEraser =
+        RoomDataEraser(database, settings, scheduler, runner)
 
     private object CurrentZoneClock : Clock() {
         override fun getZone(): ZoneId = ZoneId.systemDefault()

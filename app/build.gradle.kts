@@ -89,6 +89,7 @@ dependencies {
     implementation(projects.feature.insights)
     implementation(projects.feature.settings)
 
+    implementation(libs.androidx.biometric)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

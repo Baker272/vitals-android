@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.map
 fun interface SyncScheduler {
     /** Queues one sync. Returns once queued. */
     suspend fun schedule()
+
+    /** Cancels queued and running sync work and returns once none is left. A scheduler with nothing to cancel keeps the default. */
+    suspend fun cancelAndAwait() = Unit
 }
 
 /**
