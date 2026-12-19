@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.common.DisplayValue
+import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.WorkoutCategory
@@ -178,31 +179,13 @@ private fun CardBody(card: TodayCard) {
 
             CardContent.Unavailable -> Muted(stringResource(R.string.unavailable))
         }
-        card.drift?.let { DriftBadge(it) }
+        card.drift?.let { StatusPill(it.kind.toStatus()) }
     }
 }
 
 @Composable
 private fun Muted(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun DriftBadge(drift: DriftInfo) {
-    val colors = VitalsTheme.colors
-    val (background, foreground) =
-        when (drift.kind) {
-            DriftKind.STEADY -> colors.inRangeContainer to colors.onInRangeContainer
-            DriftKind.ABOVE, DriftKind.BELOW -> colors.driftContainer to colors.onDriftContainer
-            DriftKind.LEARNING -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
-        }
-    Surface(color = background, contentColor = foreground, shape = MaterialTheme.shapes.small) {
-        Text(
-            stringResource(drift.kind.labelRes()),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = VitalsTheme.spacing.md, vertical = VitalsTheme.spacing.xs)
-        )
-    }
 }
 
 private val CARD_MIN_WIDTH = 300.dp

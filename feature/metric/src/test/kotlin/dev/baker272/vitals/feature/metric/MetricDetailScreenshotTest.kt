@@ -50,7 +50,7 @@ class MetricDetailScreenshotTest {
             }
         ),
         emptyList(),
-        "Updated 5 min ago"
+        "5 min ago"
     )
 
     private fun capture(name: String, widthDp: Int, dark: Boolean, fontScale: Float) {

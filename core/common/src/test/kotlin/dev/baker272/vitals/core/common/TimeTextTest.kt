@@ -48,5 +48,12 @@ class TimeTextTest {
         assertThat(text(Duration.ofHours(48))).isEqualTo("Updated Tue 29 Jan")
     }
 
+    @Test
+    fun `since update is the phrase after the word Updated`() {
+        assertThat(TimeText.sinceUpdate(null, now, zone, Locale.US)).isNull()
+        assertThat(TimeText.sinceUpdate(now - Duration.ofMinutes(5), now, zone, Locale.US)).isEqualTo("5 min ago")
+        assertThat(TimeText.sinceUpdate(now - Duration.ofSeconds(5), now, zone, Locale.US)).isEqualTo("just now")
+    }
+
     private operator fun Instant.minus(duration: Duration): Instant = minus(duration as java.time.temporal.TemporalAmount)
 }

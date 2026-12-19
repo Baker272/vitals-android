@@ -113,7 +113,7 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                 Text(summaryLine(content), style = MaterialTheme.typography.bodyLarge)
                 content.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
                 if (content.range == MetricRange.DAY) Readings(content)
-                LastUpdatedStamp(content.updatedText, originText = content.source)
+                if (content.updatedText.isNotEmpty()) LastUpdatedStamp(content.updatedText, originText = content.source)
             }
         }
     )
