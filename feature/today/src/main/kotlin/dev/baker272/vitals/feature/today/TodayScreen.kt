@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.baker272.vitals.core.charts.Sparkline
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
@@ -179,7 +181,13 @@ private fun CardBody(card: TodayCard) {
 
             CardContent.Unavailable -> Muted(stringResource(R.string.unavailable))
         }
-        card.drift?.let { StatusPill(it.kind.toStatus()) }
+        if (card.drift != null || card.trend != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                card.drift?.let { StatusPill(it.kind.toStatus()) }
+                Spacer(Modifier.weight(1f))
+                card.trend?.let { Sparkline(it) }
+            }
+        }
     }
 }
 

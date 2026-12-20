@@ -1,5 +1,7 @@
 package dev.baker272.vitals.feature.today
 
+import dev.baker272.vitals.core.charts.ChartData
+import dev.baker272.vitals.core.charts.UsualRange
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.common.OriginText
 import dev.baker272.vitals.core.common.TimeText
@@ -27,7 +29,13 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             val descriptor = MetricCatalog[metric]
             val present = series.days.lastOrNull()?.takeIf { it.date == today } as? DailyValue.Present
             val content = present?.let { CardContent.Value(text.format(descriptor.unit, it.value), CardDetail.SoFarToday) }
-            TodayCard(id, content ?: CardContent.NoData, drift(series, metric), target = OpenTarget.Metric(metric))
+            TodayCard(
+                id,
+                content ?: CardContent.NoData,
+                drift(series, metric),
+                trend = trend(series, metric, includeToday = false),
+                target = OpenTarget.Metric(metric)
+            )
         }
 
     /** The latest reading of a spot metric such as blood oxygen or weight, with where it came from. */
@@ -46,6 +54,7 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             id = id,
             content = content ?: CardContent.NoData,
             drift = if (showDrift) drift(series, metric) else null,
+            trend = trend(series, metric, includeToday = true),
             source = origin?.let(OriginText::describe),
             target = OpenTarget.Metric(metric)
         )
@@ -95,6 +104,7 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
                 id = TodayCardId.SLEEP,
                 content = content ?: CardContent.NoData,
                 drift = drift(series, MetricId.SLEEP_DURATION),
+                trend = trend(series, MetricId.SLEEP_DURATION, includeToday = true),
                 source = session?.origin?.let(OriginText::describe),
                 target = OpenTarget.Sleep
             )
@@ -158,6 +168,17 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             else -> build().copy(target = target)
         }
 
+    /**
+     * The last [TREND_DAYS] days for a card's sparkline, or null when fewer than two days have a value and there is no shape
+     * to show. Running totals leave today out because it is still growing and would always look like a dip.
+     */
+    private fun trend(series: DailySeries, metric: MetricId, includeToday: Boolean): ChartData? {
+        val days = series.days.filter { if (includeToday) it.date <= today else it.date < today }.takeLast(TREND_DAYS)
+        if (days.count { it is DailyValue.Present } < MIN_TREND_VALUES) return null
+        val baseline = DriftSummaries.of(series, MetricCatalog[metric], today)?.baseline
+        return ChartData.from(DailySeries(metric, days), baseline?.let { UsualRange(it.low, it.high) })
+    }
+
     private fun drift(series: DailySeries, metric: MetricId): DriftInfo? {
         val summary = DriftSummaries.of(series, MetricCatalog[metric], today) ?: return null
         val unit = MetricCatalog[metric].unit
@@ -170,5 +191,10 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
                 DriftStatus.LEARNING -> DriftKind.LEARNING
             }
         return DriftInfo(kind, usual, summary.windowDays)
+    }
+
+    private companion object {
+        const val TREND_DAYS = 7
+        const val MIN_TREND_VALUES = 2
     }
 }
