@@ -38,6 +38,9 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
+import com.patrykandpatrick.vico.compose.cartesian.marker.ColumnCartesianLayerMarkerTarget
+import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMarkerTarget
 import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
@@ -46,12 +49,17 @@ import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
+import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.ChartKind
 import dev.baker272.vitals.core.model.MetricDescriptor
+import java.time.LocalDate
 import java.util.Locale
 
 private val DefaultChartHeight: Dp = 220.dp
+
+/** Epoch day of the first point, stored in the model so axis and marker labels always match the model being drawn. */
+private val StartDayKey = ExtraStore.Key<Long>()
 private val BAR_WIDTH: Dp = 6.dp
 private val POINT_SIZE: Dp = 6.dp
 private const val GAP_LABEL = "No data in this period"
@@ -102,11 +110,11 @@ fun MetricChart(
         ),
         bottomAxis = HorizontalAxis.rememberBottom(
             label = axisLabel,
-            valueFormatter = CartesianValueFormatter { _, value, _ ->
-                data.points.getOrNull(value.toInt())?.let { ChartText.day(it.date, locale) } ?: ""
+            valueFormatter = CartesianValueFormatter { context, value, _ ->
+                ChartText.dayAt(context.model.extraStore.getOrNull(StartDayKey), value, locale)
             }
         ),
-        marker = rememberScrubMarker(data, formatValue, locale),
+        marker = rememberScrubMarker(formatValue, locale),
         decorations = listOfNotNull(rememberUsualRangeBand(data.usualRange))
     )
     CartesianChartHost(
@@ -124,6 +132,8 @@ private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartMo
     LaunchedEffect(data, bars) {
         val segments = data.segments()
         producer.runTransaction {
+            // Labels read the start day from the model being drawn, never from `data`, which may already be newer.
+            extras { it[StartDayKey] = data.points.first().date.toEpochDay() }
             if (bars) {
                 columnModel { segments.forEachIndexed { i, s -> series(s.xs(), s.values, key = i) } }
             } else {
@@ -190,13 +200,25 @@ private class UnderLayersBand(private val range: UsualRange, private val box: Sh
 }
 
 @Composable
-private fun rememberScrubMarker(data: ChartData, formatValue: (Double) -> String, locale: Locale) = rememberDefaultCartesianMarker(
+private fun rememberScrubMarker(formatValue: (Double) -> String, locale: Locale) = rememberDefaultCartesianMarker(
     label = rememberTextComponent(TextStyle(color = MaterialTheme.colorScheme.onSurface)),
-    valueFormatter = { _, targets ->
-        val point = targets.firstOrNull()?.x?.toInt()?.let(data.points::getOrNull)
-        point?.let { ChartText.scrub(it, formatValue, locale) } ?: ""
+    valueFormatter = { context, targets ->
+        val target = targets.firstOrNull()
+        val value = target?.let(::markedValue)
+        val start = context.model.extraStore.getOrNull(StartDayKey)
+        if (target == null || value == null || start == null) {
+            ""
+        } else {
+            ChartText.scrub(ChartPoint(LocalDate.ofEpochDay(start + target.x.toLong()), value), formatValue, locale)
+        }
     }
 )
+
+private fun markedValue(target: CartesianMarker.Target): Double? = when (target) {
+    is LineCartesianLayerMarkerTarget -> target.points.firstOrNull()?.entry?.y
+    is ColumnCartesianLayerMarkerTarget -> target.columns.firstOrNull()?.entry?.y
+    else -> null
+}
 
 /**
  * One TalkBack node for the chart: the summary as its description, plus "Previous day" and "Next day" actions that move a

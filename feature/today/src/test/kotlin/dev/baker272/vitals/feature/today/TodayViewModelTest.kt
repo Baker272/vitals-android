@@ -71,6 +71,29 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `running totals trend over the last seven complete days`() = runTest {
+        val trend = requireNotNull(stateOf(FakeHealthRepository()).card(TodayCardId.STEPS).trend)
+        assertThat(trend.points).hasSize(7)
+        assertThat(trend.points.last().date).isEqualTo(SyntheticDatasets.DEFAULT_END.minusDays(1))
+        assertThat(trend.usualRange).isNotNull()
+    }
+
+    @Test
+    fun `spot readings trend up to today`() = runTest {
+        val trend = requireNotNull(stateOf(FakeHealthRepository()).card(TodayCardId.BLOOD_OXYGEN).trend)
+        assertThat(trend.points.last().date).isEqualTo(SyntheticDatasets.DEFAULT_END)
+        assertThat(trend.points.size).isAtMost(7)
+    }
+
+    @Test
+    fun `cards without a daily series have no trend`() = runTest {
+        val state = stateOf(FakeHealthRepository())
+        assertThat(state.card(TodayCardId.HEART_RATE).trend).isNull()
+        assertThat(state.card(TodayCardId.ACTIVE_MINUTES).trend).isNull()
+        assertThat(state.card(TodayCardId.WORKOUTS).trend).isNull()
+    }
+
+    @Test
     fun `heart rate shows the latest reading and the day range without a badge`() = runTest {
         val card = stateOf(FakeHealthRepository()).card(TodayCardId.HEART_RATE)
         val value = card.content as CardContent.Value

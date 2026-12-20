@@ -12,10 +12,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.baker272.vitals.core.charts.ChartData
+import dev.baker272.vitals.core.charts.ChartPoint
+import dev.baker272.vitals.core.charts.UsualRange
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.WorkoutCategory
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +40,11 @@ class TodayScreenshotTest {
 
     private fun value(number: String, unit: String = "") = DisplayValue(number, unit, "$number $unit".trim())
 
+    private fun trend(range: UsualRange?, vararg values: Double?) = ChartData(
+        values.mapIndexed { i, v -> ChartPoint(LocalDate.of(2030, 1, 1 + i), v) },
+        range
+    )
+
     private val state = TodayUiState(
         dateText = "Tue 8 Dec",
         updatedText = "Updated 5 min ago",
@@ -45,12 +54,14 @@ class TodayScreenshotTest {
                 TodayCardId.STEPS,
                 CardContent.Value(value("8,000"), CardDetail.SoFarToday),
                 DriftInfo(DriftKind.STEADY, "7,000 to 9,000", 28),
+                trend = trend(UsualRange(7000.0, 9000.0), 8200.0, 7600.0, 8800.0, 7900.0, 8400.0, 7300.0, 8000.0),
                 target = OpenTarget.Metric(MetricId.STEPS)
             ),
             TodayCard(
                 TodayCardId.DISTANCE,
                 CardContent.Value(value("3.50", "mi"), CardDetail.SoFarToday),
                 DriftInfo(DriftKind.ABOVE, "2.80 to 3.20 mi", 28),
+                trend = trend(UsualRange(2.8, 3.2), 3.0, 3.1, null, 3.4, 3.5, null, 3.6),
                 target = OpenTarget.Metric(MetricId.DISTANCE)
             ),
             TodayCard(
@@ -69,6 +80,7 @@ class TodayScreenshotTest {
                 TodayCardId.SLEEP,
                 CardContent.Value(value("7 h 30 min"), CardDetail.WokeAt("6:30 am")),
                 DriftInfo(DriftKind.LEARNING, null, 28),
+                trend = trend(null, 7.0, 7.4, 6.8, 7.5, null, 7.2, 7.5),
                 target = OpenTarget.Sleep
             ),
             TodayCard(TodayCardId.WEIGHT, CardContent.NoData, target = OpenTarget.Metric(MetricId.WEIGHT)),

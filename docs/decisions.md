@@ -76,6 +76,12 @@ Each entry: date, decision, options, choice, reason. Newest last. Only the lead 
 - **Reason:** The audit (`docs/audit/health-connect-audit.md`) found no resting heart rate in Health Connect; it returns with Tier 2. Blood oxygen is present from Samsung Health. Weight is entered by hand in Samsung Health (no Withings scale); it stays in v0.1 if Samsung Health shares weight with Health Connect, otherwise it moves to Tier 2.
 - **Origin wording:** Samsung Health records carry no device type, so the UI names the app ("Samsung Health") and never says "your watch".
 
+## 2026-12-20 Look for 0.1.1: Pop, four palettes, glass layer (D10)
+
+- **Decision:** The owner picked the "Pop" direction from the spacing and motion mockup (bigger hero cards, gradient accents, springy motion), all four palettes (Calm paper stays the default, plus Dusk, Sunrise and Material You), all four Day-view circular charts, and a frosted glass layer on bars and sheets. Settings gets System, Light and Dark, and a palette picker.
+- **Options:** Calm cards (quieter) against Pop; one palette against four.
+- **Reason:** Owner preference: "bigger is better", animated and stylized but still Android native. No red or alarm styling for health values in any palette, and drift stays violet. The glass versus soft-shadow style is confirmed with a separate mockup before it is built.
+
 ## 2026-12-20 Tier 2 Samsung Health Data SDK build toggle (D15)
 
 - **Decision:** `:data:samsunghealth` holds a `SamsungHealthSource` interface with a no-op. The real source in `src/sdk` compiles only when the SDK AAR is in `data/samsunghealth/libs/` (gitignored). The AAR is kept in the private project files with sha256 `f5d3d83cf00b97d0bb1b1db4da076e861eb1c3e6e704d89a34e68909d2f38654`. The capability ships switched off (`vitals.samsungHealth.enabled=false`).

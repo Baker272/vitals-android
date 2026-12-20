@@ -21,6 +21,9 @@ abstract class DataStoreModule {
     abstract fun onboardingStore(impl: DataStoreOnboardingStore): OnboardingStore
 
     @Binds
+    abstract fun appearanceStore(impl: DataStoreAppearanceStore): AppearanceStore
+
+    @Binds
     abstract fun settingsStore(impl: DataStoreSettingsStore): SettingsStore
 
     internal companion object {

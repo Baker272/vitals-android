@@ -49,6 +49,13 @@ object ChartText {
         }
     }
 
+    /**
+     * The day at x position [x] of a chart whose first day is [startEpochDay], as "Tue 8 Dec". Never blank: a blank axis
+     * label makes Vico throw. A null start (a model with no start day) reads as a dash.
+     */
+    fun dayAt(startEpochDay: Long?, x: Double, locale: Locale = Locale.getDefault()): String =
+        if (startEpochDay == null) "-" else day(LocalDate.ofEpochDay(startEpochDay + x.toLong()), locale)
+
     /** A day as "Tue 8 Dec". */
     fun day(date: LocalDate, locale: Locale = Locale.getDefault()): String = DateTimeFormatter.ofPattern("EEE d MMM", locale).format(date)
 
