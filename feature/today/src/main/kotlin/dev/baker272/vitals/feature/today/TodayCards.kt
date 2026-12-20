@@ -143,7 +143,7 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
                 id = TodayCardId.SLEEP,
                 content = content ?: CardContent.NoData,
                 drift = drift(series, MetricId.SLEEP_DURATION),
-                trend = trend(series, MetricId.SLEEP_DURATION, includeToday = true),
+                trend = trendWithUsual(series, MetricId.SLEEP_DURATION, today, includeToday = true),
                 source = session?.origin?.let(OriginText::describe),
                 target = OpenTarget.Sleep
             )
