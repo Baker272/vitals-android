@@ -137,7 +137,18 @@ object MetricCatalog {
                 AggregationKind.LATEST,
                 ChartKind.POINTS,
                 occasional(3.0)
-            )
+            ),
+            MetricDescriptor(MetricId.ENERGY_SCORE, "Energy score", MetricUnit.SCORE, AggregationKind.LATEST, ChartKind.LINE, daily(5.0)),
+            MetricDescriptor(MetricId.SLEEP_SCORE, "Sleep score", MetricUnit.SCORE, AggregationKind.LATEST, ChartKind.LINE, daily(5.0)),
+            MetricDescriptor(
+                MetricId.SKIN_TEMPERATURE,
+                "Skin temperature",
+                MetricUnit.DEGREES_CELSIUS,
+                AggregationKind.AVERAGE,
+                ChartKind.LINE,
+                daily(0.2)
+            ),
+            MetricDescriptor(MetricId.ACTIVE_TIME, "Active time", MetricUnit.SECONDS, AggregationKind.SUM, ChartKind.BAR, daily(900.0))
         )
 
     private val byId: Map<MetricId, MetricDescriptor> = all.associateBy(MetricDescriptor::id)
