@@ -9,6 +9,7 @@ dependencies {
     implementation(projects.core.database)
     implementation(projects.core.datastore)
     implementation(projects.data.healthconnect)
+    implementation(projects.data.samsunghealth)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.work.runtime.ktx)
     testImplementation(projects.core.testing)

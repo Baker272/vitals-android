@@ -43,6 +43,12 @@ interface HealthRepository {
      */
     fun observeDiagnostics(): Flow<List<RecordDiagnostics>>
 
+    /**
+     * Metrics that only an extra source, such as Samsung Health (Tier 2), provides in this build. Empty while that source is
+     * switched off, so screens never show a card for data the app cannot read.
+     */
+    val extraMetrics: Set<MetricId> get() = emptySet()
+
     /** Current sync state, including when data was last updated. */
     val syncStatus: Flow<SyncStatus>
 

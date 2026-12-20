@@ -17,6 +17,11 @@
     <string name="diagnostics_row_oxygen">Blood oxygen</string>
     <string name="diagnostics_row_sleep">Sleep</string>
     <string name="diagnostics_row_weight">Weight</string>
+    <string name="diagnostics_row_energy_score">Energy score</string>
+    <string name="diagnostics_row_sleep_score">Sleep score</string>
+    <string name="diagnostics_row_skin_temperature">Skin temperature</string>
+    <string name="diagnostics_row_floors">Floors climbed</string>
+    <string name="diagnostics_row_active_time">Active time</string>
     <string name="diagnostics_row_exercise">Exercise</string>
     <string name="diagnostics_row_other">Other data</string>
 

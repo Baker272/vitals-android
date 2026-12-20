@@ -66,19 +66,24 @@ object DiagnosticsMapper {
         DiagnosticsSubject.Exercise -> "exercise"
     }
 
+    private val metricTitles: Map<MetricId, Int> =
+        mapOf(
+            MetricId.STEPS to R.string.diagnostics_row_steps,
+            MetricId.DISTANCE to R.string.diagnostics_row_distance,
+            MetricId.HEART_RATE to R.string.diagnostics_row_heart_rate,
+            MetricId.OXYGEN_SATURATION to R.string.diagnostics_row_oxygen,
+            MetricId.SLEEP_DURATION to R.string.diagnostics_row_sleep,
+            MetricId.WEIGHT to R.string.diagnostics_row_weight,
+            MetricId.ENERGY_SCORE to R.string.diagnostics_row_energy_score,
+            MetricId.SLEEP_SCORE to R.string.diagnostics_row_sleep_score,
+            MetricId.SKIN_TEMPERATURE to R.string.diagnostics_row_skin_temperature,
+            MetricId.FLOORS_CLIMBED to R.string.diagnostics_row_floors,
+            MetricId.ACTIVE_TIME to R.string.diagnostics_row_active_time
+        )
+
     @StringRes
     private fun titleOf(subject: DiagnosticsSubject): Int = when (subject) {
         DiagnosticsSubject.Exercise -> R.string.diagnostics_row_exercise
-
-        is DiagnosticsSubject.Metric ->
-            when (subject.id) {
-                MetricId.STEPS -> R.string.diagnostics_row_steps
-                MetricId.DISTANCE -> R.string.diagnostics_row_distance
-                MetricId.HEART_RATE -> R.string.diagnostics_row_heart_rate
-                MetricId.OXYGEN_SATURATION -> R.string.diagnostics_row_oxygen
-                MetricId.SLEEP_DURATION -> R.string.diagnostics_row_sleep
-                MetricId.WEIGHT -> R.string.diagnostics_row_weight
-                else -> R.string.diagnostics_row_other
-            }
+        is DiagnosticsSubject.Metric -> metricTitles[subject.id] ?: R.string.diagnostics_row_other
     }
 }
