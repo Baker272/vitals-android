@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_appearance_heading">Appearance</string>
+    <string name="settings_mode_system">Match system</string>
+    <string name="settings_mode_system_body">Light or dark follows your phone</string>
+    <string name="settings_mode_light">Light</string>
+    <string name="settings_mode_dark">Dark</string>
+    <string name="settings_palette_heading">Colors</string>
+    <string name="settings_palette_calm">Calm paper</string>
+    <string name="settings_palette_calm_body">Warm paper with a sage accent</string>
+    <string name="settings_palette_dusk">Dusk</string>
+    <string name="settings_palette_dusk_body">Cool slate with an indigo accent</string>
+    <string name="settings_palette_sunrise">Sunrise</string>
+    <string name="settings_palette_sunrise_body">Warm sand with a teal accent</string>
+    <string name="settings_palette_you">Material You</string>
+    <string name="settings_palette_you_body">Colors from your wallpaper</string>
+</resources>

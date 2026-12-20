@@ -50,4 +50,16 @@ class ContrastTest {
 
     @Test
     fun darkSchemeMeetsAa() = checkScheme("dark", DarkColors, DarkExtendedColors)
+
+    @Test
+    fun duskSchemesMeetAa() {
+        checkScheme("dusk light", DuskLight, DuskLightExtended)
+        checkScheme("dusk dark", DuskDark, DuskDarkExtended)
+    }
+
+    @Test
+    fun sunriseSchemesMeetAa() {
+        checkScheme("sunrise light", SunriseLight, SunriseLightExtended)
+        checkScheme("sunrise dark", SunriseDark, SunriseDarkExtended)
+    }
 }

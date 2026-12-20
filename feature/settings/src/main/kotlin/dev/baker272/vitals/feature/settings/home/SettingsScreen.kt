@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
+import dev.baker272.vitals.feature.settings.appearance.AppearanceSection
 
 /**
  * The Settings tab. [onDataDeleted] runs after "Delete all app data" finishes, so the app can restart at the welcome screen.
@@ -69,7 +70,8 @@ fun SettingsScreen(
         onOpenPrivacy = onOpenPrivacy,
         onOpenDiagnostics = onOpenDiagnostics,
         onConfirmDelete = { viewModel.deleteAllData(onDataDeleted) },
-        modifier = modifier
+        modifier = modifier,
+        appearance = { AppearanceSection() }
     )
 }
 
@@ -83,7 +85,8 @@ fun SettingsContent(
     onOpenPrivacy: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onConfirmDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appearance: @Composable () -> Unit = {}
 ) {
     val spacing = VitalsTheme.spacing
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -100,6 +103,8 @@ fun SettingsContent(
         SectionHeading(R.string.settings_units_heading)
         UnitRow(UnitSystem.US, state.unitSystem, R.string.settings_units_us, R.string.settings_units_us_body, onUnitSystem)
         UnitRow(UnitSystem.METRIC, state.unitSystem, R.string.settings_units_metric, R.string.settings_units_metric_body, onUnitSystem)
+
+        appearance()
 
         SectionHeading(R.string.settings_lock_heading)
         LockRow(checked = state.appLockEnabled, enabled = lockAvailable, onChange = onAppLock)
