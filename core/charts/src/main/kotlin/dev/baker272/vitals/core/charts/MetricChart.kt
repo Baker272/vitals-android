@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +53,7 @@ import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.ChartKind
 import dev.baker272.vitals.core.model.MetricDescriptor
@@ -89,7 +91,8 @@ fun MetricChart(
     data: ChartData,
     formatValue: (Double) -> String,
     modifier: Modifier = Modifier,
-    locale: Locale = Locale.getDefault()
+    locale: Locale = Locale.getDefault(),
+    hue: MetricHue = MetricHue.STEPS
 ) {
     // Callers usually pass a fresh lambda on every recomposition. Keying chart objects on it would rebuild the chart, its
     // axes and its marker each time, so everything below sees one stable function that forwards to the latest lambda.
@@ -112,10 +115,11 @@ fun MetricChart(
     }
     val useBars = descriptor.chartKind == ChartKind.BAR
     val producer = rememberChartModel(data, useBars, descriptor.unit)
+    val color = VitalsTheme.colors.hue(hue)
     val labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val axisLabel = rememberTextComponent(labelStyle)
     val chart = rememberCartesianChart(
-        if (useBars) rememberBarLayer() else rememberLineLayer(),
+        if (useBars) rememberBarLayer(color) else rememberLineLayer(color),
         startAxis = VerticalAxis.rememberStart(
             label = axisLabel,
             valueFormatter = remember(format) { CartesianValueFormatter { _, value, _ -> format(value) } },
@@ -169,9 +173,9 @@ private fun rememberChartModel(data: ChartData, bars: Boolean, unit: MetricUnit)
 private fun ChartSegment.xs(): List<Int> = values.indices.map { startIndex + it }
 
 @Composable
-private fun rememberBarLayer(): ColumnCartesianLayer = rememberColumnCartesianLayer(
+private fun rememberBarLayer(color: Color): ColumnCartesianLayer = rememberColumnCartesianLayer(
     ColumnCartesianLayer.ColumnProvider.series(
-        rememberLineComponent(Fill(MaterialTheme.colorScheme.primary), BAR_WIDTH)
+        rememberLineComponent(Fill(color), BAR_WIDTH)
     ),
     rangeProvider = ExtrasRangeProvider
 )
@@ -188,8 +192,8 @@ private object ExtrasRangeProvider : CartesianLayerRangeProvider {
 
 /** A dot on every point keeps a lone day, between two gaps, visible. */
 @Composable
-private fun rememberLineLayer(): LineCartesianLayer {
-    val accent = Fill(MaterialTheme.colorScheme.primary)
+private fun rememberLineLayer(color: Color): LineCartesianLayer {
+    val accent = Fill(color)
     return rememberLineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
             LineCartesianLayer.rememberLine(
