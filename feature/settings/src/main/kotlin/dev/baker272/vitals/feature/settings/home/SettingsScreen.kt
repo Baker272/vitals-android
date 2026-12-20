@@ -42,6 +42,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.designsystem.component.GroupCard
+import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 import dev.baker272.vitals.feature.settings.appearance.AppearanceSection
@@ -95,6 +96,7 @@ fun SettingsContent(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .glassBarPadding()
             .padding(horizontal = spacing.xl, vertical = spacing.lg)
             .widthIn(max = 640.dp),
         verticalArrangement = Arrangement.spacedBy(spacing.sm)

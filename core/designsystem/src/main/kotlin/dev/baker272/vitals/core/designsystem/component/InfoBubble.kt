@@ -62,6 +62,7 @@ fun InfoBubble(content: InfoContent, modifier: Modifier = Modifier) {
             title = { Text(content.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    BlurBehindDialog()
                     InfoSection(stringResource(R.string.ds_info_what), content.what)
                     InfoSection(stringResource(R.string.ds_info_source), content.source)
                     InfoSection(stringResource(R.string.ds_info_how), content.how)

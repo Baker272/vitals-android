@@ -38,6 +38,8 @@ import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.layout.VitalsListDetail
+import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
+import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
 import dev.baker272.vitals.core.designsystem.layout.isExpandedWidth
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
@@ -76,7 +78,15 @@ internal fun WorkoutsContent(state: WorkoutsUiState, onOpen: (String) -> Unit, o
 
 @Composable
 private fun WorkoutList(state: WorkoutsUiState.Ready, onOpen: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(VitalsTheme.spacing.lg)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = VitalsTheme.spacing.lg,
+            top = VitalsTheme.spacing.lg,
+            end = VitalsTheme.spacing.lg,
+            bottom = VitalsTheme.spacing.lg + glassBarHeight()
+        )
+    ) {
         item(key = "title") {
             Text(
                 stringResource(R.string.workouts_title),
@@ -130,7 +140,7 @@ private fun WorkoutRowView(row: WorkoutRow, selected: Boolean, onOpen: (String) 
 @Composable
 private fun WorkoutDetailPane(detail: WorkoutDetail, updatedText: String, showBack: Boolean, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(VitalsTheme.spacing.lg),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).glassBarPadding().padding(VitalsTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
     ) {
         if (showBack) {

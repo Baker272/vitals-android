@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.charts.Sparkline
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.designsystem.component.StatusPill
+import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.motion.popIn
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
@@ -82,7 +83,7 @@ internal fun TodayContent(
         columns = GridCells.Adaptive(CARD_MIN_WIDTH),
         state = rememberLazyGridState(),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.lg),
+        contentPadding = PaddingValues(start = spacing.lg, top = spacing.lg, end = spacing.lg, bottom = spacing.lg + glassBarHeight()),
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {

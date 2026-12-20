@@ -35,7 +35,7 @@ fun VitalsTabletopLayout(top: @Composable () -> Unit, bottom: @Composable () -> 
             Box(Modifier.fillMaxWidth().weight(1f)) { bottom() }
         }
     } else {
-        Column(modifier.fillMaxSize().then(positioned).verticalScroll(rememberScrollState())) {
+        Column(modifier.fillMaxSize().then(positioned).verticalScroll(rememberScrollState()).glassBarPadding()) {
             top()
             bottom()
         }
