@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 
@@ -49,7 +50,12 @@ fun DiagnosticsContent(state: DiagnosticsUiState, onBack: () -> Unit, modifier: 
         }
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = spacing.xl, vertical = spacing.lg),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = spacing.xl,
+                top = spacing.lg,
+                end = spacing.xl,
+                bottom = spacing.lg + glassBarHeight()
+            ),
             verticalArrangement = Arrangement.spacedBy(spacing.lg)
         ) {
             item {

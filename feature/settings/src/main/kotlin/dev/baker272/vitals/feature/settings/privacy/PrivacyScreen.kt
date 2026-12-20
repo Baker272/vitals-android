@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 
@@ -38,6 +39,7 @@ fun PrivacyScreen(onBack: () -> Unit, modifier: Modifier = Modifier, dataTypes: 
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .glassBarPadding()
                 .padding(horizontal = spacing.xl, vertical = spacing.lg)
                 .widthIn(max = 640.dp),
             verticalArrangement = Arrangement.spacedBy(spacing.lg),
