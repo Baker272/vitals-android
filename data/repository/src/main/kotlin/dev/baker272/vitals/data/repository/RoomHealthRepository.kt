@@ -10,6 +10,7 @@ import dev.baker272.vitals.core.model.AggregationKind
 import dev.baker272.vitals.core.model.DailyRange
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DiagnosticsSubject
+import dev.baker272.vitals.core.model.HeartRateBucket
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricCatalog
@@ -18,12 +19,14 @@ import dev.baker272.vitals.core.model.RecordDiagnostics
 import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.SourceAvailability
 import dev.baker272.vitals.core.model.SyncStatus
+import dev.baker272.vitals.core.model.WorkoutHeartRatePoint
 import dev.baker272.vitals.core.model.WorkoutSession
 import dev.baker272.vitals.data.repository.sync.HealthSyncer
 import dev.baker272.vitals.data.repository.sync.RunState
 import dev.baker272.vitals.data.repository.sync.SyncRunner
 import dev.baker272.vitals.data.samsunghealth.SamsungTierSource
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,6 +54,7 @@ fun interface SyncScheduler {
  * [defaultSourceOrder] gives for the metric, so one reading is never counted twice. The "?" bubble names the real origin of
  * whichever row wins.
  */
+@Suppress("TooManyFunctions") // The single read surface the UI uses; one function per kind of record.
 class RoomHealthRepository(
     private val database: VitalsDatabase,
     private val runner: SyncRunner,
@@ -110,6 +114,23 @@ class RoomHealthRepository(
         .observe(days.start.toEpochDay(), days.endInclusive.toEpochDay())
         .map { rows -> rows.map { it.toModel() } }
 
+    override fun observeWorkoutHeartRate(workoutSourceId: String): Flow<List<WorkoutHeartRatePoint>> = database
+        .workoutHeartRateDao()
+        .observeBySourceId(workoutSourceId)
+        .map { rows ->
+            val order = defaultSourceOrder(MetricId.HEART_RATE)
+            val best = rows.minByOrNull { rank(order, it.source) }?.source
+            rows.filter { it.source == best }.map { WorkoutHeartRatePoint(Duration.ofSeconds(it.offsetSeconds.toLong()), it.bpm) }
+        }
+
+    override fun observeHeartRateBuckets(days: ClosedRange<LocalDate>): Flow<Map<LocalDate, List<HeartRateBucket>>> = database
+        .heartRateHistogramDao()
+        .observe(days.start.toEpochDay(), days.endInclusive.toEpochDay())
+        .map { rows ->
+            preferred(MetricId.HEART_RATE, rows, { it.source }, { it.localEpochDay })
+                .groupBy({ LocalDate.ofEpochDay(it.localEpochDay) }, { HeartRateBucket(it.bucketBpm, it.seconds) })
+        }
+
     override fun observeAvailability(): Flow<Map<MetricId, MetricAvailability>> {
         val withData =
             combine(
@@ -163,9 +184,8 @@ class RoomHealthRepository(
     /** For each local day, keeps the rows of the most preferred source that has any that day; unknown sources rank last. */
     private fun <T> preferred(metric: MetricId, rows: List<T>, sourceOf: (T) -> String, dayOf: (T) -> Long): List<T> {
         val order = defaultSourceOrder(metric)
-        fun rank(source: String) = order.indexOf(source).takeIf { it >= 0 } ?: order.size
-        val bestByDay = rows.groupBy(dayOf).mapValues { (_, dayRows) -> dayRows.minOf { rank(sourceOf(it)) } }
-        return rows.filter { rank(sourceOf(it)) == bestByDay.getValue(dayOf(it)) }
+        val bestByDay = rows.groupBy(dayOf).mapValues { (_, dayRows) -> dayRows.minOf { rank(order, sourceOf(it)) } }
+        return rows.filter { rank(order, sourceOf(it)) == bestByDay.getValue(dayOf(it)) }
     }
 
     companion object {
@@ -195,6 +215,8 @@ class RoomHealthRepository(
                 MetricId.SLEEP_DURATION,
                 MetricId.WEIGHT
             )
+
+        private fun rank(order: List<String>, source: String) = order.indexOf(source).takeIf { it >= 0 } ?: order.size
 
         private fun aggregation(metric: MetricId) = MetricCatalog[metric].aggregation
 

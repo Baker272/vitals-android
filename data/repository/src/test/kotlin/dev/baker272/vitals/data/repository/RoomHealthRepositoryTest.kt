@@ -5,9 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.database.VitalsDatabase
+import dev.baker272.vitals.core.database.entity.DailyHeartRateHistogramEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.model.DailyValue
 import dev.baker272.vitals.core.model.DiagnosticsSubject
+import dev.baker272.vitals.core.model.HeartRateBucket
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.RecordDiagnostics
@@ -19,6 +21,7 @@ import dev.baker272.vitals.core.testing.SyntheticDatasets
 import dev.baker272.vitals.data.repository.sync.HealthSyncer
 import dev.baker272.vitals.data.repository.sync.SyncRunner
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -177,5 +180,40 @@ class RoomHealthRepositoryTest {
         assertThat(repository.observeWorkoutsAllowed().first()).isTrue()
         repository.requestSync()
         assertThat(repository.observeWorkoutsAllowed().first()).isTrue()
+    }
+
+    @Test
+    fun heartRateBucketsPreferHealthConnectPerDayAndBandsFollowMaxHeartRate() = runTest {
+        val hc = HealthSyncer.HEALTH_CONNECT
+        val samsung = RoomHealthRepository.SAMSUNG_HEALTH
+        val day = today.minusDays(2)
+        db.heartRateHistogramDao().upsert(
+            listOf(
+                DailyHeartRateHistogramEntity(hc, day.toEpochDay(), 100, 300),
+                DailyHeartRateHistogramEntity(samsung, day.toEpochDay(), 150, 999),
+                DailyHeartRateHistogramEntity(samsung, today.toEpochDay(), 60, 120)
+            )
+        )
+
+        val buckets = repository.observeHeartRateBuckets(week).first()
+        assertThat(buckets.getValue(day)).containsExactly(HeartRateBucket(100, 300))
+        assertThat(buckets.getValue(today)).containsExactly(HeartRateBucket(60, 120))
+
+        val plain = repository.observeDailyHeartRateBands(day, maxHeartRate = null).first()
+        assertThat(plain.all { it.zone == null }).isTrue()
+        val zoned = repository.observeDailyHeartRateBands(day, maxHeartRate = 180.0).first()
+        assertThat(zoned.single { it.time.seconds == 300L }.zone).isEqualTo(1)
+        assertThat(repository.observeDailyHeartRateBands(today.minusDays(5), 180.0).first()).isEmpty()
+    }
+
+    @Test
+    fun workoutHeartRateComesFromTheWorkoutsOwnRows() = runTest {
+        repository.requestSync()
+        val workout = repository.observeWorkouts(today.minusDays(29)..today).first().first()
+        val points = repository.observeWorkoutHeartRate(workout.sourceId).first()
+        assertThat(points).isNotEmpty()
+        assertThat(points.map { it.offset }).isInOrder()
+        assertThat(points.all { it.offset < Duration.between(workout.start.instant, workout.end.instant) }).isTrue()
+        assertThat(repository.observeWorkoutHeartRate("no-such-workout").first()).isEmpty()
     }
 }
