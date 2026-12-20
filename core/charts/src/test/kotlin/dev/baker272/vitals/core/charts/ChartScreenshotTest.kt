@@ -19,6 +19,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.testing.settleChart
 import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
@@ -67,7 +68,7 @@ class ChartScreenshotTest {
                 VitalsTheme(darkTheme = dark) { Gallery(width) }
             }
         }
-        composeRule.mainClock.advanceTimeBy(ANIMATION_SETTLE_MS)
+        composeRule.settleChart()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/charts-$name.png")
     }
 
@@ -97,6 +98,5 @@ class ChartScreenshotTest {
         const val COVER_WIDTH = 360
         const val MAIN_WIDTH = 840
         const val GALLERY_HEIGHT = 2600
-        const val ANIMATION_SETTLE_MS = 2_000L
     }
 }
