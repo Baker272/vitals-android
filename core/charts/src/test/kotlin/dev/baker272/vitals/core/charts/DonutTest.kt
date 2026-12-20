@@ -1,5 +1,6 @@
 package dev.baker272.vitals.core.charts
 
+import dev.baker272.vitals.core.model.HeartRateBand
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,13 +56,31 @@ class DonutTest {
     }
 
     @Test
-    fun `heart rate day summary lists every range in words`() {
-        val content = DonutSlices.heartRateDay(Duration.ofHours(8), Duration.ofHours(4), Duration.ofMinutes(90), Duration.ofMinutes(25))
+    fun `zoned heart rate bands use zone labels`() {
+        val bands = listOf(
+            HeartRateBand(null, 95, null, Duration.ofHours(9)),
+            HeartRateBand(95, 114, 1, Duration.ofHours(3)),
+            HeartRateBand(114, 133, 2, Duration.ofMinutes(90)),
+            HeartRateBand(133, 152, 3, Duration.ofMinutes(25))
+        )
+        val content = DonutSlices.heartRateBands(bands)
+        assertEquals(listOf("Below 95 bpm", "Zone 1", "Zone 2", "Zone 3"), content.slices.map { it.label })
         assertEquals("13 h 55 min", content.centerValue)
         assertEquals(
-            "Heart rate today by range, 13 h 55 min with readings: resting 8 h, light 4 h, moderate 1 h 30 min, high 25 min.",
+            "Heart rate today, 13 h 55 min with readings: below 95 bpm 9 h, zone 1 3 h, zone 2 1 h 30 min, zone 3 25 min.",
             content.summary
         )
+    }
+
+    @Test
+    fun `plain heart rate bands read as bpm ranges`() {
+        val bands = listOf(
+            HeartRateBand(null, 60, null, Duration.ofHours(1)),
+            HeartRateBand(100, 120, null, Duration.ofMinutes(30)),
+            HeartRateBand(180, null, null, Duration.ofMinutes(5))
+        )
+        val content = DonutSlices.heartRateBands(bands)
+        assertEquals(listOf("Below 60 bpm", "100 to 120 bpm", "180 bpm and up"), content.slices.map { it.label })
     }
 
     @Test
@@ -75,7 +94,7 @@ class DonutTest {
 
     @Test
     fun `no data reads as no data`() {
-        val content = DonutSlices.heartRateDay(Duration.ZERO, Duration.ZERO, Duration.ZERO, Duration.ZERO)
-        assertEquals("Heart rate today by range, no data.", content.summary)
+        val content = DonutSlices.heartRateBands(emptyList())
+        assertEquals("Heart rate today, no data.", content.summary)
     }
 }
