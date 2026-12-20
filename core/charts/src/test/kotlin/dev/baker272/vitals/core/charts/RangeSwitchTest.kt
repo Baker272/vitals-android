@@ -21,7 +21,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Regression for the 0.1.0 crash: on metric detail, switching Week to Month worked but Month back to Week crashed the app.
- * The chart is fed a wider data set, left scrolled to its newest end, and then handed a narrower one.
+ * The chart is fed a wider data set, left scrolled to its newest end, and then handed a narrower one. The bottom axis
+ * formatter used to look dates up in the new data while Vico still drew the old, wider model, and returned a blank label,
+ * which Vico rejects with an IllegalStateException.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,37 +49,15 @@ class RangeSwitchTest {
     @Test fun weekToMonthToWeekToMonth() {
         var days by mutableStateOf(7)
         show(weight) { ChartFixtures.wave(days, 70.0, 6.0, UsualRange(66.0, 74.0)) }
-        traced {
-            repeat(2) {
-                days = 30
-                composeRule.settleChart()
-                days = 7
-                composeRule.settleChart()
-            }
+        repeat(2) {
+            days = 30
+            composeRule.settleChart()
+            days = 7
+            composeRule.settleChart()
         }
     }
 
-    /**
-     * CI prints a failure as its class plus the first frame in the test class, with no message. This puts the root cause's
-     * message and top frames into that frame's file name, so the log shows what actually went wrong.
-     */
-    private fun traced(block: () -> Unit) {
-        try {
-            block()
-        } catch (t: Throwable) {
-            var root: Throwable = t
-            while (root.cause != null && root.cause !== root) root = checkNotNull(root.cause)
-            val frames = root.stackTrace.take(TRACE_FRAMES).joinToString(" | ") {
-                "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}"
-            }
-            val text = "${root.javaClass.simpleName}: ${root.message} || $frames".replace('\n', ' ')
-            val report = AssertionError(text, t)
-            report.stackTrace = arrayOf(StackTraceElement(RangeSwitchTest::class.java.name, "traced", text, 1))
-            throw report
-        }
-    }
-
-    private fun switchDown(descriptor: dev.baker272.vitals.core.model.MetricDescriptor, data: (Int) -> ChartData) = traced {
+    private fun switchDown(descriptor: dev.baker272.vitals.core.model.MetricDescriptor, data: (Int) -> ChartData) {
         var days by mutableStateOf(30)
         composeRule.setContent {
             VitalsTheme { MetricChart(descriptor, data(days), format, locale = Locale.US) }
@@ -92,9 +72,5 @@ class RangeSwitchTest {
     private fun show(descriptor: dev.baker272.vitals.core.model.MetricDescriptor, data: () -> ChartData) {
         composeRule.setContent { VitalsTheme { MetricChart(descriptor, data(), format, locale = Locale.US) } }
         composeRule.settleChart()
-    }
-
-    private companion object {
-        const val TRACE_FRAMES = 12
     }
 }
