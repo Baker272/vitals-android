@@ -11,4 +11,6 @@ dependencies {
     api(libs.androidx.compose.material3.adaptive.layout)
     api(libs.androidx.compose.material3.adaptive.navigation)
     implementation(libs.androidx.window)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
 }
