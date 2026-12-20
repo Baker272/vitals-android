@@ -50,6 +50,6 @@ include(":feature:insights")
 include(":feature:settings")
 
 // Gated modules, added only when their workstream is opened:
-// include(":data:samsunghealth")  // W9, Samsung Health Data SDK
+include(":data:samsunghealth") // W9, Samsung Health Data SDK (Tier 2, gated)
 // include(":widget")              // W6, Glance widget
 // include(":wear")                // W10, Wear OS companion

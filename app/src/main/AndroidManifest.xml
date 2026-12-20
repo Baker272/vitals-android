@@ -9,6 +9,14 @@
         Health Connect permissions are added release by release by W1, never all up front.
     -->
 
+    <!--
+        Merged in by the Samsung Health Data SDK when it is built in (Tier 2, D15). Its only network use is a caught
+        update check. The app declares no network permission, so it is removed in every build type.
+    -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+
     <!-- Merged in by WorkManager. The app never uses network constraints, so the permission is removed. -->
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"

@@ -26,3 +26,6 @@ audit-output/
 # Roborazzi verify output, uploaded by CI on failure, never committed
 **/src/test/snapshots/*_compare.png
 **/src/test/snapshots/*_actual.png
+
+# Samsung Health Data SDK: proprietary, kept in the private project files, never committed
+data/samsunghealth/libs/

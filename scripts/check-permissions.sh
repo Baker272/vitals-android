@@ -66,8 +66,34 @@ for perm in $requested; do
   fi
 done
 
+# Package visibility (<queries>): only Health Connect and, for Tier 2 (D15), Samsung Health and its watch plugin.
+# Any other package, intent or provider query fails the build.
+allowed_queries=(
+  "com.google.android.apps.healthdata"     # Health Connect
+  "com.sec.android.app.shealth"            # Samsung Health, Tier 2 SDK binding
+  "com.samsung.android.wear.shealth"       # Samsung Health watch plugin, Tier 2 SDK
+)
+query_lines="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | awk '
+  /E: queries/ { match($0, /^ */); depth = RLENGTH; inside = 1; next }
+  inside { match($0, /^ */); if (RLENGTH <= depth) { inside = 0 } else { print } }')"
+queried="$(echo "$query_lines" | sed -n "s/.*android:name([^)]*)=\"\([^\"]*\)\".*/\1/p" | sort -u)"
+if echo "$query_lines" | grep -qE "E: (intent|provider)"; then
+  echo "::error::Intent or provider queries are not allowed. Only the packages in scripts/check-permissions.sh."
+  status=1
+fi
+for pkg in $queried; do
+  ok=0
+  for good in "${allowed_queries[@]}"; do [[ "$pkg" == "$good" ]] && ok=1; done
+  if [[ $ok -eq 0 ]]; then
+    echo "::error::Package query $pkg is not in scripts/check-permissions.sh. Add it in a reviewed PR with a reason."
+    status=1
+  fi
+done
+
 if [[ $status -eq 0 ]]; then
   echo "Permission check passed:"
   echo "$requested" | sed 's/^/  /'
+  echo "Package queries:"
+  echo "${queried:-  none}" | sed 's/^/  /'
 fi
 exit $status
