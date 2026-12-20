@@ -11,11 +11,25 @@ object OriginText {
     /** Package name of Samsung Health. */
     const val SAMSUNG_HEALTH_PACKAGE = "com.sec.android.app.shealth"
 
+    /**
+     * Package prefix of Health Connect's own on-phone step counter. Whatever follows the prefix is a per-device suffix and
+     * is treated as opaque.
+     */
+    const val PHONE_PACKAGE_PREFIX = "com.android.healthconnect.phone"
+
+    private const val THIS_PHONE = "this phone"
     private const val OTHER_APP = "another app"
     private const val SAMSUNG_HEALTH = "Samsung Health"
 
-    /** The writing app's display name. Packages the app does not know are shown as "another app". */
-    fun app(origin: DataOrigin): String = if (origin.packageName == SAMSUNG_HEALTH_PACKAGE) SAMSUNG_HEALTH else OTHER_APP
+    /**
+     * The writer's display name. Samsung Health and the phone's own step counter are named, and packages the app does not
+     * know are shown as "another app".
+     */
+    fun app(origin: DataOrigin): String = when {
+        origin.packageName == SAMSUNG_HEALTH_PACKAGE -> SAMSUNG_HEALTH
+        origin.packageName.startsWith("$PHONE_PACKAGE_PREFIX.") || origin.packageName == PHONE_PACKAGE_PREFIX -> THIS_PHONE
+        else -> OTHER_APP
+    }
 
     /** For example "Samsung Health, recorded automatically". */
     fun describe(origin: DataOrigin): String {

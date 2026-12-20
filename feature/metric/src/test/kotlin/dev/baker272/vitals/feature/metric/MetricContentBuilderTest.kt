@@ -5,9 +5,15 @@ import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.DataOrigin
+import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.RecordTime
+import dev.baker272.vitals.core.model.RecordingMethod
 import dev.baker272.vitals.domain.insights.DriftStatus
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Test
 
@@ -140,5 +146,32 @@ class MetricContentBuilderTest {
             ""
         )
         assertThat(state).isInstanceOf(MetricUiState.NoData::class.java)
+    }
+
+    private fun reading(metric: MetricId, packageName: String): Measurement {
+        val time = RecordTime(Instant.parse("2030-01-31T10:00:00Z"), ZoneOffset.UTC)
+        return Measurement(
+            "synthetic-$packageName",
+            metric,
+            time,
+            time,
+            100.0,
+            DataOrigin(packageName, RecordingMethod.AUTOMATICALLY_RECORDED)
+        )
+    }
+
+    @Test
+    fun `total with several writers has no single source`() {
+        val readings =
+            listOf(reading(MetricId.DISTANCE, "com.example.synthetic.one"), reading(MetricId.DISTANCE, "com.example.synthetic.two"))
+        val content = ready(builder(MetricId.DISTANCE).build(MetricRange.DAY, series(MetricId.DISTANCE) { 1000.0 }, readings, "Updated"))
+        assertThat(content.source).isNull()
+    }
+
+    @Test
+    fun `total with one writer names it`() {
+        val readings = listOf(reading(MetricId.DISTANCE, "com.android.healthconnect.phone.synthetic"))
+        val content = ready(builder(MetricId.DISTANCE).build(MetricRange.DAY, series(MetricId.DISTANCE) { 1000.0 }, readings, "Updated"))
+        assertThat(content.source).isEqualTo("this phone, recorded automatically")
     }
 }
