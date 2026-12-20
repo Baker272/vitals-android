@@ -19,6 +19,8 @@ fun signingValue(key: String): String? = signingProps.getProperty(key) ?: System
 android {
     namespace = "dev.baker272.vitals"
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     defaultConfig {
         applicationId = "dev.baker272.vitals"
         versionCode = 3
