@@ -22,6 +22,7 @@ import dev.baker272.vitals.core.model.WorkoutSession
 import dev.baker272.vitals.data.repository.sync.HealthSyncer
 import dev.baker272.vitals.data.repository.sync.RunState
 import dev.baker272.vitals.data.repository.sync.SyncRunner
+import dev.baker272.vitals.data.samsunghealth.SamsungTierSource
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -45,16 +46,18 @@ fun interface SyncScheduler {
  * [HealthRepository] backed by the Room cache that [HealthSyncer] fills. Every Flow reads only from Room, so cached data
  * stays on screen whatever the sync does.
  *
- * Several sources may hold a daily total or range for the same day. Today only Health Connect writes them; when a second
- * source arrives, [preferredSources] decides which one a screen shows.
+ * Several sources may hold values for the same metric and day, for example weight from Health Connect and from Samsung Health.
+ * For each local day, only the rows of the most preferred source with data that day are shown, in the order
+ * [defaultSourceOrder] gives for the metric, so one reading is never counted twice. The "?" bubble names the real origin of
+ * whichever row wins.
  */
 class RoomHealthRepository(
     private val database: VitalsDatabase,
     private val runner: SyncRunner,
     private val scheduler: SyncScheduler,
-    private val preferredSources: List<String> = listOf(HealthSyncer.HEALTH_CONNECT),
     private val clock: Clock = Clock.systemDefaultZone(),
-    private val diagnosticMetrics: List<MetricId> = V01_DIAGNOSTIC_METRICS
+    private val diagnosticMetrics: List<MetricId> = V01_DIAGNOSTIC_METRICS,
+    override val extraMetrics: Set<MetricId> = emptySet()
 ) : HealthRepository {
     private val diagnostics = DiagnosticsObserver(database.diagnosticsDao(), diagnosticMetrics)
 
@@ -66,12 +69,25 @@ class RoomHealthRepository(
 
             aggregation(metric) == AggregationKind.SUM ->
                 combine(observeMeasurements(metric, days), database.dailyTotalDao().observe(metric.key, from, to)) { readings, totals ->
-                    DailySeriesBuilder.build(metric, days, readings, totals = preferred(totals) { it.source }.associate(::totalOf))
+                    DailySeriesBuilder.build(
+                        metric,
+                        days,
+                        readings,
+                        totals = preferred(metric, totals, {
+                            it.source
+                        }, { it.localEpochDay }).associate(::totalOf)
+                    )
                 }
 
             aggregation(metric) == AggregationKind.RANGE ->
                 database.dailyRangeDao().observe(metric.key, from, to).map { rows ->
-                    DailySeriesBuilder.buildFromRanges(metric, days, preferred(rows) { it.source }.associate(::rangeOf))
+                    DailySeriesBuilder.buildFromRanges(
+                        metric,
+                        days,
+                        preferred(metric, rows, {
+                            it.source
+                        }, { it.localEpochDay }).associate(::rangeOf)
+                    )
                 }
 
             else -> observeMeasurements(metric, days).map { DailySeriesBuilder.build(metric, days, it) }
@@ -82,7 +98,7 @@ class RoomHealthRepository(
     override fun observeMeasurements(metric: MetricId, days: ClosedRange<LocalDate>): Flow<List<Measurement>> = database
         .measurementDao()
         .observe(metric.key, days.start.toEpochDay(), days.endInclusive.toEpochDay())
-        .map { rows -> rows.mapNotNull { it.toModel() } }
+        .map { rows -> preferred(metric, rows, { it.source }, { it.localEpochDay }).mapNotNull { it.toModel() } }
 
     override fun observeSleepSessions(days: ClosedRange<LocalDate>): Flow<List<SleepSession>> = database
         .sleepDao()
@@ -144,15 +160,28 @@ class RoomHealthRepository(
 
     override suspend fun requestSync() = scheduler.schedule()
 
-    /** Keeps the rows of the most preferred source that has any; unknown sources rank last. */
-    private fun <T> preferred(rows: List<T>, sourceOf: (T) -> String): List<T> {
-        val best = rows.minByOrNull { rank(sourceOf(it)) } ?: return emptyList()
-        return rows.filter { sourceOf(it) == sourceOf(best) }
+    /** For each local day, keeps the rows of the most preferred source that has any that day; unknown sources rank last. */
+    private fun <T> preferred(metric: MetricId, rows: List<T>, sourceOf: (T) -> String, dayOf: (T) -> Long): List<T> {
+        val order = defaultSourceOrder(metric)
+        fun rank(source: String) = order.indexOf(source).takeIf { it >= 0 } ?: order.size
+        val bestByDay = rows.groupBy(dayOf).mapValues { (_, dayRows) -> dayRows.minOf { rank(sourceOf(it)) } }
+        return rows.filter { rank(sourceOf(it)) == bestByDay.getValue(dayOf(it)) }
     }
 
-    private fun rank(source: String): Int = preferredSources.indexOf(source).takeIf { it >= 0 } ?: preferredSources.size
-
     companion object {
+        /**
+         * Source order per metric. Health Connect comes first wherever it has data, because it deduplicates across writing
+         * apps; Samsung Health (Tier 2) fills the days and metrics Health Connect lacks, such as weight entered only in
+         * Samsung Health.
+         */
+        fun defaultSourceOrder(metric: MetricId): List<String> = when (metric) {
+            MetricId.ENERGY_SCORE, MetricId.SLEEP_SCORE, MetricId.SKIN_TEMPERATURE, MetricId.ACTIVE_TIME -> listOf(SAMSUNG_HEALTH)
+            else -> listOf(HealthSyncer.HEALTH_CONNECT, SAMSUNG_HEALTH)
+        }
+
+        /** Source key of Samsung Health (Tier 2) rows. */
+        const val SAMSUNG_HEALTH = SamsungTierSource.SOURCE_KEY
+
         /**
          * The metrics behind the v0.1 Health Connect reads, in diagnostics order. Exercise is added after them. Keep in step
          * with the permission set when reads are added.

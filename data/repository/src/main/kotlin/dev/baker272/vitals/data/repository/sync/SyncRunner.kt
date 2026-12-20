@@ -23,11 +23,17 @@ sealed interface RunState {
     data class Failed(val reason: SyncFailure) : RunState
 }
 
+/** An extra source, such as Samsung Health (Tier 2), and the syncer that caches it under its own source key. */
+class ExtraSource(val source: HealthSource, val syncer: HealthSyncer)
+
 /**
  * Runs [HealthSyncer] one call at a time and publishes what the UI needs around it: the run state, the source's
  * availability, the granted metrics and workout access. A second call while one runs waits and then returns the fresh outcome.
+ *
+ * [extras] sync after the main source. Their failures never change the run state or the outcome, so a problem with an extra
+ * source never marks Health Connect data as stale. Their granted metrics join [granted].
  */
-class SyncRunner(private val source: HealthSource, private val syncer: HealthSyncer) {
+class SyncRunner(private val source: HealthSource, private val syncer: HealthSyncer, private val extras: List<ExtraSource> = emptyList()) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow<RunState>(RunState.Idle)
     private val _availability = MutableStateFlow<SourceAvailability?>(null)
@@ -51,8 +57,31 @@ class SyncRunner(private val source: HealthSource, private val syncer: HealthSyn
         val availability = source.availability()
         _availability.value = availability
         val readable = availability == SourceAvailability.AVAILABLE
-        _granted.value = if (readable) source.grantedMetrics() else emptySet()
+        val main = if (readable) source.grantedMetrics() else emptySet()
+        _granted.value = main + extras.flatMapTo(mutableSetOf()) { extraGranted(it.source) }
         _workoutsGranted.value = readable && source.workoutsGranted()
+    }
+
+    @Suppress("TooGenericExceptionCaught") // An extra source that cannot be reached grants nothing.
+    private suspend fun extraGranted(extra: HealthSource): Set<MetricId> = try {
+        if (extra.availability() == SourceAvailability.AVAILABLE) extra.grantedMetrics() else emptySet()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptySet()
+    }
+
+    @Suppress("TooGenericExceptionCaught") // Never fails the run; see the class comment.
+    private suspend fun syncExtras() {
+        for (extra in extras) {
+            try {
+                extra.syncer.sync()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Nothing to report: extra sources degrade quietly and keep their cached rows.
+            }
+        }
     }
 
     /** Runs [block] while no sync can run, after any sync already running has finished. */
@@ -67,7 +96,7 @@ class SyncRunner(private val source: HealthSource, private val syncer: HealthSyn
             outcome =
                 try {
                     refreshAccess()
-                    syncer.sync()
+                    syncer.sync().also { syncExtras() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: SecurityException) {
