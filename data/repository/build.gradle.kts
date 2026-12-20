@@ -12,6 +12,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.work.runtime.ktx)
     testImplementation(projects.core.testing)
+    testImplementation(projects.domain.insights)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
 }
