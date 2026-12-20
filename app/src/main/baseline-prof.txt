@@ -1,0 +1,21 @@
+# Hand-written baseline profile rules for the app and the libraries it draws with.
+#
+# Sideloaded builds have no Play cloud profile, so the first visit to each screen runs interpreted and janks.
+# These wildcard rules mark all app code, the chart library and the generated Room and Hilt code as hot, so ART
+# compiles them ahead of time. Compose, lifecycle, navigation and activity ship their own profiles, which merge in
+# through the profile installer. Replace or extend with a generated profile once one has been recorded on a device
+# (see docs/testing.md, Baseline profile).
+#
+# Flags: H hot, S startup, P post startup, L loaded.
+
+HSPLdev/baker272/vitals/**;->**(**)**
+HSPLdev/baker272/vitals/**;-><init>(**)V
+HSPLcom/patrykandpatrick/vico/**;->**(**)**
+HSPLcom/patrykandpatrick/vico/**;-><init>(**)V
+HSPLandroidx/health/connect/client/**;->**(**)**
+HSPLandroidx/room/**;->**(**)**
+HSPLandroidx/datastore/**;->**(**)**
+
+# Classes in the same packages, so they are preloaded as well.
+Ldev/baker272/vitals/**;
+Lcom/patrykandpatrick/vico/**;
