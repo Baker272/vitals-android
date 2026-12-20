@@ -28,6 +28,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.common.ThemeMode
 import dev.baker272.vitals.core.common.ThemePalette
+import dev.baker272.vitals.core.designsystem.component.GroupCard
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 
@@ -48,12 +49,16 @@ fun AppearanceContent(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)) {
         Heading(R.string.settings_appearance_heading)
-        ChoiceRow(ThemeMode.SYSTEM, state.mode, R.string.settings_mode_system, R.string.settings_mode_system_body, onMode)
-        ChoiceRow(ThemeMode.LIGHT, state.mode, R.string.settings_mode_light, null, onMode)
-        ChoiceRow(ThemeMode.DARK, state.mode, R.string.settings_mode_dark, null, onMode)
+        GroupCard {
+            ChoiceRow(ThemeMode.SYSTEM, state.mode, R.string.settings_mode_system, R.string.settings_mode_system_body, onMode)
+            ChoiceRow(ThemeMode.LIGHT, state.mode, R.string.settings_mode_light, null, onMode)
+            ChoiceRow(ThemeMode.DARK, state.mode, R.string.settings_mode_dark, null, onMode)
+        }
         Heading(R.string.settings_palette_heading)
-        PALETTES.forEach { option ->
-            ChoiceRow(option.palette, state.palette, option.title, option.body, onPalette, option.swatch)
+        GroupCard {
+            PALETTES.forEach { option ->
+                ChoiceRow(option.palette, state.palette, option.title, option.body, onPalette, option.swatch)
+            }
         }
     }
 }

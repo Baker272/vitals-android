@@ -122,6 +122,8 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
     val title = stringResource(card.id.titleRes())
     val summary = cardSummary(card, title)
     val openLabel = stringResource(R.string.open_card)
+    // On the hero gradient the muted text uses the panel's own content color to keep AA contrast.
+    val mutedColor = if (hero) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -139,7 +141,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = mutedColor,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -154,7 +156,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
                         .semantics(mergeDescendants = true) { contentDescription = summary },
                 verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
             ) {
-                Box(Modifier.clearAndSetSemantics { }) { CardBody(card, hero) }
+                Box(Modifier.clearAndSetSemantics { }) { CardBody(card, hero, mutedColor) }
             }
         }
     }
@@ -162,7 +164,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
 }
 
 @Composable
-private fun CardBody(card: TodayCard, hero: Boolean) {
+private fun CardBody(card: TodayCard, hero: Boolean, mutedColor: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)) {
         when (val content = card.content) {
             is CardContent.Value -> {
@@ -181,7 +183,11 @@ private fun CardBody(card: TodayCard, hero: Boolean) {
                     }
                 }
                 content.detail?.let {
-                    Text(detailText(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        detailText(it),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = mutedColor
+                    )
                 }
             }
 

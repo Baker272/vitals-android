@@ -31,12 +31,14 @@ import dev.baker272.vitals.core.charts.MetricChart
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.designsystem.component.EmptyState
+import dev.baker272.vitals.core.designsystem.component.HeroPanel
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
+import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricCatalog
 
@@ -146,19 +148,18 @@ private fun RangeTabs(selected: MetricRange, onSelect: (MetricRange) -> Unit) {
 
 @Composable
 private fun HeadlineBlock(headline: Headline) {
-    Column {
+    HeroPanel {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.xs)) {
-            Text(headline.value.number, style = MaterialTheme.typography.displayMedium)
+            CountUpText(headline.value.number, style = MaterialTheme.typography.displayLarge)
             if (headline.value.unit.isNotEmpty()) {
                 Text(
                     headline.value.unit,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = VitalsTheme.spacing.sm)
                 )
             }
         }
-        Text(headlineCaption(headline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(headlineCaption(headline), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
