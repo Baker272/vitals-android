@@ -63,6 +63,9 @@ private val DefaultChartHeight: Dp = 220.dp
 /** Epoch day of the first point, stored in the model so axis and marker labels always match the model being drawn. */
 internal val StartDayKey = ExtraStore.Key<Long>()
 private val TickStepKey = ExtraStore.Key<Double>()
+private val AxisMinKey = ExtraStore.Key<Double>()
+private val AxisMaxKey = ExtraStore.Key<Double>()
+private val BandKey = ExtraStore.Key<UsualRange>()
 private val BAR_WIDTH: Dp = 6.dp
 private val POINT_SIZE: Dp = 6.dp
 private const val GAP_LABEL = "No data in this period"
@@ -110,7 +113,7 @@ fun MetricChart(
     val labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val axisLabel = rememberTextComponent(labelStyle)
     val chart = rememberCartesianChart(
-        if (useBars) rememberBarLayer(data) else rememberLineLayer(data),
+        if (useBars) rememberBarLayer() else rememberLineLayer(),
         startAxis = VerticalAxis.rememberStart(
             label = axisLabel,
             valueFormatter = remember(format) { CartesianValueFormatter { _, value, _ -> format(value) } },
@@ -125,7 +128,7 @@ fun MetricChart(
             }
         ),
         marker = rememberScrubMarker(format, locale),
-        decorations = listOfNotNull(rememberUsualRangeBand(data.usualRange))
+        decorations = listOf(rememberUsualRangeBand())
     )
     CartesianChartHost(
         chart = chart,
@@ -145,7 +148,11 @@ private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartMo
             // Labels read the start day from the model being drawn, never from `data`, which may already be newer.
             extras {
                 it[StartDayKey] = data.points.first().date.toEpochDay()
-                it[TickStepKey] = data.axisScale(zeroBased = bars).step
+                val scale = data.axisScale(zeroBased = bars)
+                it[TickStepKey] = scale.step
+                it[AxisMinKey] = scale.min
+                it[AxisMaxKey] = scale.max
+                data.usualRange?.let { band -> it[BandKey] = band } ?: it.remove(BandKey)
             }
             if (bars) {
                 columnModel { segments.forEachIndexed { i, s -> series(s.xs(), s.values, key = i) } }
@@ -160,22 +167,26 @@ private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartMo
 private fun ChartSegment.xs(): List<Int> = values.indices.map { startIndex + it }
 
 @Composable
-private fun rememberBarLayer(data: ChartData): ColumnCartesianLayer = rememberColumnCartesianLayer(
+private fun rememberBarLayer(): ColumnCartesianLayer = rememberColumnCartesianLayer(
     ColumnCartesianLayer.ColumnProvider.series(
         rememberLineComponent(Fill(MaterialTheme.colorScheme.primary), BAR_WIDTH)
     ),
-    rangeProvider = rememberRangeProvider(data, zeroBased = true)
+    rangeProvider = ExtrasRangeProvider
 )
 
-@Composable
-private fun rememberRangeProvider(data: ChartData, zeroBased: Boolean): CartesianLayerRangeProvider = remember(data, zeroBased) {
-    val scale = data.axisScale(zeroBased)
-    CartesianLayerRangeProvider.fixed(minY = scale.min, maxY = scale.max)
+/**
+ * The y range comes from the model being drawn, not from the data in this composition, so changing the range (Week to
+ * Month) swaps only the model. The layers, axes and decorations stay the same objects and Vico does not rebuild the chart.
+ */
+private object ExtrasRangeProvider : CartesianLayerRangeProvider {
+    override fun getMinY(minY: Double, maxY: Double, extraStore: ExtraStore) = extraStore.getOrNull(AxisMinKey) ?: minY
+
+    override fun getMaxY(minY: Double, maxY: Double, extraStore: ExtraStore) = extraStore.getOrNull(AxisMaxKey) ?: maxY
 }
 
 /** A dot on every point keeps a lone day, between two gaps, visible. */
 @Composable
-private fun rememberLineLayer(data: ChartData): LineCartesianLayer {
+private fun rememberLineLayer(): LineCartesianLayer {
     val accent = Fill(MaterialTheme.colorScheme.primary)
     return rememberLineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
@@ -186,19 +197,20 @@ private fun rememberLineLayer(data: ChartData): LineCartesianLayer {
                 )
             )
         ),
-        rangeProvider = rememberRangeProvider(data, zeroBased = false)
+        rangeProvider = ExtrasRangeProvider
     )
 }
 
 @Composable
-private fun rememberUsualRangeBand(range: UsualRange?): Decoration? {
+private fun rememberUsualRangeBand(): Decoration {
     val box = rememberShapeComponent(Fill(VitalsTheme.colors.usualRangeBand))
-    return if (range == null) null else UnderLayersBand(range, box)
+    return remember(box) { UnderLayersBand(box) }
 }
 
-/** The usual range band, drawn under the layers so it can never cover a line or a bar. */
-private class UnderLayersBand(private val range: UsualRange, private val box: ShapeComponent) : Decoration {
+/** The usual range band, drawn under the layers so it can never cover a line or a bar. It reads its range from the model. */
+private class UnderLayersBand(private val box: ShapeComponent) : Decoration {
     override fun drawUnderLayers(context: CartesianDrawingContext) {
+        val range = context.model.extraStore.getOrNull(BandKey) ?: return
         with(context) {
             val y = ranges.getYRange(null)
             val top = layerBounds.bottom - ((range.high - y.minY) / y.length).toFloat() * layerBounds.height
@@ -207,9 +219,9 @@ private class UnderLayersBand(private val range: UsualRange, private val box: Sh
         }
     }
 
-    override fun equals(other: Any?) = other is UnderLayersBand && range == other.range && box == other.box
+    override fun equals(other: Any?) = other is UnderLayersBand && box == other.box
 
-    override fun hashCode() = 31 * range.hashCode() + box.hashCode()
+    override fun hashCode() = box.hashCode()
 }
 
 @Composable
