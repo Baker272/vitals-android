@@ -64,7 +64,7 @@ To replace the hand-written rules with a recorded profile, run `BaselineProfileG
 
 Under 15 minutes per PR, and in practice about 6 minutes at the median. What keeps it fast:
 
-- One Gradle invocation runs spotless, detekt, unit tests, screenshot verify, lint and both assemblies, so configuration and the task graph are shared. `--continue` reports every failure in one run.
+- Two jobs run side by side: **Checks and tests** (spotless, detekt, unit tests, screenshot verify, lint in one Gradle run, so configuration and the task graph are shared, with `--continue` reporting every failure at once) and **Assemble and privacy checks** (debug and release assembly, then the permission and queries checks). The slower job sets the wait. A final **Build, test, lint** job passes only when both pass, so that status name stays stable.
 - Screenshot verify reuses the debug unit test run (Roborazzi switches verification on for it), so the Robolectric tests run once, not twice.
 - Release lint-vital is skipped in CI because `lintDebug` covers the same sources.
 - The Gradle build cache is warmed by every run on main and read by PRs, so unchanged modules come from cache.

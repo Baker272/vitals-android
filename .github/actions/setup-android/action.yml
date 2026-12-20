@@ -1,0 +1,21 @@
+name: Set up Android build
+description: JDK, Gradle with the shared build cache, and the Android SDK packages the build needs.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+    - name: Install Android SDK packages
+      shell: bash
+      run: |
+        # `shell: bash` turns on pipefail, and `yes` exits with a broken pipe once sdkmanager stops reading, which is expected.
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
