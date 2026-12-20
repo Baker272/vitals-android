@@ -46,6 +46,17 @@ Owner: W1 (data layer). Approved by the lead 2026-12-20 with W8's early conditio
 - The capability switch is the Gradle property `vitals.samsungHealth.enabled`, exposed as `BuildConfig.SAMSUNG_HEALTH_ENABLED`. It defaults to false. With it off, the Hilt module binds a no-op source before anything that touches the SDK is created, so there is no SDK call and no consent request. Switching it on is a reviewed one-line PR.
 - First deliverable is a **debug-only Tier 2 audit**, like the HC audit: it requests READ for the audit types only, counts records over 30 days, and reports present or absent, bucketed counts and the writing app id (unknown ids become "other app"). The private report goes to project files and the anonymized summary goes to `docs/audit/`. It runs only from the debug build (`.debug` id, debug key).
 - Real sync stays behind the flag until W8 has written a review in docs/safety and Devin has approved a decision card.
+- Until then the property switches Tier 2 on in the **debug build type only** (W8 condition A1). The release build type hard-codes `SAMSUNG_HEALTH_ENABLED=false` in `data/samsunghealth/build.gradle.kts`, whatever the property says.
+
+## Debug audit (W8 conditions A1 to A4)
+
+- Code: the report formatter is in `src/debug` and has unit tests on CI. The SDK-backed `SamsungHealthAuditor` is in `src/sdkDebug`, compiled only when the AAR is present. `src/noopDebug` holds a stand-in with the same shape that never reaches Samsung Health. The screen is a Samsung section under the HC audit in the debug `AuditActivity`.
+- Reads: READ consent only, for energy score, sleep, heart rate, blood oxygen, skin temperature, body composition, exercise, floors climbed, blood pressure, body temperature, steps and activity summary. Steps and activity summary are aggregate-only, so they count days that have a daily total and never keep the total. Exercise keeps session counts and field presence. The route is never read.
+- Kept: counts, newest time, writer app ids, field presence and the **device type only** (`DeviceGroup` or `AccessoryType` name). Device names, models, ids and seeds are dropped where they are read (A2). Errors keep only the exception class name. Nothing is logged.
+- Reports: the private report is copied with the clipboard's sensitive flag and goes to the private project files. The public summary uses buckets, has no times or device details, and turns unknown writers into "other app".
+- Build: `scripts/cloud-build-samsung-audit.sh` checks the AAR's sha256, copies it in, and builds `:app:assembleDebug -Pvitals.samsungHealth.enabled=true` (gradle.properties is not changed). It runs the permission and queries check, refuses to stage the APK unless the application id ends in `.debug` and the signer is not the release key, stages it to the private `vitals/audit/` folder with its sha256, and removes the AAR on exit.
+- On-device proof (A3): the audit build has INTERNET removed like every build. A completed audit run on Devin's phone shows that the SDK reads without network access. If the SDK fails without INTERNET, the run records the error class and the gate stays closed.
+- Devin uninstalls the audit build when the audit is done, the same as the HC audit build.
 
 ## Model and cache (after the audit)
 

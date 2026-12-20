@@ -10,6 +10,10 @@ plugins {
  * libs/samsung-health-data-api-*.aar is present, the real source in src/sdk compiles against it. When it is absent,
  * as on public CI, src/noop compiles instead and the module is a no-op. Either way nothing reaches the SDK until
  * vitals.samsungHealth.enabled is true, which needs a W8 review and the owner's approval.
+ *
+ * Until the sync review and the owner's decision card, the property switches Tier 2 on in the debug build type only
+ * (W8 condition A1). Release builds always get SAMSUNG_HEALTH_ENABLED=false, whatever the property says. The debug
+ * build also gets the debug-only Tier 2 audit, from src/sdkDebug or src/noopDebug to match the AAR.
  */
 val samsungSdkAar: File? =
     file("libs")
@@ -24,12 +28,23 @@ android {
     }
     defaultConfig {
         buildConfigField("boolean", "SAMSUNG_SDK_PRESENT", (samsungSdkAar != null).toString())
-        buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", samsungHealthEnabled.toString())
+    }
+    buildTypes {
+        getByName("debug") {
+            buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", samsungHealthEnabled.toString())
+        }
+        getByName("release") {
+            buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", "false")
+        }
     }
     sourceSets
         .getByName("main")
         .kotlin.directories
         .add(if (samsungSdkAar != null) "src/sdk/kotlin" else "src/noop/kotlin")
+    sourceSets
+        .getByName("debug")
+        .kotlin.directories
+        .add(if (samsungSdkAar != null) "src/sdkDebug/kotlin" else "src/noopDebug/kotlin")
 }
 
 dependencies {
