@@ -1,13 +1,17 @@
 package dev.baker272.vitals
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,6 +20,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dev.baker272.vitals.core.common.ThemeMode
+import dev.baker272.vitals.core.common.ThemePalette
+import dev.baker272.vitals.core.datastore.AppearanceStore
 import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.data.healthconnect.isPermissionRationaleIntent
@@ -29,6 +36,8 @@ import kotlinx.coroutines.launch
 class MainActivity : FragmentActivity() {
     @Inject lateinit var settings: SettingsStore
 
+    @Inject lateinit var appearance: AppearanceStore
+
     /** Counts requests from Health Connect to show the privacy screen. Zero means none. */
     private var privacyRequest by mutableIntStateOf(0)
 
@@ -41,7 +50,23 @@ class MainActivity : FragmentActivity() {
         setRecentsScreenshotEnabled(false)
         lifecycleScope.launch { settings.appLockEnabled.collect { setRecentsScreenshotEnabled(!it) } }
         setContent {
-            VitalsTheme {
+            val mode by appearance.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val palette by appearance.themePalette.collectAsState(initial = ThemePalette.CALM_PAPER)
+            val dark =
+                when (mode) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+            DisposableEffect(dark) {
+                // Bar icons follow the app's own light or dark choice, not only the system setting.
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                )
+                onDispose {}
+            }
+            VitalsTheme(darkTheme = dark, palette = palette) {
                 val lockEnabled by settings.appLockEnabled.collectAsState(initial = null)
                 AppLockGate(lockEnabled, ::authenticate, ::isChangingConfigurations) {
                     VitalsApp(privacyRequest = privacyRequest, onFinish = ::finish, onDataDeleted = ::restartFresh)
