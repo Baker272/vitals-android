@@ -47,15 +47,26 @@ class RangeSwitchTest {
     @Test fun weekToMonthToWeekToMonth() {
         var days by mutableStateOf(7)
         show(weight) { ChartFixtures.wave(days, 70.0, 6.0, UsualRange(66.0, 74.0)) }
-        repeat(2) {
-            days = 30
-            composeRule.settleChart()
-            days = 7
-            composeRule.settleChart()
+        traced {
+            repeat(2) {
+                days = 30
+                composeRule.settleChart()
+                days = 7
+                composeRule.settleChart()
+            }
         }
     }
 
-    private fun switchDown(descriptor: dev.baker272.vitals.core.model.MetricDescriptor, data: (Int) -> ChartData) {
+    /** Fails with the whole stack trace as the message, because CI only prints a failure's class and line. */
+    private fun traced(block: () -> Unit) {
+        try {
+            block()
+        } catch (t: Throwable) {
+            throw AssertionError(t.stackTraceToString().lines().take(TRACE_LINES).joinToString("\n"), t)
+        }
+    }
+
+    private fun switchDown(descriptor: dev.baker272.vitals.core.model.MetricDescriptor, data: (Int) -> ChartData) = traced {
         var days by mutableStateOf(30)
         composeRule.setContent {
             VitalsTheme { MetricChart(descriptor, data(days), format, locale = Locale.US) }
@@ -70,5 +81,9 @@ class RangeSwitchTest {
     private fun show(descriptor: dev.baker272.vitals.core.model.MetricDescriptor, data: () -> ChartData) {
         composeRule.setContent { VitalsTheme { MetricChart(descriptor, data(), format, locale = Locale.US) } }
         composeRule.settleChart()
+    }
+
+    private companion object {
+        const val TRACE_LINES = 40
     }
 }
