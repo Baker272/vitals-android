@@ -8,6 +8,8 @@ import dev.baker272.vitals.core.model.SyncStatus
 import dev.baker272.vitals.core.testing.FakeHealthRepository
 import dev.baker272.vitals.core.testing.FakeSettingsStore
 import dev.baker272.vitals.core.testing.SyntheticDatasets
+import dev.baker272.vitals.core.testing.TIER2_METRICS
+import dev.baker272.vitals.core.testing.withTier2Metrics
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -155,5 +157,64 @@ class TodayViewModelTest {
 
         assertThat(stateOf(FakeHealthRepository()).distanceUnit()).isEqualTo("mi")
         assertThat(stateOf(FakeHealthRepository(), FakeSettingsStore(UnitSystem.METRIC)).distanceUnit()).isEqualTo("km")
+    }
+
+    private fun tier2() = FakeHealthRepository(SyntheticDatasets.normal().withTier2Metrics(), extraMetrics = TIER2_METRICS)
+
+    private val tier2Cards = setOf(
+        TodayCardId.ENERGY_SCORE,
+        TodayCardId.SLEEP_SCORE,
+        TodayCardId.SKIN_TEMPERATURE,
+        TodayCardId.ACTIVE_TIME,
+        TodayCardId.FLOORS_CLIMBED
+    )
+
+    @Test
+    fun `with Tier 2 off no Samsung card appears even when the cache holds Samsung rows`() = runTest {
+        val repository = FakeHealthRepository(SyntheticDatasets.normal().withTier2Metrics())
+        val state = stateOf(repository)
+        assertThat(state.cards.map { it.id }).containsNoneIn(tier2Cards)
+        assertThat(state.cards).hasSize(8)
+    }
+
+    @Test
+    fun `with Tier 2 on the five Samsung cards follow the v0_1 cards`() = runTest {
+        val state = stateOf(tier2())
+        assertThat(state.cards.map { it.id }.takeLast(5)).containsExactlyElementsIn(tier2Cards)
+        assertThat(state.cards).hasSize(13)
+    }
+
+    @Test
+    fun `scores show Samsung's number with no badge and no verdict`() = runTest {
+        val state = stateOf(tier2())
+        listOf(TodayCardId.ENERGY_SCORE, TodayCardId.SLEEP_SCORE).forEach { id ->
+            val card = state.card(id)
+            assertThat(card.content).isInstanceOf(CardContent.Value::class.java)
+            assertThat(card.drift).isNull()
+            assertThat(card.source).isEqualTo("Samsung Health, recorded automatically")
+        }
+    }
+
+    @Test
+    fun `skin temperature is only a signed difference from the usual`() = runTest {
+        val card = stateOf(tier2()).card(TodayCardId.SKIN_TEMPERATURE)
+        val value = (card.content as CardContent.Value).value
+        assertThat(value.number).matches("[+-]?[0-9]+\\.[0-9]")
+        assertThat(value.unit).isEqualTo("°F")
+        assertThat(card.drift).isNull()
+        assertThat(card.trend?.usualRange).isNull()
+    }
+
+    @Test
+    fun `skin temperature without enough days says nothing about the value`() = runTest {
+        val sparse = SyntheticDatasets.empty().withTier2Metrics().let { it.copy(measurements = it.measurements.takeLast(10 * 5)) }
+        val card = stateOf(FakeHealthRepository(sparse, extraMetrics = TIER2_METRICS)).card(TodayCardId.SKIN_TEMPERATURE)
+        assertThat(card.content).isEqualTo(CardContent.NoData)
+    }
+
+    @Test
+    fun `Samsung totals name Samsung as their source`() = runTest {
+        val card = stateOf(tier2()).card(TodayCardId.FLOORS_CLIMBED)
+        assertThat(card.source).isEqualTo("Samsung Health, recorded automatically")
     }
 }

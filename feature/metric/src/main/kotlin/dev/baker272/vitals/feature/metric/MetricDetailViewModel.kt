@@ -14,6 +14,7 @@ import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.data.repository.HealthRepository
 import java.time.Clock
 import java.time.Instant
@@ -50,7 +51,7 @@ class MetricDetailViewModel @Inject constructor(
      * Current state of the screen. The cache flows are collected once per metric, so changing the range tab only rebuilds the
      * content from the data already in hand instead of restarting four queries and showing the old content meanwhile.
      */
-    val uiState: StateFlow<MetricUiState> = if (metric == null) {
+    val uiState: StateFlow<MetricUiState> = if (metric == null || (metric in TIER2_ONLY && metric !in repository.extraMetrics)) {
         flowOf<MetricUiState>(MetricUiState.UnknownMetric)
     } else {
         val data = cacheSnapshots(metric)
@@ -79,11 +80,24 @@ class MetricDetailViewModel @Inject constructor(
     }
 
     private fun build(metric: MetricId, range: MetricRange, units: UnitSystem, snapshot: CacheSnapshot): MetricUiState {
-        val descriptor = MetricCatalog[metric]
-        if (snapshot.availability == MetricAvailability.PERMISSION_MISSING) return MetricUiState.PermissionMissing(descriptor.label)
-        val builder = MetricContentBuilder(metric, snapshot.today, ValueText(units, Locale.getDefault()), Locale.getDefault())
+        val text = ValueText(units, Locale.getDefault())
         val updated = TimeText.sinceUpdate(snapshot.lastSuccess, clock.instant(), clock.zone).orEmpty()
-        return builder.build(range, snapshot.series, snapshot.readings, updated)
+        return when {
+            snapshot.availability == MetricAvailability.PERMISSION_MISSING -> MetricUiState.PermissionMissing(titleOf(metric))
+
+            metric == MetricId.SKIN_TEMPERATURE -> skinTemperature(range, text, snapshot, updated)
+
+            else -> MetricContentBuilder(metric, snapshot.today, text, Locale.getDefault())
+                .build(range, snapshot.series, snapshot.readings, updated)
+        }
+    }
+
+    /** Skin temperature is only ever a difference from the usual, so it is built from that difference. */
+    private fun skinTemperature(range: MetricRange, text: ValueText, snapshot: CacheSnapshot, updated: String): MetricUiState {
+        val metric = MetricId.SKIN_TEMPERATURE
+        val delta = SkinTemperatureDelta.of(snapshot.series, snapshot.today) ?: return MetricUiState.NoData(titleOf(metric), range, updated)
+        return MetricContentBuilder(metric, snapshot.today, text, Locale.getDefault(), MetricUnit.DEGREES_CELSIUS_DELTA)
+            .build(range, delta, snapshot.readings, updated)
     }
 
     /** What the cache held at one moment, so a range change can rebuild the content without asking again. */

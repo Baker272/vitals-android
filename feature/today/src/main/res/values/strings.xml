@@ -11,8 +11,15 @@
     <string name="card_sleep">Last night\'s sleep</string>
     <string name="card_weight">Weight</string>
     <string name="card_workouts">Workouts</string>
+    <string name="card_energy_score">Samsung energy score</string>
+    <string name="card_sleep_score">Samsung sleep score</string>
+    <string name="card_skin_temperature">Skin temperature</string>
+    <string name="card_active_time">Samsung active time</string>
+    <string name="card_floors_climbed">Floors climbed</string>
 
     <string name="empty_generic">Nothing recorded yet</string>
+    <string name="empty_skin_temperature">Your usual appears after a few more days of readings.</string>
+    <string name="detail_difference_from_usual">Compared with your usual, %1$s</string>
     <string name="empty_workouts">No workouts yet today</string>
     <string name="permission_missing">Not shared with Vitals. You can allow it in Health Connect.</string>
     <string name="unavailable">This phone does not provide this</string>
@@ -47,6 +54,7 @@
     <string name="info_close">Close</string>
     <string name="info_source">Source: %1$s</string>
     <string name="info_source_combined">Source: Health Connect, combined across apps so nothing is counted twice</string>
+    <string name="info_source_none_samsung">Source: Samsung Health. Nothing to show yet.</string>
     <string name="info_source_none">Source: Health Connect. Nothing to show yet.</string>
     <string name="info_usual">Your usual range: %1$s. It is the middle 80%% of the last %2$d days.</string>
     <string name="info_usual_learning">Your usual range appears after a few more days of readings.</string>
@@ -58,6 +66,11 @@
     <string name="info_blood_oxygen">The most recent blood oxygen reading, shown as recorded. It has no thresholds or color coding.</string>
     <string name="info_sleep">Time asleep in the latest sleep session that ended in the last two days. Time awake in the night is left out.</string>
     <string name="info_weight">The most recent weight reading. It only changes when a new one is recorded.</string>
+    <string name="info_energy_score">Samsung Health\'s own energy score for the day, shown just as Samsung gives it. Vitals does not rate it or compare it with anything.</string>
+    <string name="info_sleep_score">Samsung Health\'s own score for the latest night\'s sleep, shown just as Samsung gives it. Vitals does not rate it or compare it with anything.</string>
+    <string name="info_skin_temperature">How far your skin temperature is from your usual, shown as a difference. Vitals keeps no single reading to show on its own, and your usual appears after a few days of readings.</string>
+    <string name="info_active_time">Time spent active today as Samsung Health records it. It is separate from active minutes, which add up recorded workouts.</string>
+    <string name="info_floors_climbed">Floors climbed so far today, as Samsung Health records them.</string>
     <string name="info_workouts">Workouts that started today, newest first.</string>
 
     <string name="open_card">Opens details</string>

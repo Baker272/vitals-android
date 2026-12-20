@@ -113,7 +113,7 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                 Column(Modifier.animateContentSize()) {
                     content.dayChart?.let { DayChartView(it) }
                     content.chart?.let {
-                        val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
+                        val formatValue = remember(text, content.unit) { { value: Double -> text.format(content.unit, value).text } }
                         MetricChart(descriptor, it, formatValue)
                     }
                 }

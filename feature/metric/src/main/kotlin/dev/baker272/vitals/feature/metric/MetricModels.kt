@@ -5,6 +5,7 @@ import dev.baker272.vitals.core.charts.DonutContent
 import dev.baker272.vitals.core.charts.UsualRingContent
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.domain.insights.DriftStatus
 import kotlinx.serialization.Serializable
 
@@ -67,6 +68,7 @@ data class UsualRangeInfo(val text: String, val windowDays: Int)
 data class MetricContent(
     val metric: MetricId,
     val title: String,
+    val unit: MetricUnit,
     val range: MetricRange,
     val headline: Headline,
     val chart: ChartData?,

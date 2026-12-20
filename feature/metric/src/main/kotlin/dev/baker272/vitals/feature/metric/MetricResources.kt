@@ -43,6 +43,12 @@ internal fun summaryLine(content: MetricContent): String {
     val headline = content.headline.value.text
     val base =
         when {
+            content.metric == MetricId.SKIN_TEMPERATURE && content.range == MetricRange.DAY ->
+                stringResource(R.string.summary_difference_day, headline)
+
+            content.metric == MetricId.SKIN_TEMPERATURE ->
+                stringResource(R.string.summary_difference, headline, content.range.days)
+
             content.range == MetricRange.DAY -> stringResource(R.string.summary_day, headline)
 
             MetricCatalog[content.metric].aggregation == AggregationKind.SUM ->
@@ -61,6 +67,11 @@ private fun whatText(content: MetricContent): String = when (content.metric) {
     MetricId.HEART_RATE -> stringResource(R.string.info_what_heart_rate)
     MetricId.OXYGEN_SATURATION -> stringResource(R.string.info_what_blood_oxygen)
     MetricId.WEIGHT -> stringResource(R.string.info_what_weight)
+    MetricId.ENERGY_SCORE -> stringResource(R.string.info_what_energy_score)
+    MetricId.SLEEP_SCORE -> stringResource(R.string.info_what_sleep_score)
+    MetricId.SKIN_TEMPERATURE -> stringResource(R.string.info_what_skin_temperature)
+    MetricId.ACTIVE_TIME -> stringResource(R.string.info_what_active_time)
+    MetricId.FLOORS_CLIMBED -> stringResource(R.string.info_what_floors)
     else -> stringResource(R.string.info_what_generic, content.title.lowercase())
 }
 
@@ -70,13 +81,17 @@ internal fun infoContent(content: MetricContent): InfoContent {
     val what = whatText(content)
     val source =
         content.source
-            ?: if (MetricCatalog[content.metric].aggregation == AggregationKind.SUM) {
+            ?: if (content.metric in TIER2_ONLY) {
+                stringResource(R.string.info_source_none_samsung)
+            } else if (MetricCatalog[content.metric].aggregation == AggregationKind.SUM) {
                 stringResource(R.string.info_source_combined)
             } else {
                 stringResource(R.string.info_source_none)
             }
     val how =
         when {
+            content.metric == MetricId.SKIN_TEMPERATURE -> stringResource(R.string.info_how_difference)
+
             content.metric in NO_USUAL_RANGE -> stringResource(R.string.info_how_no_range)
 
             content.status == DriftStatus.LEARNING -> stringResource(R.string.info_how_learning)

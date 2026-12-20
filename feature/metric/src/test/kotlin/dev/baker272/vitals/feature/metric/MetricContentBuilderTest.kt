@@ -8,6 +8,7 @@ import dev.baker272.vitals.core.model.DailyValue
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.core.model.RecordTime
 import dev.baker272.vitals.core.model.RecordingMethod
 import dev.baker272.vitals.domain.insights.DriftStatus
@@ -210,5 +211,68 @@ class MetricContentBuilderTest {
         val week = ready(builder(MetricId.STEPS).build(MetricRange.WEEK, series(MetricId.STEPS) { 8000.0 }, emptyList(), ""))
         assertThat(week.dayChart).isNull()
         assertThat(week.chart).isNotNull()
+    }
+
+    @Test
+    fun `Samsung scores carry Samsung in the title and never a badge or usual range`() {
+        val content =
+            ready(builder(MetricId.ENERGY_SCORE).build(MetricRange.WEEK, series(MetricId.ENERGY_SCORE) { 70.0 + it % 3 }, emptyList(), ""))
+        assertThat(content.title).isEqualTo("Samsung energy score")
+        assertThat(content.status).isNull()
+        assertThat(content.usual).isNull()
+        assertThat(content.chart?.usualRange).isNull()
+        assertThat(titleOf(MetricId.SLEEP_SCORE)).isEqualTo("Samsung sleep score")
+    }
+
+    @Test
+    fun `skin temperature becomes a signed difference from the usual`() {
+        val absolute = series(MetricId.SKIN_TEMPERATURE) { if (it == 59) 33.4 else 33.0 + (it % 3) * 0.1 }
+        val delta = requireNotNull(SkinTemperatureDelta.of(absolute, today))
+        val content = ready(
+            MetricContentBuilder(
+                MetricId.SKIN_TEMPERATURE,
+                today,
+                ValueText(UnitSystem.US, Locale.US),
+                Locale.US,
+                MetricUnit.DEGREES_CELSIUS_DELTA
+            )
+                .build(MetricRange.DAY, delta, emptyList(), "")
+        )
+        assertThat(content.unit).isEqualTo(MetricUnit.DEGREES_CELSIUS_DELTA)
+        assertThat(content.headline.value.text).startsWith("+")
+        assertThat(content.headline.value.text).endsWith("°F")
+        assertThat(content.status).isNull()
+        assertThat(content.readings).isEmpty()
+    }
+
+    @Test
+    fun `skin temperature with too few days has no usual and so no difference`() {
+        val few = DailySeries(
+            MetricId.SKIN_TEMPERATURE,
+            List(60) { i ->
+                val date = today.minusDays((59 - i).toLong())
+                if (i >= 55) DailyValue.Present(date, 33.0, sampleCount = 1) else DailyValue.Missing(date)
+            }
+        )
+        assertThat(SkinTemperatureDelta.of(few, today)).isNull()
+    }
+
+    @Test
+    fun `skin temperature readings are never listed as absolute values`() {
+        val reading = reading(MetricId.SKIN_TEMPERATURE, "com.sec.android.app.shealth")
+        val absolute = series(MetricId.SKIN_TEMPERATURE) { 33.0 + (it % 3) * 0.1 }
+        val delta = requireNotNull(SkinTemperatureDelta.of(absolute, today))
+        val content = ready(
+            MetricContentBuilder(
+                MetricId.SKIN_TEMPERATURE,
+                today,
+                ValueText(UnitSystem.US, Locale.US),
+                Locale.US,
+                MetricUnit.DEGREES_CELSIUS_DELTA
+            )
+                .build(MetricRange.DAY, delta, listOf(reading), "")
+        )
+        assertThat(content.readings).isEmpty()
+        assertThat(content.source).isEqualTo("Samsung Health, recorded automatically")
     }
 }

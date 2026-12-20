@@ -4,9 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.core.testing.FakeHealthRepository
 import dev.baker272.vitals.core.testing.FakeSettingsStore
 import dev.baker272.vitals.core.testing.SyntheticDatasets
+import dev.baker272.vitals.core.testing.TIER2_METRICS
+import dev.baker272.vitals.core.testing.withTier2Metrics
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,5 +89,30 @@ class MetricDetailViewModelTest {
 
         assertThat(unitOf(FakeSettingsStore())).isEqualTo("mi")
         assertThat(unitOf(FakeSettingsStore(UnitSystem.METRIC))).isEqualTo("km")
+    }
+
+    @Test
+    fun `Samsung only metrics are unknown while Tier 2 is off`() = runTest {
+        val repository = FakeHealthRepository(SyntheticDatasets.normal().withTier2Metrics())
+        TIER2_METRICS.forEach { metric ->
+            assertThat(viewModel(metric.key, repository).loaded()).isEqualTo(MetricUiState.UnknownMetric)
+        }
+    }
+
+    @Test
+    fun `Samsung only metrics load while Tier 2 is on`() = runTest {
+        val repository = FakeHealthRepository(SyntheticDatasets.normal().withTier2Metrics(), extraMetrics = TIER2_METRICS)
+        TIER2_METRICS.forEach { metric ->
+            val state = viewModel(metric.key, repository).loaded()
+            assertThat(state).isInstanceOf(MetricUiState.Ready::class.java)
+        }
+    }
+
+    @Test
+    fun `skin temperature loads as a difference in the delta unit`() = runTest {
+        val repository = FakeHealthRepository(SyntheticDatasets.normal().withTier2Metrics(), extraMetrics = TIER2_METRICS)
+        val content = (viewModel("skin_temperature", repository).loaded() as MetricUiState.Ready).content
+        assertThat(content.unit).isEqualTo(MetricUnit.DEGREES_CELSIUS_DELTA)
+        assertThat(content.headline.value.text).matches("[+-]?[0-9]+\\.[0-9] °F")
     }
 }

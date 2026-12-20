@@ -13,6 +13,7 @@ import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.WorkoutSession
 import dev.baker272.vitals.domain.insights.DriftStatus
@@ -24,24 +25,62 @@ import java.util.Locale
 /** Builds Today cards from cached data. Pure, so every rule is unit tested. */
 internal class TodayCards(private val today: LocalDate, private val text: ValueText, private val locale: Locale) {
     /** A day's running total, such as steps. The day is still growing, so drift is judged up to yesterday. */
-    fun total(id: TodayCardId, metric: MetricId, series: DailySeries, availability: MetricAvailability?): TodayCard =
-        gated(id, availability, OpenTarget.Metric(metric)) {
-            val descriptor = MetricCatalog[metric]
-            val present = series.days.lastOrNull()?.takeIf { it.date == today } as? DailyValue.Present
-            val content = present?.let { CardContent.Value(text.format(descriptor.unit, it.value), CardDetail.SoFarToday) }
-            TodayCard(
-                id,
-                content ?: CardContent.NoData,
-                drift(series, metric),
-                trend = trend(series, metric, includeToday = false),
-                target = OpenTarget.Metric(metric)
-            )
-        }
+    fun total(
+        id: TodayCardId,
+        metric: MetricId,
+        series: DailySeries,
+        availability: MetricAvailability?,
+        source: String? = null
+    ): TodayCard = gated(id, availability, OpenTarget.Metric(metric)) {
+        val descriptor = MetricCatalog[metric]
+        val present = series.days.lastOrNull()?.takeIf { it.date == today } as? DailyValue.Present
+        val content = present?.let { CardContent.Value(text.format(descriptor.unit, it.value), CardDetail.SoFarToday) }
+        TodayCard(
+            id,
+            content ?: CardContent.NoData,
+            drift(series, metric),
+            trend = trendWithUsual(series, metric, today, includeToday = false),
+            source = source,
+            target = OpenTarget.Metric(metric)
+        )
+    }
 
     /** The latest reading of a spot metric such as blood oxygen or weight, with where it came from. */
     fun spot(metric: MetricId, series: DailySeries, origin: DataOrigin?, availability: MetricAvailability?, showDrift: Boolean): TodayCard {
-        val id = if (metric == MetricId.WEIGHT) TodayCardId.WEIGHT else TodayCardId.BLOOD_OXYGEN
+        val id =
+            when (metric) {
+                MetricId.WEIGHT -> TodayCardId.WEIGHT
+                MetricId.ENERGY_SCORE -> TodayCardId.ENERGY_SCORE
+                MetricId.SLEEP_SCORE -> TodayCardId.SLEEP_SCORE
+                else -> TodayCardId.BLOOD_OXYGEN
+            }
         return gated(id, availability, OpenTarget.Metric(metric)) { spotCard(id, metric, series, origin, showDrift) }
+    }
+
+    /**
+     * Skin temperature as the difference between the latest day and the owner's usual, never an absolute. Until a usual
+     * exists the card says so and shows nothing else.
+     */
+    fun skinTemperature(series: DailySeries, origin: DataOrigin?, availability: MetricAvailability?): TodayCard {
+        val id = TodayCardId.SKIN_TEMPERATURE
+        val metric = MetricId.SKIN_TEMPERATURE
+        return gated(id, availability, OpenTarget.Metric(metric)) {
+            val usual = DriftSummaries.of(series, MetricCatalog[metric], today)?.baseline?.median
+            val latest = series.days.lastOrNull { it is DailyValue.Present } as? DailyValue.Present
+            if (usual == null || latest == null) {
+                TodayCard(id, CardContent.NoData, target = OpenTarget.Metric(metric))
+            } else {
+                val delta = series.shiftedBy(usual)
+                val shown = text.format(MetricUnit.DEGREES_CELSIUS_DELTA, latest.value - usual)
+                TodayCard(
+                    id,
+                    CardContent.Value(shown, CardDetail.DifferenceFromUsual(TimeText.day(latest.date, locale))),
+                    trend = trendOf(delta, today, includeToday = true, band = null),
+                    source = origin?.let(OriginText::describe),
+                    target = OpenTarget.Metric(metric)
+                )
+            }
+        }
     }
 
     private fun spotCard(id: TodayCardId, metric: MetricId, series: DailySeries, origin: DataOrigin?, showDrift: Boolean): TodayCard {
@@ -54,7 +93,7 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             id = id,
             content = content ?: CardContent.NoData,
             drift = if (showDrift) drift(series, metric) else null,
-            trend = trend(series, metric, includeToday = true),
+            trend = trendWithUsual(series, metric, today, includeToday = true),
             source = origin?.let(OriginText::describe),
             target = OpenTarget.Metric(metric)
         )
@@ -168,17 +207,6 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             else -> build().copy(target = target)
         }
 
-    /**
-     * The last [TREND_DAYS] days for a card's sparkline, or null when fewer than two days have a value and there is no shape
-     * to show. Running totals leave today out because it is still growing and would always look like a dip.
-     */
-    private fun trend(series: DailySeries, metric: MetricId, includeToday: Boolean): ChartData? {
-        val days = series.days.filter { if (includeToday) it.date <= today else it.date < today }.takeLast(TREND_DAYS)
-        if (days.count { it is DailyValue.Present } < MIN_TREND_VALUES) return null
-        val baseline = DriftSummaries.of(series, MetricCatalog[metric], today)?.baseline
-        return ChartData.from(DailySeries(metric, days), baseline?.let { UsualRange(it.low, it.high) })
-    }
-
     private fun drift(series: DailySeries, metric: MetricId): DriftInfo? {
         val summary = DriftSummaries.of(series, MetricCatalog[metric], today) ?: return null
         val unit = MetricCatalog[metric].unit
@@ -191,10 +219,5 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
                 DriftStatus.LEARNING -> DriftKind.LEARNING
             }
         return DriftInfo(kind, usual, summary.windowDays)
-    }
-
-    private companion object {
-        const val TREND_DAYS = 7
-        const val MIN_TREND_VALUES = 2
     }
 }
