@@ -7,7 +7,7 @@ import org.junit.Test
 class SamsungHealthGateTest {
     private var created = 0
     private val real =
-        object : SamsungHealthSource {
+        object : SamsungHealthSource by NoOpSamsungHealthSource(SamsungHealthAvailability.DISABLED) {
             override suspend fun availability() = SamsungHealthAvailability.AVAILABLE
         }
 
