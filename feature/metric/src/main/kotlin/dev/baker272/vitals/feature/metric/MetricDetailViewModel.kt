@@ -9,20 +9,21 @@ import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.core.model.AggregationKind
+import dev.baker272.vitals.core.model.DailySeries
+import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.data.repository.HealthRepository
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -45,12 +46,15 @@ class MetricDetailViewModel @Inject constructor(
         .map { MetricRange.valueOf(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, MetricRange.WEEK)
 
-    /** Current state of the screen. */
-    @OptIn(ExperimentalCoroutinesApi::class)
+    /**
+     * Current state of the screen. The cache flows are collected once per metric, so changing the range tab only rebuilds the
+     * content from the data already in hand instead of restarting four queries and showing the old content meanwhile.
+     */
     val uiState: StateFlow<MetricUiState> = if (metric == null) {
         flowOf<MetricUiState>(MetricUiState.UnknownMetric)
     } else {
-        combine(range, settings.unitSystem, ::Pair).flatMapLatest { (range, units) -> observe(metric, range, units) }
+        val data = cacheSnapshots(metric)
+        combine(range, settings.unitSystem, data) { range, units, snapshot -> build(metric, range, units, snapshot) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MetricUiState.Loading)
 
     /** Selects a range tab. */
@@ -61,26 +65,35 @@ class MetricDetailViewModel @Inject constructor(
     /** The unit choice, for chart labels the screen formats itself. */
     val units: StateFlow<UnitSystem> = settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.US)
 
-    private fun observe(metric: MetricId, range: MetricRange, units: UnitSystem): Flow<MetricUiState> {
+    private fun cacheSnapshots(metric: MetricId): Flow<CacheSnapshot> {
         val today = LocalDate.now(clock)
         val descriptor = MetricCatalog[metric]
         val window = today.minusDays(WINDOW_DAYS - 1L)..today
         val readingDays = if (descriptor.aggregation == AggregationKind.SUM) today..today else window
-        val builder = MetricContentBuilder(metric, today, ValueText(units, Locale.getDefault()), Locale.getDefault())
         return combine(
             repository.observeAvailability(),
             repository.observeDailySeries(metric, window),
             repository.observeMeasurements(metric, readingDays),
             repository.syncStatus
-        ) { availability, series, readings, sync ->
-            if (availability[metric] == MetricAvailability.PERMISSION_MISSING) {
-                MetricUiState.PermissionMissing(descriptor.label)
-            } else {
-                val updated = TimeText.sinceUpdate(sync.lastSuccess, clock.instant(), clock.zone).orEmpty()
-                builder.build(range, series, readings, updated)
-            }
-        }
+        ) { availability, series, readings, sync -> CacheSnapshot(today, availability[metric], series, readings, sync.lastSuccess) }
     }
+
+    private fun build(metric: MetricId, range: MetricRange, units: UnitSystem, snapshot: CacheSnapshot): MetricUiState {
+        val descriptor = MetricCatalog[metric]
+        if (snapshot.availability == MetricAvailability.PERMISSION_MISSING) return MetricUiState.PermissionMissing(descriptor.label)
+        val builder = MetricContentBuilder(metric, snapshot.today, ValueText(units, Locale.getDefault()), Locale.getDefault())
+        val updated = TimeText.sinceUpdate(snapshot.lastSuccess, clock.instant(), clock.zone).orEmpty()
+        return builder.build(range, snapshot.series, snapshot.readings, updated)
+    }
+
+    /** What the cache held at one moment, so a range change can rebuild the content without asking again. */
+    private class CacheSnapshot(
+        val today: LocalDate,
+        val availability: MetricAvailability?,
+        val series: DailySeries,
+        val readings: List<Measurement>,
+        val lastSuccess: Instant?
+    )
 
     private companion object {
         const val RANGE_KEY = "range"
