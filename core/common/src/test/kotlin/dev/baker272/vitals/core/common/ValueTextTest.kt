@@ -48,6 +48,18 @@ class ValueTextTest {
     }
 
     @Test
+    fun `absolute temperature converts with the offset and a change converts without it`() {
+        assertThat(us.format(MetricUnit.DEGREES_CELSIUS, 33.5).text).isEqualTo("92.3 °F")
+        assertThat(metric.format(MetricUnit.DEGREES_CELSIUS, 33.5).text).isEqualTo("33.5 °C")
+        assertThat(us.format(MetricUnit.DEGREES_CELSIUS_DELTA, 0.5).text).isEqualTo("+0.9 °F")
+    }
+
+    @Test
+    fun `scores are whole numbers with no unit`() {
+        assertThat(us.format(MetricUnit.SCORE, 72.4).text).isEqualTo("72")
+    }
+
+    @Test
     fun `origin names Samsung Health and never the watch`() {
         val samsung = DataOrigin(OriginText.SAMSUNG_HEALTH_PACKAGE, RecordingMethod.AUTOMATICALLY_RECORDED)
         val other = DataOrigin("com.example.synthetic.app", RecordingMethod.MANUAL_ENTRY)

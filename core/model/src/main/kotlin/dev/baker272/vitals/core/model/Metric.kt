@@ -22,7 +22,19 @@ enum class MetricId(val key: String) {
     BODY_FAT("body_fat"),
     VO2_MAX("vo2_max"),
     BLOOD_PRESSURE_SYSTOLIC("bp_systolic"),
-    BLOOD_PRESSURE_DIASTOLIC("bp_diastolic")
+    BLOOD_PRESSURE_DIASTOLIC("bp_diastolic"),
+
+    /** Samsung Health's daily energy score (Tier 2). */
+    ENERGY_SCORE("energy_score"),
+
+    /** Samsung Health's score for a night's sleep (Tier 2), placed on the local day the owner woke up. */
+    SLEEP_SCORE("sleep_score"),
+
+    /** Skin temperature as measured, in degrees Celsius (Tier 2). Screens show it only as a difference from the usual range. */
+    SKIN_TEMPERATURE("skin_temperature"),
+
+    /** Time spent active in a day (Tier 2). */
+    ACTIVE_TIME("active_time")
     ;
 
     /** Lookup helpers for persisted keys. */
@@ -49,7 +61,13 @@ enum class MetricUnit {
     SECONDS,
     KILOGRAMS,
     ML_PER_KG_PER_MINUTE,
-    MILLIMETERS_OF_MERCURY
+    MILLIMETERS_OF_MERCURY,
+
+    /** A source's own 0 to 100 score, such as Samsung Health's energy or sleep score. */
+    SCORE,
+
+    /** An absolute temperature. Displayed in degrees Fahrenheit or Celsius by unit system. */
+    DEGREES_CELSIUS
 }
 
 /** How raw samples of a metric roll up into one value per local day. */
