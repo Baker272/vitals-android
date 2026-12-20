@@ -67,7 +67,7 @@ Proof that reads still work with INTERNET removed, and that the update check fai
 
 - INTERNET is removed with `tools:node="remove"` in every build type. CI's INTERNET ban is the backstop.
 - `scripts/check-permissions.sh` allows exactly three package queries: Health Connect, Samsung Health and its watch plugin. Any other package, intent or provider query fails.
-- Reads only: read access is requested only for the audit types. `scripts/check-samsung-reads-only.sh` fails CI if `data/samsunghealth/src` mentions the SDK's insert, update or delete calls or write access.
+- Reads only: read access is requested only for the audit types. `scripts/check-samsung-reads-only.sh` fails CI if `data/samsunghealth/src` mentions the SDK's insert, update or delete calls, their request types, device registration (`DeviceManager.registerDevice`) or write access.
 - Not read: sleep apnea, irregular heart rhythm notification, user profile, nutrition, glucose, water, goals. Exercise routes and location get their own review.
 - Blood pressure and skin temperature follow the blood oxygen rules if they ship: no thresholds, no alarm colors, and no cycle or illness inference.
 - The debug audit has the same conditions as the Health Connect audit: debug only, `.debug` id, debug key, counts and presence only, the private report goes to project files only, the clipboard copy is flagged sensitive, and no values are logged.
