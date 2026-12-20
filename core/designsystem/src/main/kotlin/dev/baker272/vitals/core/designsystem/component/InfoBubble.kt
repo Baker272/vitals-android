@@ -61,7 +61,7 @@ fun InfoBubble(content: InfoContent, modifier: Modifier = Modifier) {
             onDismissRequest = { open = false },
             title = { Text(content.title) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     InfoSection(stringResource(R.string.ds_info_what), content.what)
                     InfoSection(stringResource(R.string.ds_info_source), content.source)
                     InfoSection(stringResource(R.string.ds_info_how), content.how)
@@ -74,8 +74,8 @@ fun InfoBubble(content: InfoContent, modifier: Modifier = Modifier) {
 
 @Composable
 private fun InfoSection(heading: String, body: String) {
-    Column {
-        Text(heading, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(body, style = MaterialTheme.typography.bodyMedium)
     }
 }
