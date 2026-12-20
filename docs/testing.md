@@ -62,7 +62,16 @@ To replace the hand-written rules with a recorded profile, run `BaselineProfileG
 
 ## CI budget
 
-Under 15 minutes per PR. Keep the gradle cache warm on main, run tasks in one invocation where possible, and move slow checks (emulator, benchmarks) to separate non-blocking jobs.
+Under 15 minutes per PR, and in practice about 6 minutes at the median. What keeps it fast:
+
+- One Gradle invocation runs spotless, detekt, unit tests, screenshot verify, lint and both assemblies, so configuration and the task graph are shared. `--continue` reports every failure in one run.
+- Screenshot verify reuses the debug unit test run (Roborazzi switches verification on for it), so the Robolectric tests run once, not twice.
+- Release lint-vital is skipped in CI because `lintDebug` covers the same sources.
+- The Gradle build cache is warmed by every run on main and read by PRs, so unchanged modules come from cache.
+- A pull request that only touches docs and templates skips the Gradle steps and still reports a green check. Pushes to main and manual runs always run everything, so main is always fully checked.
+- A newer push cancels the run in flight for the same branch. Batch related changes into one push instead of pushing each commit.
+
+Move slow checks (emulator, benchmarks) to separate non-blocking jobs.
 
 ## Privacy in tests
 
