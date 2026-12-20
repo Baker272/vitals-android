@@ -49,7 +49,9 @@ fun AppLockGate(
             }
         }
     }
-    LifecycleResumeEffect(lockEnabled, unlocked) {
+    // Keyed on the setting only. Keying on [unlocked] disposed the effect the moment a prompt passed, and its pause
+    // callback then relocked the app at once, which looped the prompt forever.
+    LifecycleResumeEffect(lockEnabled) {
         if (lockEnabled == true && !unlocked) request()
         onPauseOrDispose { if (lockEnabled == true && !isChangingConfigurations()) unlocked = false }
     }
