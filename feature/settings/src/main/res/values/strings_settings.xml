@@ -6,6 +6,20 @@
     <string name="settings_units_metric">Metric units</string>
     <string name="settings_units_metric_body">Kilometers and kilograms.</string>
 
+    <string name="settings_maxhr_heading">Heart rate zones</string>
+    <string name="settings_maxhr_title">Max heart rate</string>
+    <string name="settings_maxhr_body">Used for heart rate zones. Without it, Vitals shows plain bpm ranges.</string>
+    <string name="settings_maxhr_unset">Not set</string>
+    <string name="settings_maxhr_value">%1$d bpm</string>
+    <string name="settings_maxhr_dialog_title">Max heart rate</string>
+    <string name="settings_maxhr_field">Beats per minute</string>
+    <string name="settings_maxhr_error">Enter a number from %1$d to %2$d.</string>
+    <string name="settings_maxhr_suggest">Use %1$d bpm, your highest workout reading in the last 30 days</string>
+    <string name="settings_maxhr_suggest_note">This only fills the box. Nothing is saved until you tap Save.</string>
+    <string name="settings_maxhr_save">Save</string>
+    <string name="settings_maxhr_clear">Clear</string>
+    <string name="settings_maxhr_cancel">Cancel</string>
+
     <string name="settings_about_heading">About your data</string>
     <string name="settings_lock_heading">App lock</string>
     <string name="settings_lock_title">Ask to unlock Vitals</string>
