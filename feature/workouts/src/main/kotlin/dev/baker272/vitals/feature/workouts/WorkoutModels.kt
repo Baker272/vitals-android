@@ -57,6 +57,9 @@ sealed interface WorkoutsUiState {
     /** The cache has not answered yet. */
     data object Loading : WorkoutsUiState
 
+    /** Health Connect does not allow this app to read workouts. */
+    data object NotPermitted : WorkoutsUiState
+
     /** No workouts in the readable window. */
     data object Empty : WorkoutsUiState
 

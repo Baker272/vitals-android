@@ -14,8 +14,8 @@ internal class WorkoutsBuilder(private val today: LocalDate, private val text: V
      * @param workouts newest first, as the repository returns them.
      * @param selectedId the workout the owner opened, or null.
      */
-    fun build(workouts: List<WorkoutSession>, selectedId: String?, updatedText: String): WorkoutsUiState {
-        if (workouts.isEmpty()) return WorkoutsUiState.Empty
+    fun build(workouts: List<WorkoutSession>, selectedId: String?, updatedText: String, allowed: Boolean = true): WorkoutsUiState {
+        if (!allowed || workouts.isEmpty()) return if (allowed) WorkoutsUiState.Empty else WorkoutsUiState.NotPermitted
         val chosen = workouts.firstOrNull { it.sourceId == selectedId }
         return WorkoutsUiState.Ready(
             days = workouts.groupBy { it.start.localDate }.map { (date, list) -> day(date, list) },

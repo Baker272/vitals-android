@@ -156,4 +156,26 @@ class RoomHealthRepositoryTest {
         assertThat(weight.daysWithData30d).isEqualTo(0)
         assertThat(weight.origins).isEmpty()
     }
+
+    @Test
+    fun diagnosticsReportRevokedWorkoutPermissionAfterTheNextSync() = runTest {
+        repository.requestSync()
+        assertThat(repository.observeDiagnostics().first().last().availability.name).isEqualTo("AVAILABLE")
+
+        fake.workoutAccess = false
+        repository.requestSync()
+
+        val exercise = repository.observeDiagnostics().first().last()
+        assertThat(exercise.subject).isEqualTo(DiagnosticsSubject.Exercise)
+        assertThat(exercise.availability.name).isEqualTo("PERMISSION_MISSING")
+        assertThat(exercise.daysWithData30d).isEqualTo(0)
+        assertThat(repository.observeWorkoutsAllowed().first()).isFalse()
+    }
+
+    @Test
+    fun workoutsAreAllowedUntilAnAccessCheckSaysOtherwise() = runTest {
+        assertThat(repository.observeWorkoutsAllowed().first()).isTrue()
+        repository.requestSync()
+        assertThat(repository.observeWorkoutsAllowed().first()).isTrue()
+    }
 }

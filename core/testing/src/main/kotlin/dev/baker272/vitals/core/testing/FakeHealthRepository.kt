@@ -33,6 +33,9 @@ class FakeHealthRepository(
     /** Metrics with read access. Remove one to simulate a revoked permission. */
     val granted = MutableStateFlow(granted)
 
+    /** Whether workouts may be read. Set false to simulate a revoked workout permission. */
+    val workoutsGranted = MutableStateFlow(true)
+
     private val status = MutableStateFlow(syncStatus)
 
     /** Number of [requestSync] calls. */
@@ -65,7 +68,11 @@ class FakeHealthRepository(
     }
 
     override fun observeWorkouts(days: ClosedRange<LocalDate>): Flow<List<WorkoutSession>> =
-        dataset.map { data -> data.workouts.filter { it.start.localDate in days }.sortedByDescending { it.start.instant } }
+        combine(dataset, workoutsGranted) { data, allowed ->
+            if (allowed) data.workouts.filter { it.start.localDate in days }.sortedByDescending { it.start.instant } else emptyList()
+        }
+
+    override fun observeWorkoutsAllowed(): Flow<Boolean> = workoutsGranted
 
     override fun observeAvailability(): Flow<Map<MetricId, MetricAvailability>> = combine(dataset, granted) { data, allowed ->
         val present = data.measurements.mapTo(mutableSetOf()) { it.metric }
@@ -83,7 +90,11 @@ class FakeHealthRepository(
      * Diagnostics for the six v0.1 metrics and exercise. The 30 day window ends on the day of the newest record in
      * [dataset], so scripted datasets give the same answer whatever the date is.
      */
-    override fun observeDiagnostics(): Flow<List<RecordDiagnostics>> = combine(dataset, granted) { data, allowed ->
+    override fun observeDiagnostics(): Flow<List<RecordDiagnostics>> = combine(dataset, granted, workoutsGranted) {
+            data,
+            allowed,
+            workoutsAllowed
+        ->
         val newestDay =
             (
                 data.measurements.map { it.end.localDate } + data.sleepSessions.map { it.end.localDate } +
@@ -144,17 +155,19 @@ class FakeHealthRepository(
         } + data.workouts.let { workouts ->
             row(
                 DiagnosticsSubject.Exercise,
-                availabilityOf(workouts.isNotEmpty()),
-                workouts.map {
-                    it.start.localDate
-                }.toSet(),
+                availabilityOf(workouts.isNotEmpty(), workoutsAllowed),
+                workouts.map { it.start.localDate }.toSet(),
                 workouts.maxOfOrNull { it.end.instant },
                 workouts.map { it.origin }
             )
         }
     }
 
-    private fun availabilityOf(hasData: Boolean) = if (hasData) MetricAvailability.AVAILABLE else MetricAvailability.NO_DATA
+    private fun availabilityOf(hasData: Boolean, allowed: Boolean = true) = when {
+        !allowed -> MetricAvailability.PERMISSION_MISSING
+        hasData -> MetricAvailability.AVAILABLE
+        else -> MetricAvailability.NO_DATA
+    }
 
     override suspend fun requestSync() {
         syncRequests++

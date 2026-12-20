@@ -55,6 +55,9 @@ internal fun WorkoutsContent(state: WorkoutsUiState, onOpen: (String) -> Unit, o
     when (state) {
         WorkoutsUiState.Loading -> LoadingPlaceholder(modifier.padding(VitalsTheme.spacing.lg), height = 220.dp)
 
+        WorkoutsUiState.NotPermitted ->
+            EmptyState(stringResource(R.string.not_permitted_title), stringResource(R.string.not_permitted_body), modifier)
+
         WorkoutsUiState.Empty -> EmptyState(stringResource(R.string.empty_title), stringResource(R.string.empty_body), modifier)
 
         is WorkoutsUiState.Ready -> {
