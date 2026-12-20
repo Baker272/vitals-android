@@ -16,7 +16,7 @@ data class DisplayValue(val number: String, val unit: String, val spoken: String
 }
 
 /** Converts internal metric units to display text in the chosen [UnitSystem]. */
-class ValueText(private val units: UnitSystem = UnitSystem.US, private val locale: Locale = Locale.US) {
+class ValueText(val units: UnitSystem = UnitSystem.US, val locale: Locale = Locale.US) {
     private fun grouped(value: Double, fractionDigits: Int): String = NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = fractionDigits
         maximumFractionDigits = fractionDigits

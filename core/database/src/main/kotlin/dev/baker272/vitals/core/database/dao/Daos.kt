@@ -324,4 +324,11 @@ interface DiagnosticsDao {
     /** Distinct writers of cached workouts. */
     @Query("SELECT DISTINCT origin_package, recording_method, device_kind FROM workout")
     fun observeWorkoutOrigins(): Flow<List<OriginColumns>>
+
+    /** How many cached workouts each raw exercise type code has, most common first. Codes only, never a reading. */
+    @Query("SELECT source_exercise_type AS code, COUNT(*) AS count FROM workout GROUP BY source_exercise_type ORDER BY count DESC, code")
+    fun observeWorkoutTypes(): Flow<List<ExerciseTypeRow>>
 }
+
+/** One raw exercise type code and how many cached workouts carry it. */
+data class ExerciseTypeRow(val code: Int, val count: Int)
