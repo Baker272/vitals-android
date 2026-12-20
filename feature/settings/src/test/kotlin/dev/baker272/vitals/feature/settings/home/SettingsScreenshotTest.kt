@@ -39,7 +39,7 @@ class SettingsScreenshotTest {
                 VitalsTheme(darkTheme = dark) {
                     Surface(Modifier.width(widthDp.dp).height(SCREEN_HEIGHT_DP.dp), color = MaterialTheme.colorScheme.background) {
                         SettingsContent(
-                            state = SettingsUiState(UnitSystem.METRIC, appLockEnabled = false),
+                            state = SettingsUiState(UnitSystem.METRIC, appLockEnabled = false, maxHeartRate = 185),
                             lockAvailable = true,
                             onUnitSystem = {},
                             onAppLock = {},
