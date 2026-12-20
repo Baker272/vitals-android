@@ -42,6 +42,7 @@ class ContrastTest {
         check("$label primary mark on surface", scheme.primary, scheme.surface, mark)
         check("$label drift mark on surface", extended.drift, scheme.surface, mark)
         check("$label drift mark on card", extended.drift, scheme.surfaceContainerLowest, mark)
+        check("$label onPrimaryContainer on hero gradient end", scheme.onPrimaryContainer, heroEnd(scheme), text)
         check("$label outline on surface", scheme.outline, scheme.surface, mark)
     }
 

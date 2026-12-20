@@ -1,6 +1,7 @@
 package dev.baker272.vitals.feature.today
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,7 +45,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.charts.Sparkline
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.designsystem.component.StatusPill
+import dev.baker272.vitals.core.designsystem.motion.CountUpText
+import dev.baker272.vitals.core.designsystem.motion.popIn
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.core.designsystem.theme.heroBrush
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.WorkoutCategory
 
@@ -82,7 +87,7 @@ internal fun TodayContent(
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "header") { Header(state) }
-        items(state.cards, key = { it.id.name }) { card ->
+        itemsIndexed(state.cards, key = { _, card -> card.id.name }) { index, card ->
             val open: (() -> Unit)? =
                 when (val target = card.target) {
                     is OpenTarget.Metric -> onOpenMetric?.let { handler -> { handler(target.id) } }
@@ -90,7 +95,7 @@ internal fun TodayContent(
                     OpenTarget.Workouts -> onOpenWorkouts
                     null -> null
                 }
-            TodayCardView(card, open)
+            TodayCardView(card, open, hero = index == 0 && card.content is CardContent.Value, modifier = Modifier.popIn(index))
         }
     }
 }
@@ -112,18 +117,24 @@ private fun Header(state: TodayUiState) {
 }
 
 @Composable
-private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean, modifier: Modifier = Modifier) {
     var showInfo by rememberSaveable(card.id) { mutableStateOf(false) }
     val title = stringResource(card.id.titleRes())
     val summary = cardSummary(card, title)
     val openLabel = stringResource(R.string.open_card)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (hero) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (hero) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        border = if (hero) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(Modifier.padding(VitalsTheme.spacing.lg), verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)) {
+        Column(
+            Modifier.let {
+                if (hero) it.background(heroBrush()) else it
+            }.padding(VitalsTheme.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
@@ -143,7 +154,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, modifier: Modi
                         .semantics(mergeDescendants = true) { contentDescription = summary },
                 verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
             ) {
-                Box(Modifier.clearAndSetSemantics { }) { CardBody(card) }
+                Box(Modifier.clearAndSetSemantics { }) { CardBody(card, hero) }
             }
         }
     }
@@ -151,12 +162,15 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, modifier: Modi
 }
 
 @Composable
-private fun CardBody(card: TodayCard) {
+private fun CardBody(card: TodayCard, hero: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)) {
         when (val content = card.content) {
             is CardContent.Value -> {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.xs)) {
-                    Text(content.value.number, style = MaterialTheme.typography.displaySmall)
+                    CountUpText(
+                        content.value.number,
+                        style = if (hero) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displayMedium
+                    )
                     if (content.value.unit.isNotEmpty()) {
                         Text(
                             content.value.unit,
