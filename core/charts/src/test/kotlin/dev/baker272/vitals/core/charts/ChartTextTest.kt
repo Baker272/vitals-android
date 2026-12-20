@@ -67,4 +67,14 @@ class ChartTextTest {
         assertEquals("Tue 8 Dec, 7,420", ChartText.spoken(ChartPoint(start, 7420.0), fmt, Locale.US))
         assertEquals("Tue 8 Dec, no data", ChartText.spoken(ChartPoint(start, null), fmt, Locale.US))
     }
+
+    @Test
+    fun `axis day label is never blank, whatever the position`() {
+        val startEpochDay = start.toEpochDay()
+        assertEquals("Tue 8 Dec", ChartText.dayAt(startEpochDay, 0.0, Locale.US))
+        assertEquals("Wed 9 Dec", ChartText.dayAt(startEpochDay, 1.0, Locale.US))
+        // Positions past the end of the data are valid: the chart can still be drawing a longer, older model.
+        assertEquals("Thu 7 Jan", ChartText.dayAt(startEpochDay, 30.0, Locale.US))
+        assertEquals("-", ChartText.dayAt(null, 3.0, Locale.US))
+    }
 }
