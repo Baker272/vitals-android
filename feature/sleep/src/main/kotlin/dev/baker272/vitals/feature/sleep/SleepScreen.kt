@@ -42,6 +42,7 @@ import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
@@ -94,7 +95,7 @@ private fun ReadyContent(content: SleepContent, onNight: (String) -> Unit, onRan
                     )
                     InfoBubble(info(content))
                 }
-                HeroPanel {
+                HeroPanel(hue = MetricHue.SLEEP) {
                     CountUpText(night.asleepText, style = MaterialTheme.typography.displayLarge)
                     Text(
                         if (night.isLastNight) {

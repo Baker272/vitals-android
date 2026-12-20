@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,7 +51,7 @@ import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.motion.popIn
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
-import dev.baker272.vitals.core.designsystem.theme.heroBrush
+import dev.baker272.vitals.core.designsystem.theme.cardBrush
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.WorkoutCategory
 
@@ -95,7 +98,7 @@ internal fun TodayContent(
                     OpenTarget.Workouts -> onOpenWorkouts
                     null -> null
                 }
-            TodayCardView(card, open, hero = index == 0 && card.content is CardContent.Value, modifier = Modifier.popIn(index))
+            TodayCardView(card, open, hero = card.content is CardContent.Value, modifier = Modifier.popIn(index))
         }
     }
 }
@@ -122,22 +125,26 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
     val title = stringResource(card.id.titleRes())
     val summary = cardSummary(card, title)
     val openLabel = stringResource(R.string.open_card)
-    // On the hero gradient the muted text uses the panel's own content color to keep AA contrast.
-    val mutedColor = if (hero) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    // Value cards are filled with their metric hue, so muted text uses the on-fill color to keep AA contrast.
+    val mutedColor = if (hero) VitalsTheme.colors.onHero else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = if (hero) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = if (hero) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        contentColor = if (hero) VitalsTheme.colors.onHero else MaterialTheme.colorScheme.onSurface,
         border = if (hero) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             Modifier.let {
-                if (hero) it.background(heroBrush()) else it
+                if (hero) it.background(card.id.hue().cardBrush()) else it
             }.padding(VitalsTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (!hero) {
+                    Box(Modifier.size(HUE_DOT).background(VitalsTheme.colors.hue(card.id.hue()), CircleShape))
+                    Spacer(Modifier.width(VitalsTheme.spacing.sm))
+                }
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
@@ -171,7 +178,7 @@ private fun CardBody(card: TodayCard, hero: Boolean, mutedColor: Color) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.xs)) {
                     CountUpText(
                         content.value.number,
-                        style = if (hero) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displayMedium
+                        style = MaterialTheme.typography.displayMedium
                     )
                     if (content.value.unit.isNotEmpty()) {
                         Text(
@@ -205,7 +212,17 @@ private fun CardBody(card: TodayCard, hero: Boolean, mutedColor: Color) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 card.drift?.let { StatusPill(it.kind.toStatus()) }
                 Spacer(Modifier.weight(1f))
-                card.trend?.let { Sparkline(it) }
+                card.trend?.let {
+                    if (hero) {
+                        Sparkline(
+                            it,
+                            lineColor = VitalsTheme.colors.onHero,
+                            bandColor = VitalsTheme.colors.onHero.copy(alpha = HERO_BAND_ALPHA)
+                        )
+                    } else {
+                        Sparkline(it, lineColor = VitalsTheme.colors.hue(card.id.hue()))
+                    }
+                }
             }
         }
     }
@@ -217,6 +234,8 @@ private fun Muted(text: String) {
 }
 
 private val CARD_MIN_WIDTH = 300.dp
+private val HUE_DOT = 12.dp
+private const val HERO_BAND_ALPHA = 0.18f
 
 private val PreviewState = TodayUiState(
     dateText = "Tue 8 Dec",

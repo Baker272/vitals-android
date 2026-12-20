@@ -42,8 +42,16 @@ class ContrastTest {
         check("$label primary mark on surface", scheme.primary, scheme.surface, mark)
         check("$label drift mark on surface", extended.drift, scheme.surface, mark)
         check("$label drift mark on card", extended.drift, scheme.surfaceContainerLowest, mark)
-        check("$label onPrimaryContainer on hero gradient end", scheme.onPrimaryContainer, heroEnd(scheme), text)
+        extended.hero.forEachIndexed { i, stop -> check("$label onHero on hero stop $i", extended.onHero, stop, text) }
+        MetricHue.entries.forEach { check("$label ${it.name} hue on card", extended.hue(it), scheme.surfaceContainerLowest, mark) }
+        SleepStageHue.entries.forEach { check("$label ${it.name} stage on card", extended.stage(it), scheme.surfaceContainerLowest, mark) }
+        extended.categorical.forEachIndexed { i, c -> check("$label categorical $i on card", c, scheme.surfaceContainerLowest, mark) }
         check("$label outline on surface", scheme.outline, scheme.surface, mark)
+    }
+
+    @Test
+    fun metricCardsAreAaWithWhiteText() {
+        MetricHue.entries.forEach { check("${it.name} card base", Color.White, it.cardBase(), 4.5) }
     }
 
     @Test

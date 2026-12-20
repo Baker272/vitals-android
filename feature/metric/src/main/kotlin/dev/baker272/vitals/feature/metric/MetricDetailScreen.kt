@@ -41,6 +41,7 @@ import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricCatalog
 
@@ -106,7 +107,7 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                     Box(Modifier.weight(1f)) { Title(content.title) }
                     InfoBubble(infoContent(content))
                 }
-                HeadlineBlock(content.headline)
+                HeadlineBlock(content.headline, content.metric.hue())
                 content.dayChart?.let { DayChartView(it) }
                 content.chart?.let {
                     val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
@@ -158,8 +159,8 @@ private fun RangeTabs(selected: MetricRange, onSelect: (MetricRange) -> Unit) {
 }
 
 @Composable
-private fun HeadlineBlock(headline: Headline) {
-    HeroPanel {
+private fun HeadlineBlock(headline: Headline, hue: MetricHue) {
+    HeroPanel(hue = hue) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.xs)) {
             CountUpText(headline.value.number, style = MaterialTheme.typography.displayLarge)
             if (headline.value.unit.isNotEmpty()) {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -30,10 +31,15 @@ private const val BAND_ALPHA = 0.5f
  * It is drawn on a plain Canvas so it stays cheap while a list scrolls.
  */
 @Composable
-fun Sparkline(data: ChartData, modifier: Modifier = Modifier, width: Dp = SPARKLINE_WIDTH, height: Dp = SPARKLINE_HEIGHT) {
+fun Sparkline(
+    data: ChartData,
+    modifier: Modifier = Modifier,
+    width: Dp = SPARKLINE_WIDTH,
+    height: Dp = SPARKLINE_HEIGHT,
+    lineColor: Color = MaterialTheme.colorScheme.primary,
+    bandColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = BAND_ALPHA)
+) {
     val geometry = remember(data) { SparklineGeometry.of(data) }
-    val lineColor = MaterialTheme.colorScheme.primary
-    val bandColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = BAND_ALPHA)
     Canvas(modifier.size(width, height).clearAndSetSemantics { }) {
         geometry.band?.let { band ->
             drawRect(

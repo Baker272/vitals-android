@@ -19,65 +19,107 @@ data class VitalsExtendedColors(
     val onDriftContainer: Color,
     val inRangeContainer: Color,
     val onInRangeContainer: Color,
-    val usualRangeBand: Color
-)
+    val usualRangeBand: Color,
+    /** Gradient stops behind hero cards. Text on them uses [onHero]. */
+    val hero: List<Color>,
+    val onHero: Color,
+    private val hues: Map<MetricHue, Color>,
+    private val stages: Map<SleepStageHue, Color>,
+    /** Distinct colors for slices of one chart, in order of use. */
+    val categorical: List<Color>
+) {
+    /** The color [metric] keeps everywhere. */
+    fun hue(metric: MetricHue): Color = hues.getValue(metric)
+
+    /** The color of a sleep [stage]. */
+    fun stage(stage: SleepStageHue): Color = stages.getValue(stage)
+}
+
+/** Teal into blue into indigo. White text keeps 4.5:1 on every stop. */
+internal val HeroStops = listOf(Color(0xFF0B7F74), Color(0xFF2455C8), Color(0xFF5B4DD8))
 
 internal val LightExtendedColors = VitalsExtendedColors(
     drift = Color(0xFF6D5AA6),
     driftContainer = Color(0xFFEBE6F6),
     onDriftContainer = Color(0xFF4D3F82),
-    inRangeContainer = Color(0xFFE3EEE6),
-    onInRangeContainer = Color(0xFF2F5A44),
-    usualRangeBand = Color(0xFFDFE9E1)
+    inRangeContainer = Color(0xFFD4F2EE),
+    onInRangeContainer = Color(0xFF0B5A52),
+    usualRangeBand = Color(0xFFCDEBE6),
+    hero = HeroStops,
+    onHero = Color.White,
+    hues = LightHues,
+    stages = LightStages,
+    categorical = LightCategorical
 )
 
 internal val DarkExtendedColors = VitalsExtendedColors(
     drift = Color(0xFFB4A6E6),
     driftContainer = Color(0xFF35305A),
     onDriftContainer = Color(0xFFD8D0F5),
-    inRangeContainer = Color(0xFF2C3A31),
-    onInRangeContainer = Color(0xFFBFE0CC),
-    usualRangeBand = Color(0xFF2C3A31)
+    inRangeContainer = Color(0xFF123A36),
+    onInRangeContainer = Color(0xFF9BE8DC),
+    usualRangeBand = Color(0xFF1D3B3A),
+    hero = HeroStops,
+    onHero = Color.White,
+    hues = DarkHues,
+    stages = DarkStages,
+    categorical = DarkCategorical
 )
 
 internal val LocalVitalsExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
-/** Light "Calm paper" scheme. Surfaces are warm off-white, cards are white. */
+/** Light "Calm paper" scheme. A cool paper page with white cards and a teal accent. */
 internal val LightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF4F7A63),
+    primary = Color(0xFF0B7F74),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE3EEE6),
-    onPrimaryContainer = Color(0xFF2F5A44),
-    background = Color(0xFFFAF7F2),
-    onBackground = Color(0xFF25231F),
-    surface = Color(0xFFFAF7F2),
-    onSurface = Color(0xFF25231F),
-    onSurfaceVariant = Color(0xFF6A655C),
+    primaryContainer = Color(0xFFD4F2EE),
+    onPrimaryContainer = Color(0xFF0B5A52),
+    secondary = Color(0xFF0B7F74),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD4F2EE),
+    onSecondaryContainer = Color(0xFF0B5A52),
+    tertiary = Color(0xFF0B7F74),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD4F2EE),
+    onTertiaryContainer = Color(0xFF0B5A52),
+    background = Color(0xFFF1F5F8),
+    onBackground = Color(0xFF14202A),
+    surface = Color(0xFFF1F5F8),
+    onSurface = Color(0xFF14202A),
+    onSurfaceVariant = Color(0xFF566570),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF3EFE8),
-    surfaceContainerHigh = Color(0xFFF3EFE8),
-    surfaceContainerHighest = Color(0xFFEDE8DE),
-    outline = Color(0xFF8A8478),
-    outlineVariant = Color(0xFFE5DFD3)
+    surfaceContainer = Color(0xFFE6ECF1),
+    surfaceContainerHigh = Color(0xFFE6ECF1),
+    surfaceContainerHighest = Color(0xFFDCE4EA),
+    outline = Color(0xFF6F7C86),
+    outlineVariant = Color(0xFFCFD8DF)
 )
 
-/** Dark "Calm paper" scheme. Warm near-black, never pure black. */
+/** Dark "Calm paper" scheme. Cool near-black page, clearly lighter cards, never pure black. */
 internal val DarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFF8FC2A4),
-    onPrimary = Color(0xFF14201A),
-    primaryContainer = Color(0xFF2C3A31),
-    onPrimaryContainer = Color(0xFFBFE0CC),
-    background = Color(0xFF1B1A17),
-    onBackground = Color(0xFFF1EDE4),
-    surface = Color(0xFF1B1A17),
-    onSurface = Color(0xFFF1EDE4),
-    onSurfaceVariant = Color(0xFFAAA498),
-    surfaceContainerLowest = Color(0xFF25231F),
-    surfaceContainerLow = Color(0xFF25231F),
-    surfaceContainer = Color(0xFF1F1D1A),
-    surfaceContainerHigh = Color(0xFF2B2924),
-    surfaceContainerHighest = Color(0xFF33312B),
-    outline = Color(0xFF857F73),
-    outlineVariant = Color(0xFF37342D)
+    primary = Color(0xFF2BB3A0),
+    onPrimary = Color(0xFF05231F),
+    primaryContainer = Color(0xFF123A36),
+    onPrimaryContainer = Color(0xFF9BE8DC),
+    secondary = Color(0xFF2BB3A0),
+    onSecondary = Color(0xFF05231F),
+    secondaryContainer = Color(0xFF123A36),
+    onSecondaryContainer = Color(0xFF9BE8DC),
+    tertiary = Color(0xFF2BB3A0),
+    onTertiary = Color(0xFF05231F),
+    tertiaryContainer = Color(0xFF123A36),
+    onTertiaryContainer = Color(0xFF9BE8DC),
+    background = Color(0xFF0D1114),
+    onBackground = Color(0xFFF3F6F8),
+    surface = Color(0xFF0D1114),
+    onSurface = Color(0xFFF3F6F8),
+    onSurfaceVariant = Color(0xFFA4B0B8),
+    surfaceContainerLowest = Color(0xFF1A2229),
+    surfaceContainerLow = Color(0xFF1A2229),
+    surfaceContainer = Color(0xFF141A1F),
+    surfaceContainerHigh = Color(0xFF222C34),
+    surfaceContainerHighest = Color(0xFF2B3640),
+    outline = Color(0xFF7B8892),
+    outlineVariant = Color(0xFF2F3B44)
 )
