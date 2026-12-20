@@ -30,12 +30,12 @@ fun VitalsTabletopLayout(top: @Composable () -> Unit, bottom: @Composable () -> 
     val positioned = Modifier.onGloballyPositioned { originY = it.positionInWindow().y }
     if (fold.isTabletop && hinge != null) {
         val topHeight = with(LocalDensity.current) { hingeOffsetFromLayout(hinge.top, originY).toDp() }
-        Column(modifier.fillMaxSize().then(positioned)) {
+        Column(modifier.fillMaxSize().glassTopPadding().then(positioned)) {
             Box(Modifier.fillMaxWidth().height(topHeight)) { top() }
             Box(Modifier.fillMaxWidth().weight(1f)) { bottom() }
         }
     } else {
-        Column(modifier.fillMaxSize().then(positioned).verticalScroll(rememberScrollState()).glassBarPadding()) {
+        Column(modifier.fillMaxSize().then(positioned).verticalScroll(rememberScrollState()).glassTopPadding().glassBarPadding()) {
             top()
             bottom()
         }

@@ -16,7 +16,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,7 +39,9 @@ import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
+import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
+import dev.baker272.vitals.core.designsystem.layout.glassTopPadding
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
@@ -69,12 +70,11 @@ internal fun MetricDetailContent(
     modifier: Modifier = Modifier,
     units: UnitSystem = UnitSystem.US
 ) {
-    Column(modifier.fillMaxSize()) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = VitalsTheme.spacing.minTouchTarget)) {
-            Text(stringResource(R.string.back))
-        }
+    val title = (state as? MetricUiState.Ready)?.content?.title
+    PushedScreenScaffold(onBack = onBack, modifier = modifier, title = title) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = ContentMaxWidth).padding(horizontal = VitalsTheme.spacing.lg)) {
+            val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
+            Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
                 when (state) {
                     MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
 

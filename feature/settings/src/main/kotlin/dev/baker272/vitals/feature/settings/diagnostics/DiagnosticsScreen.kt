@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,7 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
+import dev.baker272.vitals.core.designsystem.layout.glassTopInset
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 
@@ -44,15 +45,12 @@ fun DiagnosticsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewMod
 @Composable
 fun DiagnosticsContent(state: DiagnosticsUiState, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = VitalsTheme.spacing
-    Column(modifier.fillMaxSize()) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = spacing.minTouchTarget).padding(horizontal = spacing.sm)) {
-            Text(stringResource(R.string.privacy_back))
-        }
+    PushedScreenScaffold(onBack = onBack, modifier = modifier, title = stringResource(R.string.diagnostics_title)) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = spacing.xl,
-                top = spacing.lg,
+                top = spacing.lg + glassTopInset(),
                 end = spacing.xl,
                 bottom = spacing.lg + glassBarHeight()
             ),
