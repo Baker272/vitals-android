@@ -21,7 +21,14 @@ expected_cert="260d976d83156d99fc5ffa7aac4926b04e3258867e2de57152ff0f0abc9d93a2"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
+# Samsung Health Data SDK (Tier 2, D15). Proprietary, so it lives only in the private project files. It is copied in
+# only when the gated capability is switched on in gradle.properties; until then release builds match public CI.
+samsung_aar_src="/mnt/project-files/vitals/sdk/samsung-health-data-1.1.0/samsung-health-data-api-1.1.0.aar"
+samsung_aar_sha256="f5d3d83cf00b97d0bb1b1db4da076e861eb1c3e6e704d89a34e68909d2f38654"
+samsung_aar_dest="data/samsunghealth/libs/$(basename "$samsung_aar_src")"
+
 cleanup() {
+  rm -f "$samsung_aar_dest"
   store_file="$(sed -n 's/^store_file=//p' keystore.properties 2>/dev/null || true)"
   rm -f keystore.properties
   [[ -n "$store_file" && "$store_file" == "$root"/* ]] && rm -f "$store_file"
@@ -32,6 +39,18 @@ trap cleanup EXIT
 if [[ ! -f keystore.properties ]]; then
   echo "keystore.properties is missing. Copy it and the keystore from the private project files first." >&2
   exit 1
+fi
+
+if grep -qx 'vitals.samsungHealth.enabled=true' gradle.properties 2>/dev/null; then
+  if [[ "$(sha256sum "$samsung_aar_src" | cut -d' ' -f1)" != "$samsung_aar_sha256" ]]; then
+    echo "Samsung Health Data SDK checksum mismatch. Refusing to build with an unknown SDK." >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$samsung_aar_dest")"
+  cp "$samsung_aar_src" "$samsung_aar_dest"
+  echo "Tier 2 is switched on: building with the Samsung Health Data SDK."
+else
+  rm -f data/samsunghealth/libs/*.aar
 fi
 
 if [[ -z "${ANDROID_HOME:-}" ]]; then

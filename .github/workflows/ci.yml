@@ -40,6 +40,9 @@ jobs:
       - name: Format and static analysis
         run: ./gradlew spotlessCheck detekt -Pvitals.warningsAsErrors=true
 
+      - name: Tier 2 is read-only
+        run: scripts/check-samsung-reads-only.sh
+
       - name: Unit tests
         run: ./gradlew test testDebugUnitTest -Pvitals.warningsAsErrors=true
 
@@ -52,7 +55,7 @@ jobs:
       - name: Assemble debug and release
         run: ./gradlew :app:assembleDebug :app:assembleRelease -Pvitals.warningsAsErrors=true
 
-      - name: Privacy check, no network permissions
+      - name: Privacy check, no network permissions, known package queries only
         run: |
           scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk debug
           scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk release

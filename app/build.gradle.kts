@@ -80,6 +80,18 @@ dependencies {
     implementation(projects.data.healthconnect)
     implementation(libs.androidx.health.connect.client)
     implementation(projects.core.datastore)
+    // Tier 2, gated (D15). A no-op unless the private Samsung Health Data SDK AAR is present and the capability is on.
+    implementation(projects.data.samsunghealth)
+    rootProject
+        .file("data/samsunghealth/libs")
+        .listFiles { f -> f.name.startsWith("samsung-health-data-api-") && f.extension == "aar" }
+        ?.singleOrNull()
+        ?.let { aar ->
+            implementation(files(aar))
+            // The SDK's runtime dependencies; the local AAR carries no POM.
+            implementation(libs.gson)
+            implementation(libs.kotlin.parcelize.runtime)
+        }
 
     implementation(projects.feature.onboarding)
     implementation(projects.feature.today)
