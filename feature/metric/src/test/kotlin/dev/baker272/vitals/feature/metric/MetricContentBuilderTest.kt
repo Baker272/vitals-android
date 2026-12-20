@@ -174,4 +174,41 @@ class MetricContentBuilderTest {
         val content = ready(builder(MetricId.DISTANCE).build(MetricRange.DAY, series(MetricId.DISTANCE) { 1000.0 }, readings, "Updated"))
         assertThat(content.source).isEqualTo("this phone, recorded automatically")
     }
+
+    private fun stepsAt(hour: Int, value: Double): Measurement {
+        val time = RecordTime(Instant.parse("2030-01-31T%02d:30:00Z".format(hour)), ZoneOffset.UTC)
+        return Measurement(
+            "synthetic-$hour",
+            MetricId.STEPS,
+            time,
+            time,
+            value,
+            DataOrigin("synthetic.writer", RecordingMethod.AUTOMATICALLY_RECORDED)
+        )
+    }
+
+    @Test
+    fun `steps day view splits the day total into parts of the day`() {
+        val readings = listOf(stepsAt(8, 2000.0), stepsAt(14, 3000.0), stepsAt(19, 1000.0))
+        val content = ready(builder(MetricId.STEPS).build(MetricRange.DAY, series(MetricId.STEPS) { 12000.0 }, readings, ""))
+        val donut = (content.dayChart as DayChart.Donut).content
+        assertThat(donut.slices.map { it.label }).containsExactly("Morning", "Afternoon", "Evening").inOrder()
+        assertThat(donut.slices.map { it.value.toInt() }).containsExactly(4000, 6000, 2000).inOrder()
+        assertThat(donut.centerValue).isEqualTo("12,000")
+    }
+
+    @Test
+    fun `steps day view without readings falls back to the ring`() {
+        val content = ready(builder(MetricId.STEPS).build(MetricRange.DAY, series(MetricId.STEPS) { 8000.0 }, emptyList(), ""))
+        assertThat(content.dayChart).isInstanceOf(DayChart.Ring::class.java)
+    }
+
+    @Test
+    fun `heart rate day view has no circle and week keeps its bars`() {
+        val hr = ready(builder(MetricId.HEART_RATE).build(MetricRange.DAY, series(MetricId.HEART_RATE) { 62.0 }, emptyList(), ""))
+        assertThat(hr.dayChart).isNull()
+        val week = ready(builder(MetricId.STEPS).build(MetricRange.WEEK, series(MetricId.STEPS) { 8000.0 }, emptyList(), ""))
+        assertThat(week.dayChart).isNull()
+        assertThat(week.chart).isNotNull()
+    }
 }

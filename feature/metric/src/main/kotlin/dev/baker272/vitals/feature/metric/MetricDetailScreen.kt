@@ -27,7 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.baker272.vitals.core.charts.DonutChart
 import dev.baker272.vitals.core.charts.MetricChart
+import dev.baker272.vitals.core.charts.UsualRing
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.designsystem.component.EmptyState
@@ -105,6 +107,7 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                     InfoBubble(infoContent(content))
                 }
                 HeadlineBlock(content.headline)
+                content.dayChart?.let { DayChartView(it) }
                 content.chart?.let {
                     val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
                     MetricChart(descriptor, it, formatValue)
@@ -125,6 +128,14 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
             }
         }
     )
+}
+
+@Composable
+private fun DayChartView(chart: DayChart) {
+    when (chart) {
+        is DayChart.Ring -> UsualRing(chart.content)
+        is DayChart.Donut -> DonutChart(chart.content)
+    }
 }
 
 @Composable
