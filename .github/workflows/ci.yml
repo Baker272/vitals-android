@@ -17,62 +17,44 @@ permissions:
   pull-requests: read
 
 jobs:
-  build:
-    name: Build, test, lint
+  changes:
+    name: Detect code changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Detect code changes
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-changed-code.sh "${{ github.event_name }}" "${{ github.repository }}" "${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+
+  # Checks and tests run beside the assembly job, so the slower of the two sets the wait.
+  checks:
+    name: Checks and tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
-      - name: Detect code changes
-        id: changes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/ci-changed-code.sh "${{ github.event_name }}" "${{ github.repository }}" "${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
-
-      - name: Docs only, nothing to build
-        if: steps.changes.outputs.code == 'false'
-        run: echo "Only docs and templates changed. Full CI runs on main after merge."
-
-      - uses: actions/setup-java@v6
-        if: steps.changes.outputs.code == 'true'
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - uses: gradle/actions/setup-gradle@v6
-        if: steps.changes.outputs.code == 'true'
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Install Android SDK packages
-        if: steps.changes.outputs.code == 'true'
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - uses: ./.github/actions/setup-android
 
       - name: Tier 2 is read-only
-        if: steps.changes.outputs.code == 'true'
         run: scripts/check-samsung-reads-only.sh
 
       # One Gradle run shares configuration and the task graph, and --continue reports every failure at once.
-      # Release lint-vital is skipped because lintDebug already covers the same sources.
       # Screenshot verify reuses the debug unit test run (Roborazzi turns verification on for it), so the
       # Robolectric tests run once instead of twice.
-      - name: Check, test, lint, verify screenshots, assemble
-        if: steps.changes.outputs.code == 'true'
+      - name: Format, static analysis, tests, screenshots, lint
         run: >
           ./gradlew --continue -Pvitals.warningsAsErrors=true
           spotlessCheck detekt
           test verifyRoborazziDebug lintDebug
-          :app:assembleDebug :app:assembleRelease
-          -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease
-
-      - name: Privacy check, no network permissions, known package queries only
-        if: steps.changes.outputs.code == 'true'
-        run: |
-          scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk debug
-          scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk release
 
       - name: Upload screenshot diffs on failure
         if: failure()
@@ -91,7 +73,63 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: reports
+          name: reports-checks
           path: |
             **/build/reports/
           retention-days: 7
+
+  assemble:
+    name: Assemble and privacy checks
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-android
+
+      # Release lint-vital is skipped because lintDebug in the checks job already covers the same sources.
+      - name: Assemble debug and release
+        run: >
+          ./gradlew -Pvitals.warningsAsErrors=true
+          :app:assembleDebug :app:assembleRelease
+          -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease
+
+      - name: Privacy check, no network permissions, known package queries only
+        run: |
+          scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk debug
+          scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk release
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-assemble
+          path: |
+            **/build/reports/
+          retention-days: 7
+
+  # One stable status for the whole run. It passes when both jobs pass, or when only docs changed and
+  # both were skipped on purpose.
+  build:
+    name: Build, test, lint
+    needs: [changes, checks, assemble]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to pass
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          CHECKS: ${{ needs.checks.result }}
+          ASSEMBLE: ${{ needs.assemble.result }}
+        run: |
+          echo "changes=$CHANGES code=$CODE checks=$CHECKS assemble=$ASSEMBLE"
+          [[ "$CHANGES" == "success" ]] || { echo "::error::Change detection failed."; exit 1; }
+          if [[ "$CODE" == "false" ]]; then
+            echo "Only docs and templates changed. Full CI runs on main after merge."
+            exit 0
+          fi
+          [[ "$CHECKS" == "success" && "$ASSEMBLE" == "success" ]] || { echo "::error::A required job did not pass."; exit 1; }
