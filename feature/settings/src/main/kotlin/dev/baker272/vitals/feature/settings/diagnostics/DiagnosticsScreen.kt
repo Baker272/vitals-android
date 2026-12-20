@@ -126,6 +126,13 @@ private fun DiagnosticsRow(row: DiagnosticsRowUi, modifier: Modifier = Modifier)
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            row.exerciseTypes?.let {
+                Text(
+                    stringResource(R.string.diagnostics_exercise_types, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

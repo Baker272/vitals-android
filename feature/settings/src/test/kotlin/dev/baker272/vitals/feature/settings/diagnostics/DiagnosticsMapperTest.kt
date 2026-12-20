@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.common.OriginText
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.DiagnosticsSubject
+import dev.baker272.vitals.core.model.ExerciseTypeCount
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.RecordDiagnostics
@@ -69,5 +70,24 @@ class DiagnosticsMapperTest {
     fun exerciseAndMetricsGetStableKeys() {
         assertThat(DiagnosticsMapper.toRow(record(), zone).key).isEqualTo("steps")
         assertThat(DiagnosticsMapper.toRow(record(subject = DiagnosticsSubject.Exercise), zone).key).isEqualTo("exercise")
+    }
+
+    @Test
+    fun listsExerciseTypeCodesWithCountsAndNothingElse() {
+        val row = DiagnosticsMapper.toRow(
+            RecordDiagnostics(
+                DiagnosticsSubject.Exercise,
+                MetricAvailability.AVAILABLE,
+                3,
+                null,
+                emptyList(),
+                listOf(ExerciseTypeCount(79, 8), ExerciseTypeCount(0, 2))
+            ),
+            zone,
+            Locale.US
+        )
+
+        assertThat(row.exerciseTypes).isEqualTo("79 (8), 0 (2)")
+        assertThat(DiagnosticsMapper.toRow(record(), zone, Locale.US).exerciseTypes).isNull()
     }
 }

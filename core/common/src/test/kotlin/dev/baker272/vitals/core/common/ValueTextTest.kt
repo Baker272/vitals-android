@@ -23,6 +23,20 @@ class ValueTextTest {
     }
 
     @Test
+    fun `pace reads as minutes and seconds per mile or kilometer`() {
+        assertThat(us.pace(2.0).text).isEqualTo("13:25 /mi")
+        assertThat(metric.pace(2.0).text).isEqualTo("8:20 /km")
+        assertThat(metric.pace(2.0).spoken).isEqualTo("8:20 minutes per kilometer")
+        assertThat(metric.pace(1000.0 / 65.0).number).isEqualTo("1:05")
+    }
+
+    @Test
+    fun `speed converts to miles or kilometers per hour`() {
+        assertThat(us.speed(5.0).text).isEqualTo("11.2 mph")
+        assertThat(metric.speed(5.0).text).isEqualTo("18.0 km/h")
+    }
+
+    @Test
     fun `weight converts to pounds or kilograms`() {
         assertThat(us.format(MetricUnit.KILOGRAMS, 80.0).text).isEqualTo("176.4 lb")
         assertThat(metric.format(MetricUnit.KILOGRAMS, 80.0).text).isEqualTo("80.0 kg")

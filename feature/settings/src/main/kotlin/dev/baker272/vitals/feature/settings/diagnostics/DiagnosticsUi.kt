@@ -32,7 +32,8 @@ data class DiagnosticsRowUi(
     val status: DiagnosticsStatus,
     val daysWithData: Int,
     val newest: NewestRecordText?,
-    val writers: String?
+    val writers: String?,
+    val exerciseTypes: String? = null
 )
 
 /** State of the data check screen. */
@@ -58,7 +59,8 @@ object DiagnosticsMapper {
         newest = record.newestRecord?.let {
             NewestRecordText(TimeText.day(it.atZone(zone).toLocalDate(), locale), TimeText.timeOfDay(it, zone, locale))
         },
-        writers = OriginText.describeAll(record.origins)
+        writers = OriginText.describeAll(record.origins),
+        exerciseTypes = record.exerciseTypes.takeIf { it.isNotEmpty() }?.joinToString(", ") { "${it.code} (${it.count})" }
     )
 
     private fun keyOf(subject: DiagnosticsSubject): String = when (subject) {

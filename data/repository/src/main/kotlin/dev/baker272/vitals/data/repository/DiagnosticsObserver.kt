@@ -5,6 +5,7 @@ import dev.baker272.vitals.core.database.dao.MetricOrigin
 import dev.baker272.vitals.core.database.entity.OriginColumns
 import dev.baker272.vitals.core.database.toModel
 import dev.baker272.vitals.core.model.DiagnosticsSubject
+import dev.baker272.vitals.core.model.ExerciseTypeCount
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.RecordDiagnostics
@@ -26,12 +27,17 @@ internal class DiagnosticsObserver(private val dao: DiagnosticsDao, private val 
                 Triple(days.associate { it.metric to it.days }, newest.associate { it.metric to it.newestEpochMs }, origins)
             }
         val sleep = combine(dao.observeSleepDays(fromDay), dao.observeSleepNewest(), dao.observeSleepOrigins(), ::Triple)
-        val workouts = combine(dao.observeWorkoutDays(fromDay), dao.observeWorkoutNewest(), dao.observeWorkoutOrigins(), ::Triple)
+        val workouts =
+            combine(
+                combine(dao.observeWorkoutDays(fromDay), dao.observeWorkoutNewest(), dao.observeWorkoutOrigins(), ::Triple),
+                dao.observeWorkoutTypes(),
+                ::Pair
+            )
         return combine(availabilities, metrics, sleep, workouts, workoutsGranted) {
                 availability,
                 (days, newest, origins),
                 sleepRows,
-                workoutRows,
+                (workoutRows, workoutTypes),
                 workoutAccess
             ->
             val metricRows =
@@ -64,6 +70,7 @@ internal class DiagnosticsObserver(private val dao: DiagnosticsDao, private val 
                 }
             metricRows +
                 row(DiagnosticsSubject.Exercise, exerciseAvailability, workoutRows.first, workoutRows.second, workoutRows.third)
+                    .copy(exerciseTypes = workoutTypes.map { ExerciseTypeCount(it.code, it.count) })
         }.distinctUntilChanged()
     }
 

@@ -31,6 +31,7 @@
     </plurals>
     <string name="diagnostics_newest">Newest record: %1$s, %2$s</string>
     <string name="diagnostics_newest_none">Newest record: none saved</string>
+    <string name="diagnostics_exercise_types">Exercise type codes (workouts): %s</string>
     <string name="diagnostics_writers">Written by: %s</string>
     <string name="diagnostics_writers_none">Written by: no one yet</string>
 

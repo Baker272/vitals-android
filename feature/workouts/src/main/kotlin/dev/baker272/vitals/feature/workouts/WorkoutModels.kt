@@ -27,6 +27,8 @@ data class WorkoutDay(val label: DayLabel, val dateText: String, val workouts: L
 /** The figures a workout can carry. A figure the source did not write is left out, never shown as zero. */
 enum class WorkoutStatKind {
     DISTANCE,
+    PACE,
+    SPEED,
     ACTIVE_CALORIES,
     AVERAGE_HEART_RATE,
     MAX_HEART_RATE
@@ -35,10 +37,26 @@ enum class WorkoutStatKind {
 /** One labelled figure. */
 data class WorkoutStat(val kind: WorkoutStatKind, val text: String)
 
+/** How a workout's length sits against the owner's other workouts of the same kind. Describes only, never judges. */
+enum class ComparisonDirection {
+    LONGER,
+    SHORTER,
+    SIMILAR
+}
+
+/**
+ * A workout's duration against the average of the owner's other workouts of the same category.
+ *
+ * @property difference how far apart they are, for example "4 min". Empty when [direction] is [ComparisonDirection.SIMILAR].
+ * @property usual the average duration of the others, for example "19 min".
+ */
+data class WorkoutComparison(val direction: ComparisonDirection, val difference: String, val usual: String)
+
 /**
  * One workout in full.
  *
  * @property timeRange for example "6:00 pm to 6:30 pm".
+ * @property comparison null when there are too few other workouts of the same category to compare with.
  * @property source the app that wrote the workout, never a device.
  */
 data class WorkoutDetail(
@@ -49,6 +67,7 @@ data class WorkoutDetail(
     val timeRange: String,
     val duration: String,
     val stats: List<WorkoutStat>,
+    val comparison: WorkoutComparison?,
     val source: String
 )
 
