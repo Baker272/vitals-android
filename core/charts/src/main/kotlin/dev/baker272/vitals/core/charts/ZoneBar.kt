@@ -50,7 +50,7 @@ fun ZoneBar(breakdown: ZoneBreakdown, modifier: Modifier = Modifier) {
                 val width = if (total > 0f) slice.duration.toMillis() / total * size.width else 0f
                 if (width > 0f) {
                     drawRoundRect(
-                        accent.copy(alpha = MIN_ALPHA + ALPHA_STEP * i),
+                        accent.copy(alpha = (MIN_ALPHA + ALPHA_STEP * i).coerceAtMost(1f)),
                         Offset(left, 0f),
                         Size((width - gap).coerceAtLeast(1f), size.height),
                         corner
@@ -65,7 +65,7 @@ fun ZoneBar(breakdown: ZoneBreakdown, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${slice.label}, ${slice.rangeText}", style = MaterialTheme.typography.bodyMedium)
+                Text(slice.line, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     if (slice.duration.isZero) "None" else SleepText.duration(slice.duration),
                     style = MaterialTheme.typography.bodyMedium,

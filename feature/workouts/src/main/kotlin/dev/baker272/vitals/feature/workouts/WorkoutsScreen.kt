@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.baker272.vitals.core.charts.HeartRateTimeline
+import dev.baker272.vitals.core.charts.ZoneBar
 import dev.baker272.vitals.core.designsystem.component.EmptyState
 import dev.baker272.vitals.core.designsystem.component.HeroPanel
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
@@ -189,6 +191,7 @@ private fun WorkoutDetailBody(detail: WorkoutDetail, updatedText: String, topIns
             detail.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
         }
         detail.comparison?.let { ComparisonCard(detail.category, it) }
+        detail.heartRate?.let { HeartRateSection(it) }
         if (updatedText.isNotEmpty()) LastUpdatedStamp(updatedText, originText = detail.source)
     }
 }
@@ -221,6 +224,29 @@ private fun StatTiles(stats: List<WorkoutStat>) {
             }
         }
         if (stats.size % STAT_TILE_COLUMNS == 1) Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun HeartRateSection(heartRate: WorkoutHeartRate) {
+    val spacing = VitalsTheme.spacing
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            Text(
+                stringResource(R.string.heart_rate_heading),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() }
+            )
+            HeartRateTimeline(heartRate.trace)
+            Text(
+                stringResource(if (heartRate.byZones) R.string.heart_rate_zones_heading else R.string.heart_rate_bands_heading),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() }
+            )
+            ZoneBar(heartRate.zones)
+        }
     }
 }
 

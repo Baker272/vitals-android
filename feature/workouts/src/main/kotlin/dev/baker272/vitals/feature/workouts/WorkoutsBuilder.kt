@@ -1,17 +1,23 @@
 package dev.baker272.vitals.feature.workouts
 
+import dev.baker272.vitals.core.charts.HeartRateTrace
+import dev.baker272.vitals.core.charts.ZoneBreakdown
 import dev.baker272.vitals.core.common.OriginText
 import dev.baker272.vitals.core.common.TimeText
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.common.pace
 import dev.baker272.vitals.core.common.speed
+import dev.baker272.vitals.core.model.HeartRateBands
+import dev.baker272.vitals.core.model.HeartRateBucket
 import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.core.model.WorkoutCategory
+import dev.baker272.vitals.core.model.WorkoutHeartRatePoint
 import dev.baker272.vitals.core.model.WorkoutSession
 import java.time.Duration
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToLong
 
@@ -20,13 +26,23 @@ internal class WorkoutsBuilder(private val today: LocalDate, private val text: V
     /**
      * @param workouts newest first, as the repository returns them.
      * @param selectedId the workout the owner opened, or null.
+     * @param heartRate readings for the workout shown in the detail pane.
+     * @param maxHeartRate the owner's max heart rate when they have set one, which turns bands into zones.
      */
-    fun build(workouts: List<WorkoutSession>, selectedId: String?, updatedText: String, allowed: Boolean = true): WorkoutsUiState {
+    @Suppress("LongParameterList")
+    fun build(
+        workouts: List<WorkoutSession>,
+        selectedId: String?,
+        updatedText: String,
+        allowed: Boolean = true,
+        heartRate: List<WorkoutHeartRatePoint> = emptyList(),
+        maxHeartRate: Double? = null
+    ): WorkoutsUiState {
         if (!allowed || workouts.isEmpty()) return if (allowed) WorkoutsUiState.Empty else WorkoutsUiState.NotPermitted
         val chosen = workouts.firstOrNull { it.sourceId == selectedId }
         return WorkoutsUiState.Ready(
             days = workouts.groupBy { it.start.localDate }.map { (date, list) -> day(date, list) },
-            selected = detail(chosen ?: workouts.first(), workouts),
+            selected = detail(chosen ?: workouts.first(), workouts).copy(heartRate = heartRate(heartRate, maxHeartRate)),
             detailOpen = chosen != null,
             updatedText = updatedText
         )
@@ -76,6 +92,17 @@ internal class WorkoutsBuilder(private val today: LocalDate, private val text: V
         )
     }
 
+    /** The line and bands for [points], or null when there are fewer than two readings to draw. */
+    private fun heartRate(points: List<WorkoutHeartRatePoint>, maxHeartRate: Double?): WorkoutHeartRate? {
+        val trace = HeartRateTrace.of(points)
+        if (points.size < MIN_HEART_RATE_POINTS || trace.isEmpty) return null
+        val buckets = points.filter { it.bpm.isFinite() && it.bpm > 0.0 }.map {
+            HeartRateBucket(lowBpm = (floor(it.bpm / BUCKET_BPM) * BUCKET_BPM).toInt(), seconds = STEP_SECONDS)
+        }
+        val bands = HeartRateBands.split(buckets, maxHeartRate)
+        return WorkoutHeartRate(trace, ZoneBreakdown.fromBands(bands), byZones = bands.any { it.zone != null })
+    }
+
     /** Pace for walking, running and hiking, speed for cycling, and nothing for anything else or without a distance. */
     private fun paceOrSpeed(workout: WorkoutSession): WorkoutStat? {
         val meters = workout.distanceMeters?.takeIf { it > 0.0 } ?: return null
@@ -114,6 +141,9 @@ internal class WorkoutsBuilder(private val today: LocalDate, private val text: V
 
     private companion object {
         const val MIN_OTHERS = 3
+        const val MIN_HEART_RATE_POINTS = 2
+        const val BUCKET_BPM = 5
+        const val STEP_SECONDS = 10L
         const val SIMILAR_FLOOR_SECONDS = 120
         const val SIMILAR_SHARE = 0.1
     }

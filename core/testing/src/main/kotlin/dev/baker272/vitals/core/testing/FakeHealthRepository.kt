@@ -10,6 +10,7 @@ import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.RecordDiagnostics
 import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.SyncStatus
+import dev.baker272.vitals.core.model.WorkoutHeartRatePoint
 import dev.baker272.vitals.core.model.WorkoutSession
 import dev.baker272.vitals.data.repository.DailySeriesBuilder
 import dev.baker272.vitals.data.repository.HealthRepository
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.map
  * In-memory [HealthRepository] for feature tests, screenshots and emulator runs. Emits from [dataset] and updates whenever a
  * test changes it, [granted] or [syncStatus].
  */
+@Suppress("TooManyFunctions")
 class FakeHealthRepository(
     dataset: SyntheticDataset = SyntheticDatasets.normal(),
     granted: Set<MetricId> = MetricId.entries.toSet(),
@@ -35,6 +37,9 @@ class FakeHealthRepository(
 
     /** Metrics with read access. Remove one to simulate a revoked permission. */
     val granted = MutableStateFlow(granted)
+
+    /** Heart rate readings returned for every workout. Empty by default. */
+    val workoutHeartRate = MutableStateFlow<List<WorkoutHeartRatePoint>>(emptyList())
 
     /** Whether workouts may be read. Set false to simulate a revoked workout permission. */
     val workoutsGranted = MutableStateFlow(true)
@@ -76,6 +81,8 @@ class FakeHealthRepository(
         }
 
     override fun observeWorkoutsAllowed(): Flow<Boolean> = workoutsGranted
+
+    override fun observeWorkoutHeartRate(workoutSourceId: String): Flow<List<WorkoutHeartRatePoint>> = workoutHeartRate
 
     override fun observeAvailability(): Flow<Map<MetricId, MetricAvailability>> = combine(dataset, granted) { data, allowed ->
         val present = data.measurements.mapTo(mutableSetOf()) { it.metric }

@@ -47,6 +47,9 @@
     <string name="comparison_shorter">About %1$s shorter than your usual. They average %2$s.</string>
     <string name="comparison_similar">About the same as your usual. They average %1$s.</string>
 
+    <string name="heart_rate_heading">Heart rate during the workout</string>
+    <string name="heart_rate_zones_heading">Time in each zone</string>
+    <string name="heart_rate_bands_heading">Time at each heart rate</string>
     <string name="info_what">One recorded workout. Figures the source did not write, such as heart rate, are left out rather than shown as zero.</string>
     <string name="info_how">Duration is the time from start to end. Distance, active calories and heart rate are the totals the writing app stored with the workout. Pace and speed are that distance over the duration. The comparison is against the average duration of your other workouts of the same kind that Vitals has loaded.</string>
 </resources>

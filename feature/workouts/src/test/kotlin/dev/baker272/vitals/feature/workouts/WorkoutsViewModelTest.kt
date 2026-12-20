@@ -3,10 +3,12 @@ package dev.baker272.vitals.feature.workouts
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.common.UnitSystem
+import dev.baker272.vitals.core.model.WorkoutHeartRatePoint
 import dev.baker272.vitals.core.testing.FakeHealthRepository
 import dev.baker272.vitals.core.testing.FakeSettingsStore
 import dev.baker272.vitals.core.testing.SyntheticDatasets
 import java.time.Clock
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -77,5 +79,20 @@ class WorkoutsViewModelTest {
         repository.workoutsGranted.value = false
 
         assertThat(viewModel(repository).loaded()).isEqualTo(WorkoutsUiState.NotPermitted)
+    }
+
+    @Test
+    fun `heart rate for the shown workout reaches the detail`() = runTest {
+        val repository = FakeHealthRepository()
+        repository.workoutHeartRate.value = (0..20).map { WorkoutHeartRatePoint(Duration.ofSeconds(it * 10L), 100.0 + it) }
+
+        val state = viewModel(repository).loaded() as WorkoutsUiState.Ready
+
+        assertThat(state.selected.heartRate).isNotNull()
+    }
+
+    @Test
+    fun `no readings means no heart rate section`() = runTest {
+        assertThat((viewModel().loaded() as WorkoutsUiState.Ready).selected.heartRate).isNull()
     }
 }
