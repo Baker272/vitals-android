@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.ColumnCartesianLayerMarkerTarget
+import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMarkerTarget
 import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
@@ -59,7 +61,7 @@ import java.util.Locale
 private val DefaultChartHeight: Dp = 220.dp
 
 /** Epoch day of the first point, stored in the model so axis and marker labels always match the model being drawn. */
-private val StartDayKey = ExtraStore.Key<Long>()
+internal val StartDayKey = ExtraStore.Key<Long>()
 private val TickStepKey = ExtraStore.Key<Double>()
 private val BAR_WIDTH: Dp = 6.dp
 private val POINT_SIZE: Dp = 6.dp
@@ -84,6 +86,10 @@ fun MetricChart(
     modifier: Modifier = Modifier,
     locale: Locale = Locale.getDefault()
 ) {
+    // Callers usually pass a fresh lambda on every recomposition. Keying chart objects on it would rebuild the chart, its
+    // axes and its marker each time, so everything below sees one stable function that forwards to the latest lambda.
+    val latestFormat by rememberUpdatedState(formatValue)
+    val format = remember { { value: Double -> latestFormat(value) } }
     val summary = remember(descriptor.label, data, formatValue, locale) {
         ChartText.summary(descriptor.label, data, formatValue, locale)
     }
@@ -107,22 +113,24 @@ fun MetricChart(
         if (useBars) rememberBarLayer(data) else rememberLineLayer(data),
         startAxis = VerticalAxis.rememberStart(
             label = axisLabel,
-            valueFormatter = CartesianValueFormatter { _, value, _ -> formatValue(value) },
+            valueFormatter = remember(format) { CartesianValueFormatter { _, value, _ -> format(value) } },
             itemPlacer = remember { VerticalAxis.ItemPlacer.step(step = { it.getOrNull(TickStepKey) }) }
         ),
         bottomAxis = HorizontalAxis.rememberBottom(
             label = axisLabel,
-            valueFormatter = CartesianValueFormatter { context, value, _ ->
-                ChartText.dayAt(context.model.extraStore.getOrNull(StartDayKey), value, locale)
+            valueFormatter = remember(locale) {
+                CartesianValueFormatter { context, value, _ ->
+                    ChartText.dayAt(context.model.extraStore.getOrNull(StartDayKey), value, locale)
+                }
             }
         ),
-        marker = rememberScrubMarker(formatValue, locale),
+        marker = rememberScrubMarker(format, locale),
         decorations = listOfNotNull(rememberUsualRangeBand(data.usualRange))
     )
     CartesianChartHost(
         chart = chart,
         modelProducer = producer,
-        modifier = sized.chartSemantics(summary, data, formatValue, locale),
+        modifier = sized.chartSemantics(summary, data, format, locale),
         scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
     )
 }
@@ -205,24 +213,10 @@ private class UnderLayersBand(private val range: UsualRange, private val box: Sh
 }
 
 @Composable
-private fun rememberScrubMarker(formatValue: (Double) -> String, locale: Locale) = rememberDefaultCartesianMarker(
-    label = rememberTextComponent(TextStyle(color = MaterialTheme.colorScheme.onSurface)),
-    valueFormatter = { context, targets ->
-        val target = targets.firstOrNull()
-        val value = target?.let(::markedValue)
-        val start = context.model.extraStore.getOrNull(StartDayKey)
-        if (target == null || value == null || start == null) {
-            ChartText.NO_DATA_MARK
-        } else {
-            ChartText.scrub(ChartPoint(LocalDate.ofEpochDay(start + target.x.toLong()), value), formatValue, locale)
-        }
-    }
-)
-
-private fun markedValue(target: CartesianMarker.Target): Double? = when (target) {
-    is LineCartesianLayerMarkerTarget -> target.points.firstOrNull()?.entry?.y
-    is ColumnCartesianLayerMarkerTarget -> target.columns.firstOrNull()?.entry?.y
-    else -> null
+private fun rememberScrubMarker(formatValue: (Double) -> String, locale: Locale): CartesianMarker {
+    val label = rememberTextComponent(TextStyle(color = MaterialTheme.colorScheme.onSurface))
+    val valueFormatter = remember(formatValue, locale) { scrubFormatter(formatValue, locale) }
+    return rememberDefaultCartesianMarker(label = label, valueFormatter = valueFormatter)
 }
 
 /**
