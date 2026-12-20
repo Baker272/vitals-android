@@ -39,6 +39,14 @@ object DatabaseModule {
     @Provides
     fun workoutDao(db: VitalsDatabase) = db.workoutDao()
 
+    /** Workout heart rate DAO. */
+    @Provides
+    fun workoutHeartRateDao(db: VitalsDatabase) = db.workoutHeartRateDao()
+
+    /** Daily heart rate histogram DAO. */
+    @Provides
+    fun heartRateHistogramDao(db: VitalsDatabase) = db.heartRateHistogramDao()
+
     /** Sync state DAO. */
     @Provides
     fun syncStateDao(db: VitalsDatabase) = db.syncStateDao()
