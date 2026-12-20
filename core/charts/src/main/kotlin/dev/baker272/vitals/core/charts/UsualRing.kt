@@ -38,8 +38,7 @@ private val KeyRowGap = 16.dp
 private const val OUTER_THICKNESS_SHARE = 0.09f
 private const val INNER_THICKNESS_SHARE = 0.05f
 private const val INNER_INSET_SHARE = 0.02f
-private const val USUAL_ALPHA = 0.3f
-private const val DRAW_IN_MILLIS = 800
+private const val USUAL_ALPHA = 0.45f
 private const val MAX_CENTER_FONT_SCALE = 1.3f
 private const val START_ANGLE = -90f
 private const val FULL_TURN = 360f
@@ -77,8 +76,7 @@ data class UsualRingContent(
  */
 @Composable
 fun UsualRing(content: UsualRingContent, modifier: Modifier = Modifier) {
-    val progress = remember(content) { Animatable(0f) }
-    LaunchedEffect(content) { progress.animateTo(1f, tween(DRAW_IN_MILLIS, easing = FastOutSlowInEasing)) }
+    val progress = rememberDrawIn(content.summary)
     val fractions = remember(content) { DonutGeometry.ringFractions(content.value, content.usualLow, content.usualHigh) }
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val accent = MaterialTheme.colorScheme.primary

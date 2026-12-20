@@ -1,6 +1,7 @@
 package dev.baker272.vitals.core.charts
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -20,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.baker272.vitals.core.designsystem.motion.rememberMotionEnabled
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 
 private val DonutSize = 200.dp
@@ -43,9 +46,9 @@ private const val HIT_INNER_SHARE = 0.75f
 private const val SELECTED_GROWTH = 1.25f
 private const val DRAW_IN_MILLIS = 800
 private const val MAX_CENTER_FONT_SCALE = 1.3f
-private const val SOFT_ALPHA = 0.4f
-private const val MID_ALPHA = 0.7f
-private const val QUIET_ALPHA = 0.35f
+private const val SOFT_ALPHA = 0.55f
+private const val MID_ALPHA = 0.8f
+private const val QUIET_ALPHA = 0.5f
 private const val START_ANGLE = -90f
 private const val FULL_TURN = 360f
 private const val CENTER_SHARE = 0.6f
@@ -60,9 +63,9 @@ private val LegendRowMinHeight = 32.dp
  */
 @Composable
 fun DonutChart(content: DonutContent, modifier: Modifier = Modifier) {
-    var selected by remember(content) { mutableStateOf<Int?>(null) }
-    val progress = remember(content) { Animatable(0f) }
-    LaunchedEffect(content) { progress.animateTo(1f, tween(DRAW_IN_MILLIS, easing = FastOutSlowInEasing)) }
+    // Keyed on the summary text so the saved state follows the data, and survives fold, unfold and rotation.
+    var selected by rememberSaveable(content.summary) { mutableStateOf<Int?>(null) }
+    val progress = rememberDrawIn(content.summary)
     val arcs = remember(content) { DonutGeometry.arcs(content.slices) }
     val colors = content.slices.map { toneColor(it.tone) }
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -87,7 +90,9 @@ fun DonutChart(content: DonutContent, modifier: Modifier = Modifier) {
                 val inset = thickness * SELECTED_GROWTH / 2f
                 val topLeft = Offset(inset, inset)
                 val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
-                drawArc(track, 0f, FULL_TURN, false, topLeft, arcSize, style = Stroke(thickness))
+                // Slices cover the whole turn, so the track only shows when there is nothing to draw. The gaps between slices
+                // stay the page background.
+                if (arcs.isEmpty()) drawArc(track, 0f, FULL_TURN, false, topLeft, arcSize, style = Stroke(thickness))
                 arcs.forEach { arc ->
                     val width = if (arc.index == selected) thickness * SELECTED_GROWTH else thickness
                     drawArc(
@@ -150,12 +155,30 @@ private fun Legend(slices: List<DonutSlice>, colors: List<Color>) {
     }
 }
 
+/**
+ * The draw-in progress, 0 to 1. It plays once per [key]: the played flag is saved, so a fold, rotation or coming back to the
+ * screen shows the finished ring, and so does turning system animations off.
+ */
+@Composable
+internal fun rememberDrawIn(key: String): Animatable<Float, AnimationVector1D> {
+    val enabled = rememberMotionEnabled()
+    var played by rememberSaveable(key) { mutableStateOf(false) }
+    val progress = remember(key, enabled, played) { Animatable(if (played || !enabled) 1f else 0f) }
+    LaunchedEffect(progress) {
+        if (!played && enabled) {
+            progress.animateTo(1f, tween(DRAW_IN_MILLIS, easing = FastOutSlowInEasing))
+            played = true
+        }
+    }
+    return progress
+}
+
 /** Theme color for a [DonutTone]. */
 @Composable
 internal fun toneColor(tone: DonutTone): Color {
     val accent = MaterialTheme.colorScheme.primary
     return when (tone) {
-        DonutTone.QUIET -> MaterialTheme.colorScheme.outline.copy(alpha = QUIET_ALPHA)
+        DonutTone.QUIET -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = QUIET_ALPHA)
         DonutTone.SOFT -> accent.copy(alpha = SOFT_ALPHA)
         DonutTone.MID -> accent.copy(alpha = MID_ALPHA)
         DonutTone.STRONG -> accent
