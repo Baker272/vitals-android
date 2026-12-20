@@ -27,7 +27,8 @@ class FakeHealthRepository(
     dataset: SyntheticDataset = SyntheticDatasets.normal(),
     granted: Set<MetricId> = MetricId.entries.toSet(),
     syncStatus: SyncStatus = SyncStatus.Idle(lastSuccess = null),
-    override val extraMetrics: Set<MetricId> = emptySet()
+    /** Samsung-only metrics this fake build carries. Empty, like every release build. */
+    override var extraMetrics: Set<MetricId> = emptySet()
 ) : HealthRepository {
     /** Records shown. Set it to switch datasets mid-test. */
     val dataset = MutableStateFlow(dataset)
@@ -37,9 +38,6 @@ class FakeHealthRepository(
 
     /** Whether workouts may be read. Set false to simulate a revoked workout permission. */
     val workoutsGranted = MutableStateFlow(true)
-
-    /** Samsung-only metrics this fake build carries. Empty, like every release build. */
-    override var extraMetrics: Set<MetricId> = emptySet()
 
     private val status = MutableStateFlow(syncStatus)
 
