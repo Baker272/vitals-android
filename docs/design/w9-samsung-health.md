@@ -55,7 +55,7 @@ Owner: W1 (data layer). Approved by the lead 2026-12-20 with W8's early conditio
 - Kept: counts, newest time, writer app ids, field presence and the **device type only** (`DeviceGroup` or `AccessoryType` name). Device names, models, ids and seeds are dropped where they are read (A2). Errors keep only the exception class name. Nothing is logged.
 - Reports: the private report is copied with the clipboard's sensitive flag and goes to the private project files. The public summary uses buckets, has no times or device details, and turns unknown writers into "other app".
 - Build: `scripts/cloud-build-samsung-audit.sh` checks the AAR's sha256, copies it in, and builds `:app:assembleDebug -Pvitals.samsungHealth.enabled=true` (gradle.properties is not changed). It runs the permission and queries check, refuses to stage the APK unless the application id ends in `.debug` and the signer is not the release key, stages it to the private `vitals/audit/` folder with its sha256, and removes the AAR on exit.
-- On-device proof (A3): the audit build has INTERNET removed like every build. A completed audit run on Devin's phone shows that the SDK reads without network access. If the SDK fails without INTERNET, the run records the error class and the gate stays closed.
+- On-device proof (A3): the audit build has INTERNET removed like every build. **Met 2026-12-19:** the owner's audit run read all 12 types without error, so the SDK reads without network access. Results: `docs/audit/samsung-health-audit.md`.
 - Devin uninstalls the audit build when the audit is done, the same as the HC audit build.
 
 ## Model and cache (after the audit)

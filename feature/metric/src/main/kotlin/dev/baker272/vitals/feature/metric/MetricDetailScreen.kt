@@ -1,5 +1,6 @@
 package dev.baker272.vitals.feature.metric
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,10 +109,13 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                     InfoBubble(infoContent(content))
                 }
                 HeadlineBlock(content.headline, content.metric.hue())
-                content.dayChart?.let { DayChartView(it) }
-                content.chart?.let {
-                    val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
-                    MetricChart(descriptor, it, formatValue)
+                // The Day circle and the Week or Month chart differ in height, so the slot eases between them instead of snapping.
+                Column(Modifier.animateContentSize()) {
+                    content.dayChart?.let { DayChartView(it) }
+                    content.chart?.let {
+                        val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
+                        MetricChart(descriptor, it, formatValue)
+                    }
                 }
             }
         },

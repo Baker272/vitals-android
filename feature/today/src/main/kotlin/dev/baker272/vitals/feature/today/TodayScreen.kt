@@ -126,6 +126,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
     val title = stringResource(card.id.titleRes())
     val summary = cardSummary(card, title)
     val openLabel = stringResource(R.string.open_card)
+    val trendColor = if (hero) VitalsTheme.colors.onHero else VitalsTheme.colors.hue(card.id.hue())
     // Value cards are filled with their metric hue, so muted text uses the on-fill color to keep AA contrast.
     val mutedColor = if (hero) VitalsTheme.colors.onHero else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
@@ -164,7 +165,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
                         .semantics(mergeDescendants = true) { contentDescription = summary },
                 verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
             ) {
-                Box(Modifier.clearAndSetSemantics { }) { CardBody(card, hero, mutedColor) }
+                Box(Modifier.clearAndSetSemantics { }) { CardBody(card, mutedColor, trendColor) }
             }
         }
     }
@@ -172,7 +173,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
 }
 
 @Composable
-private fun CardBody(card: TodayCard, hero: Boolean, mutedColor: Color) {
+private fun CardBody(card: TodayCard, mutedColor: Color, trendColor: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)) {
         when (val content = card.content) {
             is CardContent.Value -> {
@@ -213,17 +214,7 @@ private fun CardBody(card: TodayCard, hero: Boolean, mutedColor: Color) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 card.drift?.let { StatusPill(it.kind.toStatus()) }
                 Spacer(Modifier.weight(1f))
-                card.trend?.let {
-                    if (hero) {
-                        Sparkline(
-                            it,
-                            lineColor = VitalsTheme.colors.onHero,
-                            bandColor = VitalsTheme.colors.onHero.copy(alpha = HERO_BAND_ALPHA)
-                        )
-                    } else {
-                        Sparkline(it, lineColor = VitalsTheme.colors.hue(card.id.hue()))
-                    }
-                }
+                card.trend?.let { Sparkline(it, lineColor = trendColor) }
             }
         }
     }
@@ -236,7 +227,6 @@ private fun Muted(text: String) {
 
 private val CARD_MIN_WIDTH = 300.dp
 private val HUE_DOT = 12.dp
-private const val HERO_BAND_ALPHA = 0.18f
 
 private val PreviewState = TodayUiState(
     dateText = "Tue 8 Dec",
