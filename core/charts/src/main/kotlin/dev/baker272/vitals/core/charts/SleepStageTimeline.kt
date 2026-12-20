@@ -22,22 +22,20 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.baker272.vitals.core.designsystem.theme.SleepStageHue
+import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import java.util.Locale
 
 private val LaneHeight: Dp = 36.dp
 private val LabelWidth: Dp = 72.dp
 private val BarCorner: Dp = 4.dp
-private const val DEEP_ALPHA = 1f
-private const val LIGHT_ALPHA = 0.55f
-private const val REM_ALPHA = 0.8f
-private const val AWAKE_ALPHA = 0.5f
 private const val BAR_HEIGHT_SHARE = 0.6f
 
 /**
  * One night of sleep as a stage timeline: a lane per stage, with bars where that stage lasted.
  *
  * Only lanes that have data are drawn. A session with no stage detail is a single "Asleep" lane. Colors come from the
- * theme: sleeping stages are tones of the accent, awake is a neutral outline tone. The lane label carries the meaning,
+ * theme: each stage has its own hue from the theme tokens. The lane label carries the meaning,
  * so color is never the only signal. The whole timeline is one TalkBack node carrying [SleepText.summary].
  */
 @Composable
@@ -81,11 +79,11 @@ private fun LaneRow(lane: SleepLane, bars: List<SleepBar>) {
 
 @Composable
 private fun laneColor(lane: SleepLane): Color {
-    val accent = MaterialTheme.colorScheme.primary
+    val colors = VitalsTheme.colors
     return when (lane) {
-        SleepLane.DEEP, SleepLane.ASLEEP -> accent.copy(alpha = DEEP_ALPHA)
-        SleepLane.REM -> accent.copy(alpha = REM_ALPHA)
-        SleepLane.LIGHT -> accent.copy(alpha = LIGHT_ALPHA)
-        SleepLane.AWAKE -> MaterialTheme.colorScheme.outline.copy(alpha = AWAKE_ALPHA)
+        SleepLane.DEEP, SleepLane.ASLEEP -> colors.stage(SleepStageHue.DEEP)
+        SleepLane.REM -> colors.stage(SleepStageHue.REM)
+        SleepLane.LIGHT -> colors.stage(SleepStageHue.LIGHT)
+        SleepLane.AWAKE -> colors.stage(SleepStageHue.AWAKE)
     }
 }
