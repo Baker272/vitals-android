@@ -48,7 +48,8 @@ import kotlinx.coroutines.launch
 /**
  * Debug-only screen for the W1 data availability audit. Lists what Health Connect holds and copies two reports to the
  * clipboard: a private one with exact counts and times, and an anonymized one for the public repository.
- * Also serves as the Health Connect permissions rationale in debug builds.
+ * Also serves as the Health Connect permissions rationale in debug builds. Holds the Samsung Health Tier 2 audit too,
+ * which only runs in a debug build made with the SDK and Tier 2 switched on.
  */
 class AuditActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,6 +114,8 @@ private fun AuditScreen(auditor: HealthConnectAuditor, showRationale: Boolean) {
         if (running) CircularProgressIndicator()
 
         result?.let { audit -> AuditResults(audit) }
+
+        SamsungAuditSection()
     }
 }
 
@@ -163,7 +166,7 @@ private fun AuditList(audit: AuditResult) {
 }
 
 /** Copies [text] and marks it sensitive so the system clipboard preview does not show it. */
-private fun copy(context: Context, label: String, text: String) {
+internal fun copy(context: Context, label: String, text: String) {
     val clip = ClipData.newPlainText(label, text)
     clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
