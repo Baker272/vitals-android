@@ -222,10 +222,20 @@ interface WorkoutHeartRateDao {
     @Query("DELETE FROM workout_hr_sample WHERE workout_id IN (SELECT id FROM workout WHERE source = :source)")
     suspend fun deleteAll(source: String)
 
+    /** Bins of every cached workout with [sourceId], from any source, with the source of each, in time order. */
+    @Query(
+        "SELECT w.source AS source, s.offset_s AS offset_s, s.bpm AS bpm FROM workout_hr_sample s " +
+            "JOIN workout w ON w.id = s.workout_id WHERE w.source_id = :sourceId ORDER BY s.offset_s"
+    )
+    fun observeBySourceId(sourceId: String): Flow<List<SourcedHeartRateBin>>
+
     /** Bins of one workout by row id, in time order. */
     @Query("SELECT * FROM workout_hr_sample WHERE workout_id = :workoutId ORDER BY offset_s")
     fun observe(workoutId: String): Flow<List<WorkoutHeartRateSampleEntity>>
 }
+
+/** One workout heart rate bin with the source of its workout. */
+data class SourcedHeartRateBin(val source: String, @ColumnInfo(name = "offset_s") val offsetSeconds: Int, val bpm: Double)
 
 /** Daily time in each heart rate bucket, per source. */
 @Dao
