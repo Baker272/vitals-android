@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.core.model.HeartRateBand
 import java.time.Duration
 import java.util.Locale
 import org.junit.Rule
@@ -70,7 +71,24 @@ class DonutScreenshotTest {
     private fun Gallery(width: Int) {
         val format: (Double) -> String = { "%,.0f".format(Locale.US, it) }
         val ring = UsualRingContent("Steps today", 7420.0, 6200.0, 8600.0, "7,420", "steps so far", "Usual range 6,200 to 8,600")
-        val heart = DonutSlices.heartRateDay(Duration.ofHours(8), Duration.ofHours(4), Duration.ofMinutes(90), Duration.ofMinutes(25))
+        val zoned = DonutSlices.heartRateBands(
+            listOf(
+                HeartRateBand(null, 95, null, Duration.ofHours(8)),
+                HeartRateBand(95, 114, 1, Duration.ofHours(4)),
+                HeartRateBand(114, 133, 2, Duration.ofMinutes(90)),
+                HeartRateBand(133, 152, 3, Duration.ofMinutes(25)),
+                HeartRateBand(152, 171, 4, Duration.ofMinutes(10))
+            )
+        )
+        val plain = DonutSlices.heartRateBands(
+            listOf(
+                HeartRateBand(null, 60, null, Duration.ofHours(2)),
+                HeartRateBand(60, 80, null, Duration.ofHours(8)),
+                HeartRateBand(80, 100, null, Duration.ofHours(3)),
+                HeartRateBand(100, 120, null, Duration.ofMinutes(60)),
+                HeartRateBand(120, 140, null, Duration.ofMinutes(20))
+            )
+        )
         val parts = DonutSlices.partsOfDay("Steps today", "steps", PartsOfDay(2800.0, 3600.0, 1020.0), format)
         Column(
             Modifier.size(width.dp, GALLERY_HEIGHT.dp).background(MaterialTheme.colorScheme.background).padding(16.dp),
@@ -78,7 +96,8 @@ class DonutScreenshotTest {
         ) {
             UsualRing(ring)
             DonutChart(parts)
-            DonutChart(heart)
+            DonutChart(zoned)
+            DonutChart(plain)
             DonutChart(DonutSlices.sleep(ChartFixtures.sleep))
         }
     }
@@ -86,7 +105,7 @@ class DonutScreenshotTest {
     private companion object {
         const val COVER_WIDTH = 360
         const val MAIN_WIDTH = 840
-        const val GALLERY_HEIGHT = 2300
+        const val GALLERY_HEIGHT = 2900
         const val ANIMATION_SETTLE_MS = 2_000L
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.baker272.vitals.core.designsystem.motion.rememberMotionEnabled
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 
 private val DonutSize = 200.dp
@@ -46,9 +47,8 @@ private const val HIT_INNER_SHARE = 0.75f
 private const val SELECTED_GROWTH = 1.25f
 private const val DRAW_IN_MILLIS = 800
 private const val MAX_CENTER_FONT_SCALE = 1.3f
-private const val SOFT_ALPHA = 0.55f
-private const val MID_ALPHA = 0.8f
-private const val QUIET_ALPHA = 0.5f
+private const val RAMP_MIN_ALPHA = 0.35f
+private const val NEUTRAL_ALPHA = 0.5f
 private const val START_ANGLE = -90f
 private const val FULL_TURN = 360f
 private const val CENTER_SHARE = 0.6f
@@ -67,7 +67,7 @@ fun DonutChart(content: DonutContent, modifier: Modifier = Modifier) {
     var selected by rememberSaveable(content.summary) { mutableStateOf<Int?>(null) }
     val progress = rememberDrawIn(content.summary)
     val arcs = remember(content) { DonutGeometry.arcs(content.slices) }
-    val colors = content.slices.map { toneColor(it.tone) }
+    val colors = content.slices.map { sliceColor(it.color) }
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = content.summary }) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(DonutSize), contentAlignment = Alignment.Center) {
@@ -173,15 +173,21 @@ internal fun rememberDrawIn(key: String): Animatable<Float, AnimationVector1D> {
     return progress
 }
 
-/** Theme color for a [DonutTone]. */
+/** Theme color for a [SliceColor]. */
 @Composable
-internal fun toneColor(tone: DonutTone): Color {
-    val accent = MaterialTheme.colorScheme.primary
-    return when (tone) {
-        DonutTone.QUIET -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = QUIET_ALPHA)
-        DonutTone.SOFT -> accent.copy(alpha = SOFT_ALPHA)
-        DonutTone.MID -> accent.copy(alpha = MID_ALPHA)
-        DonutTone.STRONG -> accent
-        DonutTone.DRIFT -> VitalsTheme.colors.drift
+internal fun sliceColor(color: SliceColor): Color {
+    val colors = VitalsTheme.colors
+    return when (color) {
+        is SliceColor.Category -> colors.categorical[color.index.mod(colors.categorical.size)]
+
+        is SliceColor.Stage -> colors.stage(color.stage)
+
+        is SliceColor.Ramp ->
+            colors.hue(MetricHue.HEART_RATE).copy(
+                alpha =
+                    RAMP_MIN_ALPHA + (1f - RAMP_MIN_ALPHA) * color.step / (color.steps - 1).coerceAtLeast(1)
+            )
+
+        SliceColor.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = NEUTRAL_ALPHA)
     }
 }

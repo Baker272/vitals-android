@@ -6,11 +6,13 @@ import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DailyValue
 import dev.baker272.vitals.core.model.DataOrigin
+import dev.baker272.vitals.core.model.HeartRateBand
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.RecordTime
 import dev.baker272.vitals.core.model.RecordingMethod
 import dev.baker272.vitals.domain.insights.DriftStatus
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -210,5 +212,31 @@ class MetricContentBuilderTest {
         val week = ready(builder(MetricId.STEPS).build(MetricRange.WEEK, series(MetricId.STEPS) { 8000.0 }, emptyList(), ""))
         assertThat(week.dayChart).isNull()
         assertThat(week.chart).isNotNull()
+    }
+
+    private fun hrDonut(bands: List<HeartRateBand>): DayChart? = ready(
+        builder(MetricId.HEART_RATE).build(MetricRange.DAY, series(MetricId.HEART_RATE) { 62.0 }, emptyList(), "", bands)
+    ).dayChart
+
+    @Test
+    fun `heart rate day view shows zones when the bands are zoned`() {
+        val bands = listOf(
+            HeartRateBand(null, 95, null, Duration.ofHours(9)),
+            HeartRateBand(95, 114, 1, Duration.ofHours(3))
+        )
+        val donut = (hrDonut(bands) as DayChart.Donut).content
+        assertThat(donut.slices.map { it.label }).containsExactly("Below 95 bpm", "Zone 1").inOrder()
+    }
+
+    @Test
+    fun `heart rate day view shows bpm bands without a max`() {
+        val bands = listOf(HeartRateBand(100, 120, null, Duration.ofMinutes(40)))
+        val donut = (hrDonut(bands) as DayChart.Donut).content
+        assertThat(donut.slices.map { it.label }).containsExactly("100 to 120 bpm")
+    }
+
+    @Test
+    fun `heart rate day view has no donut when no time is in any band`() {
+        assertThat(hrDonut(listOf(HeartRateBand(100, 120, null, Duration.ZERO)))).isNull()
     }
 }

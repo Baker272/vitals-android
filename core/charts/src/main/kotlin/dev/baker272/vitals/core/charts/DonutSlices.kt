@@ -1,5 +1,7 @@
 package dev.baker272.vitals.core.charts
 
+import dev.baker272.vitals.core.designsystem.theme.SleepStageHue
+import dev.baker272.vitals.core.model.HeartRateBand
 import java.time.Duration
 import java.util.Locale
 
@@ -24,14 +26,14 @@ object DonutSlices {
     fun sleep(timeline: SleepTimeline): DonutContent {
         val order = listOf(SleepLane.AWAKE, SleepLane.LIGHT, SleepLane.DEEP, SleepLane.REM, SleepLane.ASLEEP)
         val slices = order.mapNotNull { lane ->
-            timeline.totals[lane]?.let { DonutSlice(lane.label, it.toMillis().toDouble(), SleepText.duration(it), sleepTone(lane)) }
+            timeline.totals[lane]?.let { DonutSlice(lane.label, it.toMillis().toDouble(), SleepText.duration(it), sleepColor(lane)) }
         }.ifEmpty {
             listOf(
                 DonutSlice(
                     SleepLane.ASLEEP.label,
                     timeline.inBed.toMillis().toDouble(),
                     SleepText.duration(timeline.inBed),
-                    DonutTone.STRONG
+                    SliceColor.Stage(SleepStageHue.DEEP)
                 )
             )
         }
@@ -40,42 +42,54 @@ object DonutSlices {
 
     /** Time per heart rate zone of one workout. */
     fun zones(breakdown: ZoneBreakdown): DonutContent {
-        val tones = listOf(DonutTone.QUIET, DonutTone.SOFT, DonutTone.MID, DonutTone.STRONG, DonutTone.DRIFT)
         val slices = breakdown.slices.mapIndexed { i, slice ->
-            DonutSlice(slice.label, slice.duration.toMillis().toDouble(), durationOrNone(slice.duration), tones[i % tones.size])
+            DonutSlice(slice.label, slice.duration.toMillis().toDouble(), durationOrNone(slice.duration), SliceColor.Category(i))
         }
         return DonutContent("Heart rate zones", slices, SleepText.duration(breakdown.total), "with readings")
     }
 
-    /** Heart rate today by range: resting, light, moderate and high. */
-    fun heartRateDay(resting: Duration, light: Duration, moderate: Duration, high: Duration): DonutContent {
-        val parts = listOf(
-            Triple("Resting", resting, DonutTone.QUIET),
-            Triple("Light", light, DonutTone.SOFT),
-            Triple("Moderate", moderate, DonutTone.STRONG),
-            Triple("High", high, DonutTone.DRIFT)
-        )
-        val total = parts.fold(Duration.ZERO) { acc, part -> acc + part.second }
-        val slices = parts.map { (label, time, tone) -> DonutSlice(label, time.toMillis().toDouble(), durationOrNone(time), tone) }
-        return DonutContent("Heart rate today by range", slices, SleepText.duration(total), "with readings")
+    /**
+     * Heart rate today by band. With a max heart rate set the bands are "Zone 1" to "Zone 5" in the categorical colors and the
+     * time below Zone 1 is quiet grey. Without one they are plain bpm ranges in one hue, lowest to highest, never an age formula.
+     */
+    fun heartRateBands(bands: List<HeartRateBand>): DonutContent {
+        val zoned = bands.any { it.zone != null }
+        val slices = bands.mapIndexed { i, band ->
+            val zone = band.zone
+            val color = when {
+                !zoned -> SliceColor.Ramp(i, bands.size)
+                zone == null -> SliceColor.Neutral
+                else -> SliceColor.Category(zone - 1)
+            }
+            DonutSlice(bandLabel(band), band.time.toMillis().toDouble(), durationOrNone(band.time), color)
+        }
+        val total = bands.fold(Duration.ZERO) { acc, band -> acc + band.time }
+        return DonutContent("Heart rate today", slices, SleepText.duration(total), "with readings")
+    }
+
+    private fun bandLabel(band: HeartRateBand): String = when {
+        band.zone != null -> "Zone ${band.zone}"
+        band.lowBpm == null -> if (band.highBpm == null) "All readings" else "Below ${band.highBpm} bpm"
+        band.highBpm == null -> "${band.lowBpm} bpm and up"
+        else -> "${band.lowBpm} to ${band.highBpm} bpm"
     }
 
     /** A day total split into morning, afternoon and evening. [format] renders each part, for example "2,800". */
     fun partsOfDay(title: String, unitLabel: String, parts: PartsOfDay, format: (Double) -> String): DonutContent {
         val slices = listOf(
-            DonutSlice("Morning", parts.morning, format(parts.morning), DonutTone.SOFT),
-            DonutSlice("Afternoon", parts.afternoon, format(parts.afternoon), DonutTone.MID),
-            DonutSlice("Evening", parts.evening, format(parts.evening), DonutTone.STRONG)
+            DonutSlice("Morning", parts.morning, format(parts.morning), SliceColor.Category(0)),
+            DonutSlice("Afternoon", parts.afternoon, format(parts.afternoon), SliceColor.Category(1)),
+            DonutSlice("Evening", parts.evening, format(parts.evening), SliceColor.Category(2))
         )
         return DonutContent(title, slices, format(parts.morning + parts.afternoon + parts.evening), unitLabel)
     }
 
     private fun durationOrNone(time: Duration) = if (time.isZero) "none" else SleepText.duration(time)
 
-    private fun sleepTone(lane: SleepLane) = when (lane) {
-        SleepLane.AWAKE -> DonutTone.QUIET
-        SleepLane.LIGHT -> DonutTone.SOFT
-        SleepLane.DEEP, SleepLane.ASLEEP -> DonutTone.STRONG
-        SleepLane.REM -> DonutTone.DRIFT
+    private fun sleepColor(lane: SleepLane) = when (lane) {
+        SleepLane.AWAKE -> SliceColor.Stage(SleepStageHue.AWAKE)
+        SleepLane.LIGHT -> SliceColor.Stage(SleepStageHue.LIGHT)
+        SleepLane.DEEP, SleepLane.ASLEEP -> SliceColor.Stage(SleepStageHue.DEEP)
+        SleepLane.REM -> SliceColor.Stage(SleepStageHue.REM)
     }
 }
