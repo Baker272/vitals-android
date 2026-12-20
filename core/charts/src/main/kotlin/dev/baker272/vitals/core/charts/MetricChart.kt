@@ -55,12 +55,14 @@ import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.ChartKind
 import dev.baker272.vitals.core.model.MetricDescriptor
+import dev.baker272.vitals.core.model.MetricUnit
 import java.time.LocalDate
 import java.util.Locale
 
 private val DefaultChartHeight: Dp = 220.dp
 
 /** Epoch day of the first point, stored in the model so axis and marker labels always match the model being drawn. */
+private const val BAND_MAX_ALPHA = 0.3f
 internal val StartDayKey = ExtraStore.Key<Long>()
 private val TickStepKey = ExtraStore.Key<Double>()
 private val AxisMinKey = ExtraStore.Key<Double>()
@@ -109,7 +111,7 @@ fun MetricChart(
         return
     }
     val useBars = descriptor.chartKind == ChartKind.BAR
-    val producer = rememberChartModel(data, useBars)
+    val producer = rememberChartModel(data, useBars, descriptor.unit)
     val labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val axisLabel = rememberTextComponent(labelStyle)
     val chart = rememberCartesianChart(
@@ -140,15 +142,15 @@ fun MetricChart(
 
 /** Feeds one series per run of present days, so a missing day is a gap in the line and an absent bar. */
 @Composable
-private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartModelProducer {
+private fun rememberChartModel(data: ChartData, bars: Boolean, unit: MetricUnit): CartesianChartModelProducer {
     val producer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(data, bars) {
+    LaunchedEffect(data, bars, unit) {
         val segments = data.segments()
         producer.runTransaction {
             // Labels read the start day from the model being drawn, never from `data`, which may already be newer.
             extras {
                 it[StartDayKey] = data.points.first().date.toEpochDay()
-                val scale = data.axisScale(zeroBased = bars)
+                val scale = data.axisScale(zeroBased = bars, steps = if (unit == MetricUnit.SECONDS) AxisScale.SECONDS_STEPS else null)
                 it[TickStepKey] = scale.step
                 it[AxisMinKey] = scale.min
                 it[AxisMaxKey] = scale.max
@@ -203,7 +205,9 @@ private fun rememberLineLayer(): LineCartesianLayer {
 
 @Composable
 private fun rememberUsualRangeBand(): Decoration {
-    val box = rememberShapeComponent(Fill(VitalsTheme.colors.usualRangeBand))
+    // Capped so a band that is opaque in some palette still reads as a quiet backdrop and never as a block over the data.
+    val color = VitalsTheme.colors.usualRangeBand
+    val box = rememberShapeComponent(Fill(color.copy(alpha = color.alpha.coerceAtMost(BAND_MAX_ALPHA))))
     return remember(box) { UnderLayersBand(box) }
 }
 

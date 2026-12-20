@@ -78,7 +78,7 @@ data class ChartData(val points: List<ChartPoint>, val usualRange: UsualRange? =
     }
 
     /** [yRange] widened to round bounds with a round tick step, for the axis. Always contains [yRange]. */
-    internal fun axisScale(zeroBased: Boolean): AxisScale = AxisScale.of(yRange(zeroBased))
+    internal fun axisScale(zeroBased: Boolean, steps: DoubleArray? = null): AxisScale = AxisScale.of(yRange(zeroBased), steps)
 
     /** Builders for [ChartData]. */
     companion object {
