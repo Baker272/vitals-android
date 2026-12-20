@@ -29,7 +29,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.baker272.vitals.R
@@ -49,6 +48,7 @@ import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.feature.workouts.WorkoutsScreen
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
+import dev.baker272.vitals.navigation.opaqueComposable
 
 /**
  * Navigation host and adaptive scaffold. Bottom bar on the cover display, rail when unfolded. The nav controller and
@@ -123,26 +123,26 @@ private fun VitalsNavHost(
     onDataDeleted: () -> Unit
 ) {
     NavHost(navController = navController, startDestination = Route.Today) {
-        composable<Route.Today> {
+        opaqueComposable<Route.Today> {
             TodayScreen(
                 onOpenMetric = { navController.navigate(MetricRoute(it.key)) },
                 onOpenSleep = { navController.navigateTopLevel(Route.Sleep) },
                 onOpenWorkouts = { navController.navigateTopLevel(Route.Workouts) }
             )
         }
-        composable<MetricRoute> { MetricDetailScreen(onBack = { navController.popBackStack() }) }
-        composable<Route.Sleep> { SleepScreen() }
-        composable<Route.Workouts> { WorkoutsScreen() }
-        composable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
-        composable<Route.Settings> {
+        opaqueComposable<MetricRoute> { MetricDetailScreen(onBack = { navController.popBackStack() }) }
+        opaqueComposable<Route.Sleep> { SleepScreen() }
+        opaqueComposable<Route.Workouts> { WorkoutsScreen() }
+        opaqueComposable<Route.Insights> { PlaceholderScreen(R.string.nav_insights) }
+        opaqueComposable<Route.Settings> {
             SettingsScreen(
                 onOpenPrivacy = { navController.navigate(Route.Privacy) { launchSingleTop = true } },
                 onOpenDiagnostics = { navController.navigate(Route.Diagnostics) { launchSingleTop = true } },
                 onDataDeleted = onDataDeleted
             )
         }
-        composable<Route.Diagnostics> { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
-        composable<Route.Privacy> {
+        opaqueComposable<Route.Diagnostics> { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
+        opaqueComposable<Route.Privacy> {
             val leave: () -> Unit = { if (openedFromHealthConnect) onFinish() else navController.popBackStack() }
             BackHandler(enabled = openedFromHealthConnect, onBack = leave)
             PrivacyScreen(onBack = leave)
