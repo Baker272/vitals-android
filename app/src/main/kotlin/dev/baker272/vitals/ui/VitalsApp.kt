@@ -42,7 +42,7 @@ import dev.baker272.vitals.feature.onboarding.OnboardingUiState
 import dev.baker272.vitals.feature.onboarding.OnboardingViewModel
 import dev.baker272.vitals.feature.settings.diagnostics.DiagnosticsScreen
 import dev.baker272.vitals.feature.settings.home.SettingsScreen
-import dev.baker272.vitals.feature.settings.privacy.PrivacyScreen
+import dev.baker272.vitals.feature.settings.privacy.PrivacyRoute
 import dev.baker272.vitals.feature.sleep.SleepScreen
 import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.feature.workouts.WorkoutsScreen
@@ -98,7 +98,7 @@ fun VitalsApp(
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (gatePrivacy && onboarding != OnboardingUiState.Done) {
             BackHandler(onBack = leaveGatePrivacy)
-            PrivacyScreen(onBack = leaveGatePrivacy)
+            PrivacyRoute(onBack = leaveGatePrivacy)
         } else {
             OnboardingGate(onOpenPrivacy = { gatePrivacy = true }, viewModel = onboardingViewModel) {
                 VitalsNavigationScaffold(
@@ -145,7 +145,7 @@ private fun VitalsNavHost(
         opaqueComposable<Route.Privacy> {
             val leave: () -> Unit = { if (openedFromHealthConnect) onFinish() else navController.popBackStack() }
             BackHandler(enabled = openedFromHealthConnect, onBack = leave)
-            PrivacyScreen(onBack = leave)
+            PrivacyRoute(onBack = leave)
         }
     }
 }
