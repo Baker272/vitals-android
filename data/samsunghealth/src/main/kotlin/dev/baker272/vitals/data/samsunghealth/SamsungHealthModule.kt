@@ -12,6 +12,9 @@ import javax.inject.Singleton
 object SamsungTier {
     /** False in every release build until the owner's decision card (W8 condition A1), and on public CI. */
     val enabled: Boolean = BuildConfig.SAMSUNG_HEALTH_ENABLED && BuildConfig.SAMSUNG_SDK_PRESENT
+
+    /** Whether the one-time year of body composition is read. Needs Tier 2 and its own switch, off by default. */
+    val bodyHistoryEnabled: Boolean = enabled && BuildConfig.SAMSUNG_BODY_HISTORY_ENABLED
 }
 
 /** Provides the Tier 2 source, which stays a no-op unless the SDK is built in and the capability is switched on. */
