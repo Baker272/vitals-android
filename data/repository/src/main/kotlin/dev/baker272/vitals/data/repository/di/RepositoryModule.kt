@@ -15,6 +15,7 @@ import dev.baker272.vitals.data.repository.HealthRepository
 import dev.baker272.vitals.data.repository.RoomDataEraser
 import dev.baker272.vitals.data.repository.RoomHealthRepository
 import dev.baker272.vitals.data.repository.SyncScheduler
+import dev.baker272.vitals.data.repository.sync.BodyHistoryBackfill
 import dev.baker272.vitals.data.repository.sync.ExtraSource
 import dev.baker272.vitals.data.repository.sync.HealthSyncer
 import dev.baker272.vitals.data.repository.sync.SyncRunner
@@ -46,7 +47,9 @@ object RepositoryModule {
     private fun extraSources(samsung: SamsungHealthSource, database: VitalsDatabase, clock: Clock): List<ExtraSource> =
         if (SamsungTier.enabled) {
             val tier = SamsungTierSource(samsung)
-            listOf(ExtraSource(tier, HealthSyncer(tier, database, clock, sourceKey = SamsungTierSource.SOURCE_KEY)))
+            val key = SamsungTierSource.SOURCE_KEY
+            val backfill = BodyHistoryBackfill(tier, database, clock, key).takeIf { SamsungTier.bodyHistoryEnabled }
+            listOf(ExtraSource(tier, HealthSyncer(tier, database, clock, sourceKey = key), backfill?.let { it::runOnce }))
         } else {
             emptyList()
         }
