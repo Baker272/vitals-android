@@ -13,6 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -22,7 +23,7 @@ import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 private val COMBINED_TOTALS = setOf(TodayCardId.STEPS, TodayCardId.DISTANCE)
 
 @Composable
-internal fun InfoButton(onClick: () -> Unit) {
+internal fun InfoButton(onClick: () -> Unit, tint: Color = MaterialTheme.colorScheme.primary) {
     val label = stringResource(R.string.info_button)
     Box(
         modifier =
@@ -32,7 +33,7 @@ internal fun InfoButton(onClick: () -> Unit) {
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        Text("?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text("?", style = MaterialTheme.typography.titleMedium, color = tint)
     }
 }
 

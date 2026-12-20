@@ -154,7 +154,7 @@ private fun TodayCardView(card: TodayCard, onOpen: (() -> Unit)?, hero: Boolean,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                InfoButton(onClick = { showInfo = true })
+                InfoButton(onClick = { showInfo = true }, tint = if (hero) VitalsTheme.colors.onHero else MaterialTheme.colorScheme.primary)
             }
             Column(
                 modifier =
@@ -185,7 +185,7 @@ private fun CardBody(card: TodayCard, hero: Boolean, mutedColor: Color) {
                         Text(
                             content.value.unit,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = mutedColor,
                             modifier = Modifier.padding(bottom = VitalsTheme.spacing.xs)
                         )
                     }
