@@ -23,8 +23,12 @@ sealed interface RunState {
     data class Failed(val reason: SyncFailure) : RunState
 }
 
-/** An extra source, such as Samsung Health (Tier 2), and the syncer that caches it under its own source key. */
-class ExtraSource(val source: HealthSource, val syncer: HealthSyncer)
+/**
+ * An extra source, such as Samsung Health (Tier 2), and the syncer that caches it under its own source key.
+ *
+ * @property afterSync runs after each successful sync of this source, for example a gated one-time history read.
+ */
+class ExtraSource(val source: HealthSource, val syncer: HealthSyncer, val afterSync: (suspend () -> Unit)? = null)
 
 /**
  * Runs [HealthSyncer] one call at a time and publishes what the UI needs around it: the run state, the source's
@@ -75,7 +79,7 @@ class SyncRunner(private val source: HealthSource, private val syncer: HealthSyn
     private suspend fun syncExtras() {
         for (extra in extras) {
             try {
-                extra.syncer.sync()
+                if (extra.syncer.sync() is SyncOutcome.Success) extra.afterSync?.invoke()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

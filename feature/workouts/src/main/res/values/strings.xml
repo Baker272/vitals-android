@@ -7,6 +7,8 @@
     <string name="back">Back to workouts</string>
 
     <string name="stat_distance">Distance</string>
+    <string name="stat_pace">Pace</string>
+    <string name="stat_speed">Average speed</string>
     <string name="stat_active_calories">Active calories</string>
     <string name="stat_average_heart_rate">Average heart rate</string>
     <string name="stat_max_heart_rate">Highest heart rate</string>
@@ -29,6 +31,22 @@
     <string name="workout_sports">Sports</string>
     <string name="workout_other">Workout</string>
 
+    <string name="plural_walking">walks</string>
+    <string name="plural_running">runs</string>
+    <string name="plural_cycling">rides</string>
+    <string name="plural_swimming">swims</string>
+    <string name="plural_hiking">hikes</string>
+    <string name="plural_strength">strength sessions</string>
+    <string name="plural_yoga">yoga and stretching sessions</string>
+    <string name="plural_elliptical_rowing">elliptical and rowing sessions</string>
+    <string name="plural_sports">sports sessions</string>
+    <string name="plural_other">workouts</string>
+
+    <string name="comparison_heading">Compared with your other %1$s</string>
+    <string name="comparison_longer">About %1$s longer than your usual. They average %2$s.</string>
+    <string name="comparison_shorter">About %1$s shorter than your usual. They average %2$s.</string>
+    <string name="comparison_similar">About the same as your usual. They average %1$s.</string>
+
     <string name="info_what">One recorded workout. Figures the source did not write, such as heart rate, are left out rather than shown as zero.</string>
-    <string name="info_how">Duration is the time from start to end. Distance, active calories and heart rate are the totals the writing app stored with the workout. Vitals does not recalculate them.</string>
+    <string name="info_how">Duration is the time from start to end. Distance, active calories and heart rate are the totals the writing app stored with the workout. Pace and speed are that distance over the duration. The comparison is against the average duration of your other workouts of the same kind that Vitals has loaded.</string>
 </resources>

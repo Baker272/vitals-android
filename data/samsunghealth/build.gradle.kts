@@ -22,6 +22,10 @@ val samsungSdkAar: File? =
         }?.singleOrNull()
 val samsungHealthEnabled: Boolean = providers.gradleProperty("vitals.samsungHealth.enabled").orNull.toBoolean()
 
+// One-time read of up to a year of body composition (weight and body fat). Its own gate, off by default even with Tier 2
+// on, and decided on its own decision card (W8 review of the Tier 2 mapper proposal).
+val samsungBodyHistoryEnabled: Boolean = providers.gradleProperty("vitals.samsungHealth.bodyHistory.enabled").orNull.toBoolean()
+
 android {
     buildFeatures {
         buildConfig = true
@@ -32,9 +36,11 @@ android {
     buildTypes {
         getByName("debug") {
             buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", samsungHealthEnabled.toString())
+            buildConfigField("boolean", "SAMSUNG_BODY_HISTORY_ENABLED", samsungBodyHistoryEnabled.toString())
         }
         getByName("release") {
             buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", "false")
+            buildConfigField("boolean", "SAMSUNG_BODY_HISTORY_ENABLED", "false")
         }
     }
     sourceSets

@@ -143,3 +143,39 @@ data class SyncStateEntity(
     @ColumnInfo(name = "token_scope") val tokenScope: String? = null,
     @ColumnInfo(name = "last_full_sync_epoch_ms") val lastFullSyncEpochMs: Long? = null
 )
+
+/**
+ * Heart rate during one workout, downsampled to one row per 10 second bin. [offsetSeconds] is the bin start in seconds from the
+ * workout start and [bpm] the mean of the raw samples in that bin. Empty bins are not stored, so gaps stay gaps. Rows are
+ * deleted with their workout.
+ */
+@Entity(
+    tableName = "workout_hr_sample",
+    primaryKeys = ["workout_id", "offset_s"],
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkoutEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["workout_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class WorkoutHeartRateSampleEntity(
+    @ColumnInfo(name = "workout_id") val workoutId: String,
+    @ColumnInfo(name = "offset_s") val offsetSeconds: Int,
+    val bpm: Double
+)
+
+/**
+ * Time one source's heart rate spent in one 5 bpm bucket on one local day. [bucketBpm] is the bucket's lower bound, from 30 to
+ * 225; readings outside that span are counted in the edge buckets. There is no time of day below a day, so the raw series is
+ * not kept. Zones are computed from these rows at read time.
+ */
+@Entity(tableName = "daily_hr_histogram", primaryKeys = ["source", "local_epoch_day", "bucket_bpm"])
+data class DailyHeartRateHistogramEntity(
+    val source: String,
+    @ColumnInfo(name = "local_epoch_day") val localEpochDay: Long,
+    @ColumnInfo(name = "bucket_bpm") val bucketBpm: Int,
+    val seconds: Long
+)

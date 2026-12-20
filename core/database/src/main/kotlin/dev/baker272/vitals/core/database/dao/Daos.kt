@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Upsert
+import dev.baker272.vitals.core.database.entity.DailyHeartRateHistogramEntity
 import dev.baker272.vitals.core.database.entity.DailyRangeEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.database.entity.MeasurementEntity
@@ -15,6 +16,7 @@ import dev.baker272.vitals.core.database.entity.SleepSessionEntity
 import dev.baker272.vitals.core.database.entity.SleepStageEntity
 import dev.baker272.vitals.core.database.entity.SyncStateEntity
 import dev.baker272.vitals.core.database.entity.WorkoutEntity
+import dev.baker272.vitals.core.database.entity.WorkoutHeartRateSampleEntity
 import kotlinx.coroutines.flow.Flow
 
 /** Raw readings. Day arguments are local epoch days, inclusive. */
@@ -181,6 +183,10 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE start_local_epoch_day BETWEEN :fromDay AND :toDay ORDER BY start_epoch_ms DESC")
     fun observe(fromDay: Long, toDay: Long): Flow<List<WorkoutEntity>>
 
+    /** [source]'s workouts that start in `[fromMs, toMs)`, oldest first. */
+    @Query("SELECT * FROM workout WHERE source = :source AND start_epoch_ms >= :fromMs AND start_epoch_ms < :toMs ORDER BY start_epoch_ms")
+    suspend fun startingIn(source: String, fromMs: Long, toMs: Long): List<WorkoutEntity>
+
     /** Removes [source]'s workouts that start in `[fromMs, toMs)` before a time-range resync replaces them. */
     @Query("DELETE FROM workout WHERE source = :source AND start_epoch_ms >= :fromMs AND start_epoch_ms < :toMs")
     suspend fun deleteRange(source: String, fromMs: Long, toMs: Long)
@@ -192,6 +198,62 @@ interface WorkoutDao {
     /** Removes workouts deleted at the source. */
     @Query("DELETE FROM workout WHERE source = :source AND source_id IN (:sourceIds)")
     suspend fun deleteBySourceIds(source: String, sourceIds: List<String>)
+}
+
+/** Heart rate during workouts, in 10 second bins. */
+@Dao
+interface WorkoutHeartRateDao {
+    /** Inserts or replaces bins by workout and offset. */
+    @Upsert
+    suspend fun upsert(rows: List<WorkoutHeartRateSampleEntity>)
+
+    /** Removes every bin of [workoutIds], before their replacement bins are written. */
+    @Query("DELETE FROM workout_hr_sample WHERE workout_id IN (:workoutIds)")
+    suspend fun deleteFor(workoutIds: List<String>)
+
+    /** Replaces the bins of [workoutIds] with [rows] in one transaction. */
+    @Transaction
+    suspend fun replace(workoutIds: List<String>, rows: List<WorkoutHeartRateSampleEntity>) {
+        deleteFor(workoutIds)
+        upsert(rows)
+    }
+
+    /** Removes the bins of every workout from [source], when heart rate read access is revoked. Workouts stay. */
+    @Query("DELETE FROM workout_hr_sample WHERE workout_id IN (SELECT id FROM workout WHERE source = :source)")
+    suspend fun deleteAll(source: String)
+
+    /** Bins of one workout by row id, in time order. */
+    @Query("SELECT * FROM workout_hr_sample WHERE workout_id = :workoutId ORDER BY offset_s")
+    fun observe(workoutId: String): Flow<List<WorkoutHeartRateSampleEntity>>
+}
+
+/** Daily time in each heart rate bucket, per source. */
+@Dao
+interface HeartRateHistogramDao {
+    /** Inserts or replaces buckets by source, day and bucket. */
+    @Upsert
+    suspend fun upsert(rows: List<DailyHeartRateHistogramEntity>)
+
+    /** Removes [source]'s buckets on local days `[fromDay, toDay]` before fresh buckets replace them. */
+    @Query("DELETE FROM daily_hr_histogram WHERE source = :source AND local_epoch_day BETWEEN :fromDay AND :toDay")
+    suspend fun deleteRange(source: String, fromDay: Long, toDay: Long)
+
+    /** Replaces [source]'s buckets on local days `[fromDay, toDay]` with [rows] in one transaction. */
+    @Transaction
+    suspend fun replace(source: String, fromDay: Long, toDay: Long, rows: List<DailyHeartRateHistogramEntity>) {
+        deleteRange(source, fromDay, toDay)
+        upsert(rows)
+    }
+
+    /** Removes every bucket from [source], when heart rate read access is revoked. */
+    @Query("DELETE FROM daily_hr_histogram WHERE source = :source")
+    suspend fun deleteAll(source: String)
+
+    /** Buckets on local days `[fromDay, toDay]` from every source, by day then bucket. */
+    @Query(
+        "SELECT * FROM daily_hr_histogram WHERE local_epoch_day BETWEEN :fromDay AND :toDay ORDER BY local_epoch_day, bucket_bpm"
+    )
+    fun observe(fromDay: Long, toDay: Long): Flow<List<DailyHeartRateHistogramEntity>>
 }
 
 /** Sync bookkeeping. */
@@ -262,4 +324,11 @@ interface DiagnosticsDao {
     /** Distinct writers of cached workouts. */
     @Query("SELECT DISTINCT origin_package, recording_method, device_kind FROM workout")
     fun observeWorkoutOrigins(): Flow<List<OriginColumns>>
+
+    /** How many cached workouts each raw exercise type code has, most common first. Codes only, never a reading. */
+    @Query("SELECT source_exercise_type AS code, COUNT(*) AS count FROM workout GROUP BY source_exercise_type ORDER BY count DESC, code")
+    fun observeWorkoutTypes(): Flow<List<ExerciseTypeRow>>
 }
+
+/** One raw exercise type code and how many cached workouts carry it. */
+data class ExerciseTypeRow(val code: Int, val count: Int)

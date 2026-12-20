@@ -16,10 +16,12 @@ internal object WorkoutsScreenshotFixture {
         duration = "30 min",
         stats = listOf(
             WorkoutStat(WorkoutStatKind.DISTANCE, "3.11 mi"),
+            WorkoutStat(WorkoutStatKind.PACE, "9:39 /mi"),
             WorkoutStat(WorkoutStatKind.ACTIVE_CALORIES, "300 kcal"),
             WorkoutStat(WorkoutStatKind.AVERAGE_HEART_RATE, "120 bpm"),
             WorkoutStat(WorkoutStatKind.MAX_HEART_RATE, "150 bpm")
         ),
+        comparison = WorkoutComparison(ComparisonDirection.LONGER, "4 min", "26 min"),
         source = "Samsung Health, recorded during a session"
     )
 

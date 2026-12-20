@@ -5,8 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +40,7 @@ import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
+import dev.baker272.vitals.core.designsystem.component.WorkoutGlyphIcon
 import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.VitalsListDetail
 import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
@@ -45,6 +50,11 @@ import dev.baker272.vitals.core.designsystem.layout.isExpandedWidth
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.core.model.WorkoutCategory
+
+private val ROW_ICON_SIZE = 28.dp
+private val DETAIL_ICON_SIZE = 36.dp
+private const val STAT_TILE_COLUMNS = 2
 
 /**
  * The Workouts tab. Unfolded it is a list with the chosen workout beside it; on the cover display it is the list, and a tap
@@ -126,6 +136,7 @@ private fun WorkoutRowView(row: WorkoutRow, selected: Boolean, onOpen: (String) 
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically
     ) {
+        WorkoutGlyphIcon(row.category.glyph(), Modifier.padding(end = VitalsTheme.spacing.md), size = ROW_ICON_SIZE)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall)
             Text(row.startedAt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -158,6 +169,7 @@ private fun WorkoutDetailBody(detail: WorkoutDetail, updatedText: String, topIns
         verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            WorkoutGlyphIcon(detail.category.glyph(), Modifier.padding(end = VitalsTheme.spacing.md), size = DETAIL_ICON_SIZE)
             Text(
                 detail.title ?: stringResource(detail.category.labelRes()),
                 style = MaterialTheme.typography.headlineLarge,
@@ -171,8 +183,65 @@ private fun WorkoutDetailBody(detail: WorkoutDetail, updatedText: String, topIns
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         HeroPanel(hue = MetricHue.WORKOUTS) { CountUpText(detail.duration, style = MaterialTheme.typography.displayLarge) }
-        detail.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
+        if (isExpandedWidth()) {
+            StatTiles(detail.stats)
+        } else {
+            detail.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
+        }
+        detail.comparison?.let { ComparisonCard(detail.category, it) }
         if (updatedText.isNotEmpty()) LastUpdatedStamp(updatedText, originText = detail.source)
+    }
+}
+
+/** Unfolded, figures sit in a two-column grid of tiles so the pane is not a thin list in a wide space. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StatTiles(stats: List<WorkoutStat>) {
+    val spacing = VitalsTheme.spacing
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+        maxItemsInEachRow = STAT_TILE_COLUMNS
+    ) {
+        stats.forEach { stat ->
+            Surface(
+                Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Text(
+                        stringResource(stat.kind.labelRes()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(stat.text, style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+        }
+        if (stats.size % STAT_TILE_COLUMNS == 1) Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ComparisonCard(category: WorkoutCategory, comparison: WorkoutComparison) {
+    val spacing = VitalsTheme.spacing
+    val body =
+        when (comparison.direction) {
+            ComparisonDirection.LONGER -> stringResource(R.string.comparison_longer, comparison.difference, comparison.usual)
+            ComparisonDirection.SHORTER -> stringResource(R.string.comparison_shorter, comparison.difference, comparison.usual)
+            ComparisonDirection.SIMILAR -> stringResource(R.string.comparison_similar, comparison.usual)
+        }
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                stringResource(R.string.comparison_heading, stringResource(category.pluralRes())),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(body, style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 

@@ -91,6 +91,7 @@ class WorkoutsBuilderTest {
         val full = ready(builder.build(listOf(workout("a", today)), "a", "")).selected
         assertThat(full.stats.map { it.kind }).containsExactly(
             WorkoutStatKind.DISTANCE,
+            WorkoutStatKind.PACE,
             WorkoutStatKind.ACTIVE_CALORIES,
             WorkoutStatKind.AVERAGE_HEART_RATE
         ).inOrder()
@@ -104,5 +105,71 @@ class WorkoutsBuilderTest {
         assertThat(detail.timeRange).isEqualTo("6:00 pm to 6:30 pm")
         assertThat(detail.dayText).isEqualTo("Thu 31 Jan")
         assertThat(detail.source).isEqualTo("another app")
+    }
+
+    /** A run from [workout] reshaped to [category] and [minutes] long. */
+    private fun shaped(
+        id: String,
+        day: LocalDate,
+        category: WorkoutCategory = WorkoutCategory.RUNNING,
+        minutes: Long = 30,
+        distance: Double? = 5000.0
+    ): WorkoutSession {
+        val base = workout(id, day, distance = distance)
+        return base.copy(category = category, end = base.start.copy(instant = base.start.instant.plus(Duration.ofMinutes(minutes))))
+    }
+
+    private fun detailOf(target: WorkoutSession, others: List<WorkoutSession>) =
+        ready(builder.build(listOf(target) + others, target.sourceId, "")).selected
+
+    @Test
+    fun `pace for runs and walks, speed for rides, neither for other kinds or without distance`() {
+        fun statKinds(category: WorkoutCategory, distance: Double? = 5000.0) =
+            detailOf(shaped("a", today, category, distance = distance), emptyList()).stats.map { it.kind }
+        assertThat(statKinds(WorkoutCategory.RUNNING)).contains(WorkoutStatKind.PACE)
+        assertThat(statKinds(WorkoutCategory.WALKING)).contains(WorkoutStatKind.PACE)
+        assertThat(statKinds(WorkoutCategory.CYCLING)).contains(WorkoutStatKind.SPEED)
+        assertThat(statKinds(WorkoutCategory.CYCLING)).doesNotContain(WorkoutStatKind.PACE)
+        assertThat(statKinds(WorkoutCategory.STRENGTH)).containsNoneOf(WorkoutStatKind.PACE, WorkoutStatKind.SPEED)
+        assertThat(statKinds(WorkoutCategory.RUNNING, distance = null)).doesNotContain(WorkoutStatKind.PACE)
+    }
+
+    @Test
+    fun `pace is distance over duration in the chosen units`() {
+        val detail = detailOf(shaped("a", today, minutes = 25), emptyList())
+        assertThat(detail.stats.single { it.kind == WorkoutStatKind.PACE }.text).isEqualTo("8:03 /mi")
+    }
+
+    private fun others(count: Int, minutes: Long, category: WorkoutCategory = WorkoutCategory.RUNNING) =
+        List(count) { shaped("other-$it", today.minusDays(it + 1L), category, minutes) }
+
+    @Test
+    fun `comparison needs at least three other workouts of the same kind`() {
+        val target = shaped("a", today, minutes = 40)
+        assertThat(detailOf(target, others(2, 20)).comparison).isNull()
+        assertThat(detailOf(target, others(5, 20, WorkoutCategory.CYCLING)).comparison).isNull()
+        assertThat(detailOf(target, others(3, 20)).comparison).isNotNull()
+    }
+
+    @Test
+    fun `a longer workout says by how much and what the usual is`() {
+        val comparison = requireNotNull(detailOf(shaped("a", today, minutes = 40), others(4, 30)).comparison)
+        assertThat(comparison.direction).isEqualTo(ComparisonDirection.LONGER)
+        assertThat(comparison.difference).isEqualTo("10 min")
+        assertThat(comparison.usual).isEqualTo("30 min")
+    }
+
+    @Test
+    fun `a shorter workout is described the same calm way`() {
+        val comparison = requireNotNull(detailOf(shaped("a", today, minutes = 20), others(4, 30)).comparison)
+        assertThat(comparison.direction).isEqualTo(ComparisonDirection.SHORTER)
+        assertThat(comparison.difference).isEqualTo("10 min")
+    }
+
+    @Test
+    fun `a small difference counts as similar`() {
+        val comparison = requireNotNull(detailOf(shaped("a", today, minutes = 31), others(4, 30)).comparison)
+        assertThat(comparison.direction).isEqualTo(ComparisonDirection.SIMILAR)
+        assertThat(comparison.difference).isEmpty()
     }
 }

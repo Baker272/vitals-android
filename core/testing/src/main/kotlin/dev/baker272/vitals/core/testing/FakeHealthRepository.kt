@@ -3,6 +3,7 @@ package dev.baker272.vitals.core.testing
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.DiagnosticsSubject
+import dev.baker272.vitals.core.model.ExerciseTypeCount
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
@@ -160,7 +161,7 @@ class FakeHealthRepository(
                 workouts.map { it.start.localDate }.toSet(),
                 workouts.maxOfOrNull { it.end.instant },
                 workouts.map { it.origin }
-            )
+            ).copy(exerciseTypes = exerciseTypeCounts(workouts))
         }
     }
 
@@ -174,3 +175,8 @@ class FakeHealthRepository(
         syncRequests++
     }
 }
+
+private fun exerciseTypeCounts(workouts: List<WorkoutSession>): List<ExerciseTypeCount> =
+    workouts.groupingBy { it.sourceExerciseType }.eachCount().entries
+        .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
+        .map { ExerciseTypeCount(it.key, it.value) }

@@ -11,6 +11,9 @@ sealed interface DiagnosticsSubject {
     data object Exercise : DiagnosticsSubject
 }
 
+/** How many cached workouts carry one raw source exercise type code. A code names a kind of activity, never a reading. */
+data class ExerciseTypeCount(val code: Int, val count: Int)
+
 /**
  * What the cache holds for one kind of data, so the owner can check it against Health Connect's own data view.
  *
@@ -22,13 +25,16 @@ sealed interface DiagnosticsSubject {
  *   days, not records, because totals and ranges are cached per day.
  * @property newestRecord end of the most recent cached record, or null when no individual record is cached.
  * @property origins distinct writers of the cached records, without repeats.
+ * @property exerciseTypes for [DiagnosticsSubject.Exercise] only: the raw exercise type codes of cached workouts, most common
+ *   first, so an unmapped type can be found and mapped.
  */
 data class RecordDiagnostics(
     val subject: DiagnosticsSubject,
     val availability: MetricAvailability,
     val daysWithData30d: Int,
     val newestRecord: Instant?,
-    val origins: List<DataOrigin>
+    val origins: List<DataOrigin>,
+    val exerciseTypes: List<ExerciseTypeCount> = emptyList()
 ) {
     init {
         require(daysWithData30d in 0..RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS) { "daysWithData30d must be within the window" }

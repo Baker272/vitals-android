@@ -6,8 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import dev.baker272.vitals.core.database.entity.DailyHeartRateHistogramEntity
 import dev.baker272.vitals.core.database.entity.DailyRangeEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
+import dev.baker272.vitals.core.database.entity.WorkoutHeartRateSampleEntity
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.DeviceKind
 import dev.baker272.vitals.core.model.Measurement
@@ -187,5 +189,97 @@ class VitalsDatabaseTest {
         val loaded = db.workoutDao().observe(day, day).first().single().toModel()
         assertThat(loaded).isEqualTo(workout)
         assertThat(loaded.distanceMeters).isNull()
+    }
+
+    @Test
+    fun migratesTwoToThreeKeepingSyncStateAndAddingHeartRateTables() {
+        migrationHelper.createDatabase("migration-test", 2).use { v2 ->
+            v2.execSQL("INSERT INTO sync_state (source, changes_token, last_success_epoch_ms) VALUES ('health_connect', 't', 5)")
+        }
+        migrationHelper.runMigrationsAndValidate("migration-test", 3, true).use { v3 ->
+            v3.query("SELECT changes_token FROM sync_state").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("t")
+            }
+            v3.query("SELECT COUNT(*) FROM workout_hr_sample").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getInt(0)).isEqualTo(0)
+            }
+            v3.query("SELECT COUNT(*) FROM daily_hr_histogram").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
+    private suspend fun workoutWithSamples(source: String, sourceId: String): String {
+        val workout =
+            WorkoutSession(
+                sourceId = sourceId,
+                category = WorkoutCategory.RUNNING,
+                sourceExerciseType = 56,
+                start = at("2030-01-10T23:00:00Z"),
+                end = at("2030-01-10T23:40:00Z"),
+                origin = origin
+            )
+        val entity = workout.toEntity(source)
+        db.workoutDao().upsert(listOf(entity))
+        db.workoutHeartRateDao().replace(
+            listOf(entity.id),
+            listOf(WorkoutHeartRateSampleEntity(entity.id, 0, 101.0), WorkoutHeartRateSampleEntity(entity.id, 10, 102.0))
+        )
+        return entity.id
+    }
+
+    private fun histogram(source: String, day: Long, bucket: Int) = DailyHeartRateHistogramEntity(source, day, bucket, 60)
+
+    @Test
+    fun workoutHeartRateIsReplacedAndCascadesWithItsWorkout() = runTest {
+        val id = workoutWithSamples(source, "w1")
+        db.workoutHeartRateDao().replace(listOf(id), listOf(WorkoutHeartRateSampleEntity(id, 20, 103.0)))
+        assertThat(db.workoutHeartRateDao().observe(id).first().map { it.offsetSeconds }).containsExactly(20)
+        val startMs = Instant.parse("2030-01-10T23:00:00Z").toEpochMilli()
+        assertThat(db.workoutDao().startingIn(source, startMs, startMs + 1).map { it.id }).containsExactly(id)
+        assertThat(db.workoutDao().startingIn(source, startMs + 1, Long.MAX_VALUE)).isEmpty()
+        db.workoutDao().deleteAll(source)
+        assertThat(db.workoutHeartRateDao().observe(id).first()).isEmpty()
+    }
+
+    @Test
+    fun heartRateRevokePurgesOnlyThatSourceAndKeepsWorkouts() = runTest {
+        val own = workoutWithSamples(source, "w1")
+        val other = workoutWithSamples("other_source", "w2")
+        db.heartRateHistogramDao().upsert(listOf(histogram(source, 10, 100), histogram("other_source", 10, 100)))
+
+        db.workoutHeartRateDao().deleteAll(source)
+        db.heartRateHistogramDao().deleteAll(source)
+
+        assertThat(db.workoutHeartRateDao().observe(own).first()).isEmpty()
+        assertThat(db.workoutHeartRateDao().observe(other).first()).hasSize(2)
+        assertThat(db.heartRateHistogramDao().observe(0, 20).first().map { it.source }).containsExactly("other_source")
+        assertThat(db.workoutDao().observe(0, Long.MAX_VALUE).first()).hasSize(2)
+    }
+
+    @Test
+    fun histogramReplaceOnlyTouchesItsDaysAndSource() = runTest {
+        db.heartRateHistogramDao().upsert(
+            listOf(histogram(source, 9, 100), histogram(source, 10, 100), histogram("other_source", 10, 100))
+        )
+        db.heartRateHistogramDao().replace(source, 10, 10, listOf(histogram(source, 10, 120)))
+        val rows = db.heartRateHistogramDao().observe(0, 20).first()
+        assertThat(rows.map { Triple(it.source, it.localEpochDay, it.bucketBpm) }).containsExactly(
+            Triple(source, 9L, 100),
+            Triple(source, 10L, 120),
+            Triple("other_source", 10L, 100)
+        )
+    }
+
+    @Test
+    fun clearAllTablesEmptiesBothHeartRateTables() = runTest {
+        val id = workoutWithSamples(source, "w1")
+        db.heartRateHistogramDao().upsert(listOf(histogram(source, 10, 100)))
+        db.clearAllTables()
+        assertThat(db.workoutHeartRateDao().observe(id).first()).isEmpty()
+        assertThat(db.heartRateHistogramDao().observe(0, 20).first()).isEmpty()
     }
 }
