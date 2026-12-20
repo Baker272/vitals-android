@@ -1,5 +1,6 @@
 package dev.baker272.vitals.feature.today
 
+import dev.baker272.vitals.core.charts.ChartData
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.WorkoutCategory
@@ -46,6 +47,7 @@ data class TodayCard(
     val id: TodayCardId,
     val content: CardContent,
     val drift: DriftInfo? = null,
+    val trend: ChartData? = null,
     val source: String? = null,
     val target: OpenTarget? = null
 )
