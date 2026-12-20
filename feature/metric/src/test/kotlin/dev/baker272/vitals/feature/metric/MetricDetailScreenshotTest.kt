@@ -17,9 +17,15 @@ import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DailyValue
+import dev.baker272.vitals.core.model.DataOrigin
+import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.RecordTime
+import dev.baker272.vitals.core.model.RecordingMethod
 import dev.baker272.vitals.core.testing.settleChart
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
@@ -54,13 +60,31 @@ class MetricDetailScreenshotTest {
         "5 min ago"
     )
 
-    private fun capture(name: String, widthDp: Int, dark: Boolean, fontScale: Float) {
+    private val dayReadings = listOf(8 to 2400.0, 10 to 1800.0, 14 to 3300.0, 16 to 900.0, 19 to 1100.0).map { (hour, steps) ->
+        val time = RecordTime(Instant.parse("2030-01-31T%02d:15:00Z".format(hour)), ZoneOffset.UTC)
+        Measurement("synthetic-$hour", MetricId.STEPS, time, time, steps, DataOrigin("synthetic.writer", RecordingMethod.UNKNOWN))
+    }
+
+    private val dayState: MetricUiState = MetricContentBuilder(MetricId.STEPS, today, ValueText(UnitSystem.US, Locale.US), Locale.US).build(
+        MetricRange.DAY,
+        DailySeries(
+            MetricId.STEPS,
+            List(60) { i ->
+                DailyValue.Present(today.minusDays((59 - i).toLong()), 8000.0 + (i % 5) * 400, sampleCount = 1)
+            }
+        ),
+        dayReadings,
+        "5 min ago"
+    )
+
+    private fun capture(name: String, widthDp: Int, dark: Boolean, fontScale: Float, day: Boolean = false) {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 VitalsTheme(darkTheme = dark) {
                     Surface(Modifier.width(widthDp.dp).height(SCREEN_HEIGHT_DP.dp), color = MaterialTheme.colorScheme.background) {
-                        MetricDetailContent(state, MetricRange.WEEK, onRange = {}, onBack = {})
+                        MetricDetailContent(if (day) dayState else state, if (day) MetricRange.DAY else MetricRange.WEEK, onRange = {
+                        }, onBack = {})
                     }
                 }
             }
@@ -68,6 +92,14 @@ class MetricDetailScreenshotTest {
         composeRule.settleChart()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/metric_$name.png")
     }
+
+    @Test fun dayCoverLight100() = capture("day_cover_light_100", COVER_WIDTH_DP, dark = false, fontScale = 1f, day = true)
+
+    @Test fun dayCoverDark200() = capture("day_cover_dark_200", COVER_WIDTH_DP, dark = true, fontScale = 2f, day = true)
+
+    @Test fun dayMainLight100() = capture("day_main_light_100", MAIN_WIDTH_DP, dark = false, fontScale = 1f, day = true)
+
+    @Test fun dayMainDark100() = capture("day_main_dark_100", MAIN_WIDTH_DP, dark = true, fontScale = 1f, day = true)
 
     @Test fun coverLight100() = capture("cover_light_100", COVER_WIDTH_DP, dark = false, fontScale = 1f)
 
