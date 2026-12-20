@@ -52,7 +52,8 @@ data class UsualRingContent(
     val usualHigh: Double,
     val valueText: String,
     val centerLabel: String,
-    val usualText: String
+    val usualText: String,
+    val centerValue: String = valueText
 ) {
     /** True when [value] sits inside the usual range. */
     val inside: Boolean get() = value in usualLow..usualHigh
@@ -99,7 +100,7 @@ fun UsualRing(content: UsualRingContent, modifier: Modifier = Modifier) {
                 LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_CENTER_FONT_SCALE))
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.size(RingSize * CENTER_SHARE)) {
-                    Text(content.valueText, style = MaterialTheme.typography.headlineSmall, maxLines = 1, textAlign = TextAlign.Center)
+                    Text(content.centerValue, style = MaterialTheme.typography.headlineSmall, maxLines = 1, textAlign = TextAlign.Center)
                     Text(
                         content.centerLabel,
                         style = MaterialTheme.typography.bodySmall,

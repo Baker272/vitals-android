@@ -1,7 +1,11 @@
 package dev.baker272.vitals.feature.metric
 
 import dev.baker272.vitals.core.charts.ChartData
+import dev.baker272.vitals.core.charts.DonutContent
+import dev.baker272.vitals.core.charts.DonutSlices
+import dev.baker272.vitals.core.charts.PartsOfDay
 import dev.baker272.vitals.core.charts.UsualRange
+import dev.baker272.vitals.core.charts.UsualRingContent
 import dev.baker272.vitals.core.common.OriginText
 import dev.baker272.vitals.core.common.TimeText
 import dev.baker272.vitals.core.common.ValueText
@@ -71,8 +75,63 @@ internal class MetricContentBuilder(
                 stats = stats(range, shown, latest),
                 readings = if (range == MetricRange.DAY) readingLines(readings, latest.date) else emptyList(),
                 source = sourceText(readings),
-                updatedText = updatedText
+                updatedText = updatedText,
+                dayChart = if (range == MetricRange.DAY) dayChart(latest, readings, usualRange) else null
             )
+        )
+    }
+
+    /**
+     * Steps and distance split the day into parts of the day, when the cache holds readings for it. Every other metric
+     * with a usual range gets the ring. Heart rate and blood oxygen have no usual range and the cache keeps no heart rate
+     * durations, so they get no circle and keep the readings list.
+     */
+    private fun dayChart(latest: DailyValue.Present, readings: List<Measurement>, usual: UsualRange?): DayChart? {
+        val parts = if (descriptor.aggregation == AggregationKind.SUM) partsOfDay(latest, readings) else null
+        return when {
+            parts != null -> DayChart.Donut(parts)
+            usual != null -> DayChart.Ring(ring(latest, usual))
+            else -> null
+        }
+    }
+
+    private fun partsOfDay(latest: DailyValue.Present, readings: List<Measurement>): DonutContent? {
+        val day = readings.filter { it.start.localDate == latest.date && it.value > 0.0 }
+        val raw = DoubleArray(PART_COUNT)
+        day.forEach { raw[partIndex(it)] += it.value }
+        val rawTotal = raw.sum()
+        if (rawTotal <= 0.0 || latest.value <= 0.0) return null
+        // Rows from several writers can overlap, so only the shares are used and the day total stays Health Connect's own.
+        val scaled = raw.map { it / rawTotal * latest.value }
+        val label = descriptor.label
+        val display = text.format(descriptor.unit, latest.value)
+        return DonutSlices.partsOfDay(
+            title = label,
+            unitLabel = display.unit.ifEmpty { label.lowercase(locale) },
+            parts = PartsOfDay(scaled[0], scaled[1], scaled[2])
+        ) { text.format(descriptor.unit, it).number }
+    }
+
+    private fun partIndex(reading: Measurement): Int {
+        val hour = reading.start.instant.atOffset(reading.start.zoneOffset).hour
+        return when {
+            hour < AFTERNOON_HOUR -> 0
+            hour < EVENING_HOUR -> 1
+            else -> 2
+        }
+    }
+
+    private fun ring(latest: DailyValue.Present, usual: UsualRange): UsualRingContent {
+        val display = text.format(descriptor.unit, latest.value)
+        return UsualRingContent(
+            title = descriptor.label,
+            value = latest.value,
+            usualLow = usual.low,
+            usualHigh = usual.high,
+            valueText = display.text,
+            centerLabel = descriptor.label.lowercase(locale),
+            usualText = "Usual range ${text.range(descriptor.unit, usual.low, usual.high)}",
+            centerValue = display.number
         )
     }
 
@@ -116,5 +175,8 @@ internal class MetricContentBuilder(
 
     private companion object {
         const val MAX_READINGS = 24
+        const val PART_COUNT = 3
+        const val AFTERNOON_HOUR = 12
+        const val EVENING_HOUR = 18
     }
 }

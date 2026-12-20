@@ -1,6 +1,8 @@
 package dev.baker272.vitals.feature.metric
 
 import dev.baker272.vitals.core.charts.ChartData
+import dev.baker272.vitals.core.charts.DonutContent
+import dev.baker272.vitals.core.charts.UsualRingContent
 import dev.baker272.vitals.core.common.DisplayValue
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.domain.insights.DriftStatus
@@ -73,8 +75,18 @@ data class MetricContent(
     val stats: List<Stat>,
     val readings: List<ReadingLine>,
     val source: String?,
-    val updatedText: String
+    val updatedText: String,
+    val dayChart: DayChart? = null
 )
+
+/** The circular chart of the Day view. Week and Month keep bars and lines. */
+sealed interface DayChart {
+    /** Today against the usual range. */
+    data class Ring(val content: UsualRingContent) : DayChart
+
+    /** A donut of parts of the day. */
+    data class Donut(val content: DonutContent) : DayChart
+}
 
 /** What the screen is showing. Missing data is a state, never a zero. */
 sealed interface MetricUiState {
