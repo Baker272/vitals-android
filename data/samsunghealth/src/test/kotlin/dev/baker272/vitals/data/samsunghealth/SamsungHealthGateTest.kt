@@ -36,9 +36,10 @@ class SamsungHealthGateTest {
     }
 
     @Test
-    fun thisBuildIsGatedOff() {
-        // The capability ships switched off (AGENTS.md section 9). Public CI also never has the SDK.
-        assertThat(BuildConfig.SAMSUNG_HEALTH_ENABLED).isFalse()
+    fun withoutTheSdkTheTierStaysOff() {
+        // The switch is on after the owner's decision card, but public CI never has the SDK, so nothing runs there.
+        if (!BuildConfig.SAMSUNG_SDK_PRESENT) assertThat(SamsungTier.enabled).isFalse()
+        assertThat(SamsungTier.enabled).isEqualTo(BuildConfig.SAMSUNG_HEALTH_ENABLED && BuildConfig.SAMSUNG_SDK_PRESENT)
     }
 
     @Test

@@ -10,7 +10,7 @@ import javax.inject.Singleton
 
 /** Whether Tier 2 is part of this build: the SDK is built in and the gated capability is switched on. */
 object SamsungTier {
-    /** False in every release build until the owner's decision card (W8 condition A1), and on public CI. */
+    /** On when the switch is on and the private SDK is built in. Always false on public CI, which has no SDK. */
     val enabled: Boolean = BuildConfig.SAMSUNG_HEALTH_ENABLED && BuildConfig.SAMSUNG_SDK_PRESENT
 
     /** Whether the one-time year of body composition is read. Needs Tier 2 and its own switch, off by default. */
