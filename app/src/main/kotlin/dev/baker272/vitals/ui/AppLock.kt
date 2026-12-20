@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,7 +40,8 @@ fun AppLockGate(
     content: @Composable () -> Unit
 ) {
     var unlocked by rememberSaveable { mutableStateOf(false) }
-    var prompting by rememberSaveable { mutableStateOf(false) }
+    // Not saved: a recreated activity loses the prompt's callback, so a restored true would leave the Unlock button dead.
+    var prompting by remember { mutableStateOf(false) }
     val request: () -> Unit = {
         if (!prompting) {
             prompting = true
