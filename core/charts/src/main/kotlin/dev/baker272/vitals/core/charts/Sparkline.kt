@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -31,9 +32,14 @@ private val DASH_OFF = 3.dp
  * It is drawn on a plain Canvas so it stays cheap while a list scrolls.
  */
 @Composable
-fun Sparkline(data: ChartData, modifier: Modifier = Modifier, width: Dp = SPARKLINE_WIDTH, height: Dp = SPARKLINE_HEIGHT) {
+fun Sparkline(
+    data: ChartData,
+    modifier: Modifier = Modifier,
+    width: Dp = SPARKLINE_WIDTH,
+    height: Dp = SPARKLINE_HEIGHT,
+    lineColor: Color = MaterialTheme.colorScheme.primary
+) {
     val geometry = remember(data) { SparklineGeometry.of(data) }
-    val lineColor = MaterialTheme.colorScheme.primary
     Canvas(modifier.size(width, height).clearAndSetSemantics { }) {
         val stroke = Stroke(STROKE_WIDTH.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val dash = Stroke(

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.baker272.vitals.core.designsystem.component.MetricStatus
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.model.WorkoutCategory
 
 internal fun TodayCardId.titleRes() = when (this) {
@@ -97,4 +98,15 @@ internal fun DriftKind.toStatus() = when (this) {
     DriftKind.ABOVE -> MetricStatus.AboveUsual
     DriftKind.BELOW -> MetricStatus.BelowUsual
     DriftKind.LEARNING -> MetricStatus.NoBaseline
+}
+
+/** The hue this card's metric keeps across the app. */
+internal fun TodayCardId.hue(): MetricHue = when (this) {
+    TodayCardId.STEPS, TodayCardId.ACTIVE_MINUTES -> MetricHue.STEPS
+    TodayCardId.DISTANCE -> MetricHue.DISTANCE
+    TodayCardId.HEART_RATE -> MetricHue.HEART_RATE
+    TodayCardId.BLOOD_OXYGEN -> MetricHue.BLOOD_OXYGEN
+    TodayCardId.SLEEP -> MetricHue.SLEEP
+    TodayCardId.WEIGHT -> MetricHue.WEIGHT
+    TodayCardId.WORKOUTS -> MetricHue.WORKOUTS
 }

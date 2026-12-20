@@ -42,6 +42,7 @@ import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
 import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
 import dev.baker272.vitals.core.designsystem.layout.isExpandedWidth
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 
 /**
@@ -161,7 +162,7 @@ private fun WorkoutDetailPane(detail: WorkoutDetail, updatedText: String, showBa
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        HeroPanel { CountUpText(detail.duration, style = MaterialTheme.typography.displayLarge) }
+        HeroPanel(hue = MetricHue.WORKOUTS) { CountUpText(detail.duration, style = MaterialTheme.typography.displayLarge) }
         detail.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
         if (updatedText.isNotEmpty()) LastUpdatedStamp(updatedText, originText = detail.source)
     }
