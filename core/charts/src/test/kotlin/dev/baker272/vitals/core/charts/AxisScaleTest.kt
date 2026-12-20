@@ -44,4 +44,13 @@ class AxisScaleTest {
         val scale = data.axisScale(zeroBased = false)
         assertTrue(scale.min <= 60.0 && scale.max >= 90.0)
     }
+
+    @Test
+    fun `a sleep axis in seconds uses whole hours`() {
+        val scale = AxisScale.of(2.5 * 3600..11.1 * 3600, AxisScale.SECONDS_STEPS)
+        assertEquals(0.0, scale.step % 3600.0, 1e-9)
+        assertEquals(0.0, scale.min % 3600.0, 1e-9)
+        assertEquals(0.0, scale.max % 3600.0, 1e-9)
+        assertTrue((scale.max - scale.min) / scale.step <= 6.0)
+    }
 }

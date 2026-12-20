@@ -53,25 +53,25 @@ class SparklineGeometryTest {
     }
 
     @Test
-    fun `usual range band is returned as top then bottom and holds values inside it`() {
-        val geometry = SparklineGeometry.of(data(4.0, 6.0, 5.0, usual = UsualRange(4.5, 5.5)))
-        val band = requireNotNull(geometry.band)
-        assertThat(band.start).isLessThan(band.endInclusive)
-        val inside = geometry.lines.single()[2].y
-        assertThat(inside).isAtLeast(band.start)
-        assertThat(inside).isAtMost(band.endInclusive)
+    fun `one missing day gets a dashed bridge and a longer gap stays open`() {
+        val one = SparklineGeometry.of(data(1.0, 2.0, null, 4.0, 5.0))
+        assertThat(one.bridges).hasSize(1)
+        assertThat(one.bridges.single().from.x).isEqualTo(0.25f)
+        assertThat(one.bridges.single().to.x).isEqualTo(0.75f)
+        assertThat(SparklineGeometry.of(data(1.0, 2.0, null, null, 5.0, 6.0)).bridges).isEmpty()
     }
 
     @Test
-    fun `band is widened into view when the usual range lies outside the values`() {
-        val geometry = SparklineGeometry.of(data(1.0, 2.0, usual = UsualRange(8.0, 9.0)))
-        val band = requireNotNull(geometry.band)
-        assertThat(band.start).isAtLeast(0f)
-        assertThat(band.endInclusive).isAtMost(1f)
+    fun `a lone day between single gaps is bridged on both sides`() {
+        val geometry = SparklineGeometry.of(data(1.0, 2.0, null, 4.0, null, 6.0, 7.0))
+        assertThat(geometry.dots).hasSize(1)
+        assertThat(geometry.bridges).hasSize(2)
     }
 
     @Test
-    fun `no usual range means no band`() {
-        assertThat(SparklineGeometry.of(data(1.0, 2.0)).band).isNull()
+    fun `the usual range does not change the shape`() {
+        val with = SparklineGeometry.of(data(4.0, 6.0, 5.0, usual = UsualRange(1.0, 9.0)))
+        val without = SparklineGeometry.of(data(4.0, 6.0, 5.0))
+        assertThat(with).isEqualTo(without)
     }
 }

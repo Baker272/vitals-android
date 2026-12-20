@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -41,15 +40,20 @@ import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
+import dev.baker272.vitals.core.designsystem.component.WorkoutGlyphIcon
+import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.VitalsListDetail
 import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
 import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
+import dev.baker272.vitals.core.designsystem.layout.glassTopPadding
 import dev.baker272.vitals.core.designsystem.layout.isExpandedWidth
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.WorkoutCategory
 
-private val DETAIL_BADGE_SIZE = 48.dp
+private val ROW_ICON_SIZE = 28.dp
+private val DETAIL_ICON_SIZE = 36.dp
 private const val STAT_TILE_COLUMNS = 2
 
 /**
@@ -132,7 +136,7 @@ private fun WorkoutRowView(row: WorkoutRow, selected: Boolean, onOpen: (String) 
             .semantics(mergeDescendants = true) { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        WorkoutCategoryBadge(row.category, Modifier.padding(end = VitalsTheme.spacing.md))
+        WorkoutGlyphIcon(row.category.glyph(), Modifier.padding(end = VitalsTheme.spacing.md), size = ROW_ICON_SIZE)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall)
             Text(row.startedAt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -148,17 +152,24 @@ private fun WorkoutRowView(row: WorkoutRow, selected: Boolean, onOpen: (String) 
 
 @Composable
 private fun WorkoutDetailPane(detail: WorkoutDetail, updatedText: String, showBack: Boolean, onBack: () -> Unit) {
+    if (showBack) {
+        PushedScreenScaffold(onBack = onBack, title = detail.title ?: stringResource(detail.category.labelRes())) {
+            WorkoutDetailBody(detail, updatedText, topInset = true)
+        }
+    } else {
+        WorkoutDetailBody(detail, updatedText, topInset = false)
+    }
+}
+
+@Composable
+private fun WorkoutDetailBody(detail: WorkoutDetail, updatedText: String, topInset: Boolean) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).glassBarPadding().padding(VitalsTheme.spacing.lg),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(if (topInset) Modifier.glassTopPadding() else Modifier)
+            .glassBarPadding().padding(VitalsTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.sm)
     ) {
-        if (showBack) {
-            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = VitalsTheme.spacing.minTouchTarget)) {
-                Text(stringResource(R.string.back))
-            }
-        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WorkoutCategoryBadge(detail.category, Modifier.padding(end = VitalsTheme.spacing.md), size = DETAIL_BADGE_SIZE)
+            WorkoutGlyphIcon(detail.category.glyph(), Modifier.padding(end = VitalsTheme.spacing.md), size = DETAIL_ICON_SIZE)
             Text(
                 detail.title ?: stringResource(detail.category.labelRes()),
                 style = MaterialTheme.typography.headlineLarge,
@@ -171,7 +182,7 @@ private fun WorkoutDetailPane(detail: WorkoutDetail, updatedText: String, showBa
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        HeroPanel { CountUpText(detail.duration, style = MaterialTheme.typography.displayLarge) }
+        HeroPanel(hue = MetricHue.WORKOUTS) { CountUpText(detail.duration, style = MaterialTheme.typography.displayLarge) }
         if (isExpandedWidth()) {
             StatTiles(detail.stats)
         } else {

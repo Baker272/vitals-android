@@ -3,6 +3,8 @@ package dev.baker272.vitals.feature.workouts
 import dev.baker272.vitals.core.common.OriginText
 import dev.baker272.vitals.core.common.TimeText
 import dev.baker272.vitals.core.common.ValueText
+import dev.baker272.vitals.core.common.pace
+import dev.baker272.vitals.core.common.speed
 import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.core.model.WorkoutCategory
 import dev.baker272.vitals.core.model.WorkoutSession

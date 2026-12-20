@@ -52,9 +52,26 @@ Judged on release builds only, on the owner's phone. Target: no dropped frames a
 
 The `benchmark` build type runs on synthetic data, not on the owner's Health Connect. Its source set (`app/src/benchmark`) binds a `FakeHealthSource` holding a year of data that ends today and a gateway that is always available, and a content provider marks onboarding done before the first screen. Hilt cannot override a binding, so the real Health Connect source and gateway are bound in `app/src/debug` and `app/src/release` (keep those two files identical). `:core:testing` is a `benchmarkImplementation` dependency only. Run on a real device, never the emulator. Nothing runs these in CI yet.
 
+## Baseline profile
+
+Sideloaded builds get no Play cloud profile, so the first visit to each screen runs interpreted code and can hitch. `app/src/main/baseline-prof.txt` holds hand-written wildcard rules that mark app code, the chart library and the Room, DataStore and Health Connect client classes as hot. AGP packages it into release builds and rewrites names after R8, and the profile installer applies it on first launch.
+
+The installer only writes the profile; ART compiles it in the next background dexopt, which is usually overnight on charge. To get the effect straight after installing, run `adb shell cmd package compile -m speed-profile -f dev.baker272.vitals` once.
+
+To replace the hand-written rules with a recorded profile, run `BaselineProfileGenerator` in `:benchmark` on a real device with the `benchmark` build and seeded synthetic data, pull the profile from `/sdcard/Android/media/dev.baker272.vitals.benchmark/` on the device, and put its rules in `app/src/main/baseline-prof.txt` in a dedicated PR. Measure before and after with the `BackTransitionBenchmark` and `ChartJourneyBenchmark` journeys using `CompilationMode.None()` against `CompilationMode.Partial()`.
+
 ## CI budget
 
-Under 15 minutes per PR. Keep the gradle cache warm on main, run tasks in one invocation where possible, and move slow checks (emulator, benchmarks) to separate non-blocking jobs.
+Under 15 minutes per PR, and in practice about 6 minutes at the median. What keeps it fast:
+
+- One Gradle invocation runs spotless, detekt, unit tests, screenshot verify, lint and both assemblies, so configuration and the task graph are shared. `--continue` reports every failure in one run.
+- Screenshot verify reuses the debug unit test run (Roborazzi switches verification on for it), so the Robolectric tests run once, not twice.
+- Release lint-vital is skipped in CI because `lintDebug` covers the same sources.
+- The Gradle build cache is warmed by every run on main and read by PRs, so unchanged modules come from cache.
+- A pull request that only touches docs and templates skips the Gradle steps and still reports a green check. Pushes to main and manual runs always run everything, so main is always fully checked.
+- A newer push cancels the run in flight for the same branch. Batch related changes into one push instead of pushing each commit.
+
+Move slow checks (emulator, benchmarks) to separate non-blocking jobs.
 
 ## Privacy in tests
 

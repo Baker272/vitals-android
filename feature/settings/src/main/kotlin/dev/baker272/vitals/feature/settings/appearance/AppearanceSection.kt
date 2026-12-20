@@ -30,6 +30,7 @@ import dev.baker272.vitals.core.common.ThemeMode
 import dev.baker272.vitals.core.common.ThemePalette
 import dev.baker272.vitals.core.designsystem.component.GroupCard
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
+import dev.baker272.vitals.core.designsystem.theme.paletteSwatch
 import dev.baker272.vitals.feature.settings.R
 
 /** The Appearance block of Settings: light or dark, and the color palette. Reads and writes through [AppearanceViewModel]. */
@@ -57,20 +58,20 @@ fun AppearanceContent(
         Heading(R.string.settings_palette_heading)
         GroupCard {
             PALETTES.forEach { option ->
-                ChoiceRow(option.palette, state.palette, option.title, option.body, onPalette, option.swatch)
+                ChoiceRow(option.palette, state.palette, option.title, option.body, onPalette, paletteSwatch(option.palette))
             }
         }
     }
 }
 
-private class PaletteOption(val palette: ThemePalette, val title: Int, val body: Int, val swatch: Color)
+private class PaletteOption(val palette: ThemePalette, val title: Int, val body: Int)
 
 private val PALETTES =
     listOf(
-        PaletteOption(ThemePalette.CALM_PAPER, R.string.settings_palette_calm, R.string.settings_palette_calm_body, Color(0xFF4F7A63)),
-        PaletteOption(ThemePalette.DUSK, R.string.settings_palette_dusk, R.string.settings_palette_dusk_body, Color(0xFF4658B8)),
-        PaletteOption(ThemePalette.SUNRISE, R.string.settings_palette_sunrise, R.string.settings_palette_sunrise_body, Color(0xFF0B7078)),
-        PaletteOption(ThemePalette.MATERIAL_YOU, R.string.settings_palette_you, R.string.settings_palette_you_body, Color(0xFF8C5000))
+        PaletteOption(ThemePalette.CALM_PAPER, R.string.settings_palette_calm, R.string.settings_palette_calm_body),
+        PaletteOption(ThemePalette.DUSK, R.string.settings_palette_dusk, R.string.settings_palette_dusk_body),
+        PaletteOption(ThemePalette.SUNRISE, R.string.settings_palette_sunrise, R.string.settings_palette_sunrise_body),
+        PaletteOption(ThemePalette.MATERIAL_YOU, R.string.settings_palette_you, R.string.settings_palette_you_body)
     )
 
 @Composable

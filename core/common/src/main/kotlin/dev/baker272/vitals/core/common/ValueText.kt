@@ -16,13 +16,14 @@ data class DisplayValue(val number: String, val unit: String, val spoken: String
 }
 
 /** Converts internal metric units to display text in the chosen [UnitSystem]. */
-class ValueText(private val units: UnitSystem = UnitSystem.US, private val locale: Locale = Locale.US) {
+class ValueText(val units: UnitSystem = UnitSystem.US, val locale: Locale = Locale.US) {
     private fun grouped(value: Double, fractionDigits: Int): String = NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = fractionDigits
         maximumFractionDigits = fractionDigits
     }.format(value)
 
     /** Formats [value], which is in the internal unit [unit]. */
+    @Suppress("CyclomaticComplexMethod") // One flat branch per unit; splitting it would hide the exhaustive mapping.
     fun format(unit: MetricUnit, value: Double): DisplayValue = when (unit) {
         MetricUnit.COUNT -> plain(grouped(value, 0), "")
         MetricUnit.METERS -> distance(value)
@@ -36,23 +37,8 @@ class ValueText(private val units: UnitSystem = UnitSystem.US, private val local
         MetricUnit.KILOGRAMS -> weight(value)
         MetricUnit.ML_PER_KG_PER_MINUTE -> plain(grouped(value, 1), "mL/kg/min", "milliliters per kilogram per minute")
         MetricUnit.MILLIMETERS_OF_MERCURY -> plain(grouped(value, 0), "mmHg", "millimeters of mercury")
-    }
-
-    /** Walking or running pace for [metersPerSecond], for example "14:10 /mi" or "8:49 /km". */
-    fun pace(metersPerSecond: Double): DisplayValue {
-        val perUnit = if (units == UnitSystem.US) METERS_PER_MILE else METERS_PER_KILOMETER
-        val seconds = (perUnit / metersPerSecond).roundToLong()
-        val minutes = seconds / SECONDS_PER_MINUTE
-        val number = "$minutes:${(seconds % SECONDS_PER_MINUTE).toString().padStart(2, '0')}"
-        val unit = if (units == UnitSystem.US) "/mi" else "/km"
-        val spoken = if (units == UnitSystem.US) "per mile" else "per kilometer"
-        return DisplayValue(number, unit, "$number minutes $spoken")
-    }
-
-    /** Cycling speed for [metersPerSecond], for example "12.4 mph" or "20.0 km/h". */
-    fun speed(metersPerSecond: Double): DisplayValue = when (units) {
-        UnitSystem.US -> plain(grouped(metersPerSecond * SECONDS_PER_HOUR / METERS_PER_MILE, 1), "mph", "miles per hour")
-        UnitSystem.METRIC -> plain(grouped(metersPerSecond * SECONDS_PER_HOUR / METERS_PER_KILOMETER, 1), "km/h", "kilometers per hour")
+        MetricUnit.SCORE -> plain(grouped(value, 0), "")
+        MetricUnit.DEGREES_CELSIUS -> temperature(value)
     }
 
     /** A range such as "7,000 to 11,000" or "6 h 40 min to 8 h 5 min", with the unit once at the end. */
@@ -83,6 +69,11 @@ class ValueText(private val units: UnitSystem = UnitSystem.US, private val local
         return plain(sign + grouped(shown, 1), symbol, spoken)
     }
 
+    private fun temperature(celsius: Double): DisplayValue = when (units) {
+        UnitSystem.US -> plain(grouped(celsius * FAHRENHEIT_PER_CELSIUS + FAHRENHEIT_AT_ZERO_CELSIUS, 1), "°F", "degrees Fahrenheit")
+        UnitSystem.METRIC -> plain(grouped(celsius, 1), "°C", "degrees Celsius")
+    }
+
     /** A duration given in seconds. The whole value is the number and the unit is empty, as in "7 h 42 min". */
     private fun duration(seconds: Double): DisplayValue {
         val text = TimeText.duration(Duration.ofSeconds(seconds.roundToLong()))
@@ -94,7 +85,6 @@ class ValueText(private val units: UnitSystem = UnitSystem.US, private val local
         const val METERS_PER_KILOMETER = 1000.0
         const val POUNDS_PER_KILOGRAM = 2.2046226218
         const val FAHRENHEIT_PER_CELSIUS = 1.8
-        const val SECONDS_PER_MINUTE = 60
-        const val SECONDS_PER_HOUR = 3600.0
+        const val FAHRENHEIT_AT_ZERO_CELSIUS = 32.0
     }
 }

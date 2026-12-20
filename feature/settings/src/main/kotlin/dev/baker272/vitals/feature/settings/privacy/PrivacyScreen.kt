@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,7 +19,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
+import dev.baker272.vitals.core.designsystem.layout.glassTopPadding
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 
@@ -31,14 +32,12 @@ import dev.baker272.vitals.feature.settings.R
 @Composable
 fun PrivacyScreen(onBack: () -> Unit, modifier: Modifier = Modifier, dataTypes: List<PrivacyDataType> = V01_PRIVACY_DATA_TYPES) {
     val spacing = VitalsTheme.spacing
-    Column(modifier.fillMaxSize()) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = spacing.minTouchTarget).padding(horizontal = spacing.sm)) {
-            Text(stringResource(R.string.privacy_back))
-        }
+    PushedScreenScaffold(onBack = onBack, modifier = modifier, title = stringResource(R.string.privacy_title)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .glassTopPadding()
                 .glassBarPadding()
                 .padding(horizontal = spacing.xl, vertical = spacing.lg)
                 .widthIn(max = 640.dp),

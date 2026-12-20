@@ -14,48 +14,62 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
     name: Build, test, lint
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
+      - name: Detect code changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-changed-code.sh "${{ github.event_name }}" "${{ github.repository }}" "${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Docs only, nothing to build
+        if: steps.changes.outputs.code == 'false'
+        run: echo "Only docs and templates changed. Full CI runs on main after merge."
+
       - uses: actions/setup-java@v6
+        if: steps.changes.outputs.code == 'true'
         with:
           distribution: temurin
           java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v6
+        if: steps.changes.outputs.code == 'true'
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Install Android SDK packages
+        if: steps.changes.outputs.code == 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
 
-      - name: Format and static analysis
-        run: ./gradlew spotlessCheck detekt -Pvitals.warningsAsErrors=true
-
       - name: Tier 2 is read-only
+        if: steps.changes.outputs.code == 'true'
         run: scripts/check-samsung-reads-only.sh
 
-      - name: Unit tests
-        run: ./gradlew test testDebugUnitTest -Pvitals.warningsAsErrors=true
-
-      - name: Android lint
-        run: ./gradlew lintDebug -Pvitals.warningsAsErrors=true
-
-      - name: Verify screenshots
-        run: ./gradlew verifyRoborazziDebug -Pvitals.warningsAsErrors=true
-
-      - name: Assemble debug and release
-        run: ./gradlew :app:assembleDebug :app:assembleRelease -Pvitals.warningsAsErrors=true
+      # One Gradle run shares configuration and the task graph, and --continue reports every failure at once.
+      # Release lint-vital is skipped because lintDebug already covers the same sources.
+      # Screenshot verify reuses the debug unit test run (Roborazzi turns verification on for it), so the
+      # Robolectric tests run once instead of twice.
+      - name: Check, test, lint, verify screenshots, assemble
+        if: steps.changes.outputs.code == 'true'
+        run: >
+          ./gradlew --continue -Pvitals.warningsAsErrors=true
+          spotlessCheck detekt
+          test verifyRoborazziDebug lintDebug
+          :app:assembleDebug :app:assembleRelease
+          -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease
 
       - name: Privacy check, no network permissions, known package queries only
+        if: steps.changes.outputs.code == 'true'
         run: |
           scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk debug
           scripts/check-permissions.sh app/build/outputs/apk/release/app-release-unsigned.apk release

@@ -2,6 +2,7 @@ package dev.baker272.vitals.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
@@ -17,6 +18,7 @@ class AppLockGateTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private var prompts = 0
+    private var pending: ((Boolean) -> Unit)? = null
     private var changingConfigurations = false
 
     private fun show(passes: Boolean = true) {
@@ -73,6 +75,31 @@ class AppLockGateTest {
         leaveAndReturn()
 
         assertThat(prompts).isEqualTo(1)
+        composeRule.onNodeWithText("secret").assertExists()
+    }
+
+    @Test
+    fun `recreating the activity during a pending prompt asks again and can unlock`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            AppLockGate(
+                lockEnabled = true,
+                authenticate = { onResult ->
+                    prompts++
+                    pending = onResult
+                },
+                isChangingConfigurations = { true }
+            ) { Text("secret") }
+        }
+        composeRule.waitForIdle()
+        assertThat(prompts).isEqualTo(1)
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertThat(prompts).isEqualTo(2)
+        pending?.invoke(true)
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("secret").assertExists()
     }
 }

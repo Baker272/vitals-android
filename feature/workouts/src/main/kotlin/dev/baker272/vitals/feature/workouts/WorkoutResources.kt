@@ -1,5 +1,6 @@
 package dev.baker272.vitals.feature.workouts
 
+import dev.baker272.vitals.core.designsystem.component.WorkoutGlyph
 import dev.baker272.vitals.core.model.WorkoutCategory
 
 internal fun WorkoutCategory.labelRes() = when (this) {
@@ -13,6 +14,20 @@ internal fun WorkoutCategory.labelRes() = when (this) {
     WorkoutCategory.ELLIPTICAL_AND_ROWING -> R.string.workout_elliptical_rowing
     WorkoutCategory.SPORTS -> R.string.workout_sports
     WorkoutCategory.OTHER -> R.string.workout_other
+}
+
+/** The shared design system glyph for this kind of workout. */
+internal fun WorkoutCategory.glyph() = when (this) {
+    WorkoutCategory.WALKING -> WorkoutGlyph.WALKING
+    WorkoutCategory.RUNNING -> WorkoutGlyph.RUNNING
+    WorkoutCategory.CYCLING -> WorkoutGlyph.CYCLING
+    WorkoutCategory.SWIMMING -> WorkoutGlyph.SWIMMING
+    WorkoutCategory.HIKING -> WorkoutGlyph.HIKING
+    WorkoutCategory.STRENGTH -> WorkoutGlyph.STRENGTH
+    WorkoutCategory.YOGA_AND_STRETCHING -> WorkoutGlyph.YOGA_AND_STRETCHING
+    WorkoutCategory.ELLIPTICAL_AND_ROWING -> WorkoutGlyph.ELLIPTICAL_AND_ROWING
+    WorkoutCategory.SPORTS -> WorkoutGlyph.SPORTS
+    WorkoutCategory.OTHER -> WorkoutGlyph.OTHER
 }
 
 /** The plural noun used in "your other walks". */

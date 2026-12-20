@@ -61,16 +61,20 @@ object DailySeriesBuilder {
         return DailySeries(metric, values)
     }
 
-    /** Builds the [MetricId.SLEEP_DURATION] series in seconds asleep. A session counts toward the day it ends on. */
+    /**
+     * Builds the [MetricId.SLEEP_DURATION] series in seconds asleep, from main sleeps only (see [SleepNights]). A main sleep
+     * counts toward the day it ends on. Naps are left out, split nights are joined, and overlapping sessions count once.
+     * A day with only naps is missing, not short.
+     */
     fun buildSleep(days: ClosedRange<LocalDate>, sessions: List<SleepSession>): DailySeries {
-        val byDay = sessions.groupBy { it.end.localDate }
+        val byDay = SleepNights.assemble(sessions).groupBy { it.wakeDate }
         val values =
             dates(days).map { date ->
-                val day = byDay[date]
-                if (day.isNullOrEmpty()) {
+                val sleeps = byDay[date]
+                if (sleeps.isNullOrEmpty()) {
                     DailyValue.Missing(date)
                 } else {
-                    DailyValue.Present(date, day.sumOf { it.asleepDuration.seconds }.toDouble(), sampleCount = day.size)
+                    DailyValue.Present(date, sleeps.sumOf { it.asleep.seconds }.toDouble(), sampleCount = sleeps.sumOf { it.sessions.size })
                 }
             }
         return DailySeries(MetricId.SLEEP_DURATION, values)

@@ -1,5 +1,6 @@
 package dev.baker272.vitals.feature.metric
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,8 +39,11 @@ import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
+import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
+import dev.baker272.vitals.core.designsystem.layout.glassTopPadding
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
+import dev.baker272.vitals.core.designsystem.theme.MetricHue
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricCatalog
 
@@ -67,12 +70,11 @@ internal fun MetricDetailContent(
     modifier: Modifier = Modifier,
     units: UnitSystem = UnitSystem.US
 ) {
-    Column(modifier.fillMaxSize()) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = VitalsTheme.spacing.minTouchTarget)) {
-            Text(stringResource(R.string.back))
-        }
+    val title = (state as? MetricUiState.Ready)?.content?.title
+    PushedScreenScaffold(onBack = onBack, modifier = modifier, title = title) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = ContentMaxWidth).padding(horizontal = VitalsTheme.spacing.lg)) {
+            val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
+            Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
                 when (state) {
                     MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
 
@@ -106,11 +108,14 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                     Box(Modifier.weight(1f)) { Title(content.title) }
                     InfoBubble(infoContent(content))
                 }
-                HeadlineBlock(content.headline)
-                content.dayChart?.let { DayChartView(it) }
-                content.chart?.let {
-                    val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
-                    MetricChart(descriptor, it, formatValue)
+                HeadlineBlock(content.headline, content.metric.hue())
+                // The Day circle and the Week or Month chart differ in height, so the slot eases between them instead of snapping.
+                Column(Modifier.animateContentSize()) {
+                    content.dayChart?.let { DayChartView(it) }
+                    content.chart?.let {
+                        val formatValue = remember(text, descriptor.unit) { { value: Double -> text.format(descriptor.unit, value).text } }
+                        MetricChart(descriptor, it, formatValue)
+                    }
                 }
             }
         },
@@ -158,8 +163,8 @@ private fun RangeTabs(selected: MetricRange, onSelect: (MetricRange) -> Unit) {
 }
 
 @Composable
-private fun HeadlineBlock(headline: Headline) {
-    HeroPanel {
+private fun HeadlineBlock(headline: Headline, hue: MetricHue) {
+    HeroPanel(hue = hue) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(VitalsTheme.spacing.xs)) {
             CountUpText(headline.value.number, style = MaterialTheme.typography.displayLarge)
             if (headline.value.unit.isNotEmpty()) {
