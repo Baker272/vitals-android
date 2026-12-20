@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.designsystem.component.EmptyState
+import dev.baker272.vitals.core.designsystem.component.HeroPanel
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
@@ -38,6 +39,7 @@ import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.layout.VitalsListDetail
 import dev.baker272.vitals.core.designsystem.layout.isExpandedWidth
+import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 
 /**
@@ -149,7 +151,7 @@ private fun WorkoutDetailPane(detail: WorkoutDetail, updatedText: String, showBa
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(detail.duration, style = MaterialTheme.typography.displayMedium)
+        HeroPanel { CountUpText(detail.duration, style = MaterialTheme.typography.displayLarge) }
         detail.stats.forEach { StatRow(stringResource(it.kind.labelRes()), it.text) }
         if (updatedText.isNotEmpty()) LastUpdatedStamp(updatedText, originText = detail.source)
     }

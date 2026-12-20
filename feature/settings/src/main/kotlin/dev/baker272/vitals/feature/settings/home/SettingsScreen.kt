@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.common.UnitSystem
+import dev.baker272.vitals.core.designsystem.component.GroupCard
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 import dev.baker272.vitals.feature.settings.appearance.AppearanceSection
@@ -101,17 +102,21 @@ fun SettingsContent(
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.heading())
 
         SectionHeading(R.string.settings_units_heading)
-        UnitRow(UnitSystem.US, state.unitSystem, R.string.settings_units_us, R.string.settings_units_us_body, onUnitSystem)
-        UnitRow(UnitSystem.METRIC, state.unitSystem, R.string.settings_units_metric, R.string.settings_units_metric_body, onUnitSystem)
+        GroupCard {
+            UnitRow(UnitSystem.US, state.unitSystem, R.string.settings_units_us, R.string.settings_units_us_body, onUnitSystem)
+            UnitRow(UnitSystem.METRIC, state.unitSystem, R.string.settings_units_metric, R.string.settings_units_metric_body, onUnitSystem)
+        }
 
         appearance()
 
         SectionHeading(R.string.settings_lock_heading)
-        LockRow(checked = state.appLockEnabled, enabled = lockAvailable, onChange = onAppLock)
+        GroupCard { LockRow(checked = state.appLockEnabled, enabled = lockAvailable, onChange = onAppLock) }
 
         SectionHeading(R.string.settings_about_heading)
-        LinkRow(R.string.settings_privacy, R.string.settings_privacy_body, onOpenPrivacy)
-        LinkRow(R.string.settings_diagnostics, R.string.settings_diagnostics_body, onOpenDiagnostics)
+        GroupCard {
+            LinkRow(R.string.settings_privacy, R.string.settings_privacy_body, onOpenPrivacy)
+            LinkRow(R.string.settings_diagnostics, R.string.settings_diagnostics_body, onOpenDiagnostics)
+        }
 
         SectionHeading(R.string.settings_delete_heading)
         Text(

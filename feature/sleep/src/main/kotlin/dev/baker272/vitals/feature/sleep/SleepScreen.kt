@@ -32,6 +32,7 @@ import dev.baker272.vitals.core.charts.SleepStageTimeline
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.designsystem.component.EmptyState
+import dev.baker272.vitals.core.designsystem.component.HeroPanel
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
@@ -40,6 +41,7 @@ import dev.baker272.vitals.core.designsystem.component.SectionHeader
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
+import dev.baker272.vitals.core.designsystem.motion.CountUpText
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
@@ -92,16 +94,15 @@ private fun ReadyContent(content: SleepContent, onNight: (String) -> Unit, onRan
                     )
                     InfoBubble(info(content))
                 }
-                Column {
-                    Text(night.asleepText, style = MaterialTheme.typography.displayMedium)
+                HeroPanel {
+                    CountUpText(night.asleepText, style = MaterialTheme.typography.displayLarge)
                     Text(
                         if (night.isLastNight) {
                             stringResource(R.string.headline_last_night)
                         } else {
                             stringResource(R.string.headline_night_ending, night.wokeText)
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 SleepStageTimeline(night.timeline)
