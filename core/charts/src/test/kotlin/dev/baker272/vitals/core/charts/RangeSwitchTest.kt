@@ -57,12 +57,23 @@ class RangeSwitchTest {
         }
     }
 
-    /** Fails with the whole stack trace as the message, because CI only prints a failure's class and line. */
+    /**
+     * CI prints a failure as its class plus the first frame in the test class, with no message. This puts the root cause's
+     * message and top frames into that frame's file name, so the log shows what actually went wrong.
+     */
     private fun traced(block: () -> Unit) {
         try {
             block()
         } catch (t: Throwable) {
-            throw AssertionError(t.stackTraceToString().lines().take(TRACE_LINES).joinToString("\n"), t)
+            var root: Throwable = t
+            while (root.cause != null && root.cause !== root) root = checkNotNull(root.cause)
+            val frames = root.stackTrace.take(TRACE_FRAMES).joinToString(" | ") {
+                "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}"
+            }
+            val text = "${root.javaClass.simpleName}: ${root.message} || $frames".replace('\n', ' ')
+            val report = AssertionError(text, t)
+            report.stackTrace = arrayOf(StackTraceElement(RangeSwitchTest::class.java.name, "traced", text, 1))
+            throw report
         }
     }
 
@@ -84,6 +95,6 @@ class RangeSwitchTest {
     }
 
     private companion object {
-        const val TRACE_LINES = 40
+        const val TRACE_FRAMES = 12
     }
 }
