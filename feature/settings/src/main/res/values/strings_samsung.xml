@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_samsung_heading">Samsung Health</string>
+    <string name="settings_samsung_connect">Connect Samsung Health</string>
+    <string name="settings_samsung_not_connected">Samsung Health keeps a few things Health Connect does not, such as energy score and skin temperature. You can let Vitals read them. It only ever reads, and nothing leaves this phone.</string>
+    <string name="settings_samsung_connected">Reading energy score, sleep score, skin temperature, floors, active time, weight and body fat from Samsung Health. You can change this in Samsung Health.</string>
+    <string name="settings_samsung_not_installed">Samsung Health is not installed on this phone.</string>
+    <string name="settings_samsung_update">Samsung Health needs an update before Vitals can read from it.</string>
+    <string name="settings_samsung_unavailable">Samsung Health is not available right now.</string>
+
+    <string name="privacy_samsung_heading">Samsung Health</string>
+    <string name="privacy_samsung_intro">If you connect Samsung Health in Settings, Vitals also reads the kinds of data listed here. It only reads, it asks you first on Samsung\'s own screen, and you can turn it off in Samsung Health at any time.</string>
+    <string name="privacy_samsung_energy_title">Energy score</string>
+    <string name="privacy_samsung_energy_why">Shows the score Samsung Health gives each day next to your own usual range.</string>
+    <string name="privacy_samsung_sleep_title">Sleep score</string>
+    <string name="privacy_samsung_sleep_why">Shows the score Samsung Health gives each night.</string>
+    <string name="privacy_samsung_skin_title">Skin temperature</string>
+    <string name="privacy_samsung_skin_why">Shows how your overnight skin temperature compares with your usual.</string>
+    <string name="privacy_samsung_floors_title">Floors climbed</string>
+    <string name="privacy_samsung_floors_why">Shows floors climbed each day.</string>
+    <string name="privacy_samsung_active_title">Active time</string>
+    <string name="privacy_samsung_active_why">Shows how long you were active each day.</string>
+    <string name="privacy_samsung_body_title">Weight and body fat</string>
+    <string name="privacy_samsung_body_why">Shows your weight and body fat from Samsung Health.</string>
+
+    <string name="privacy_samsung_history">When you connect Samsung Health, Vitals also reads up to one year of past weight and body fat, once, so your trends start with some history. Nothing older is read.</string>
+    <string name="privacy_intro_samsung">Vitals shows data that already lives in Health Connect and, if you connect it, Samsung Health. It reads only the kinds of data listed here, and it never writes anything back.</string>
+    <string name="privacy_revoke_body_samsung">You can remove Health Connect permissions in Health Connect, and Samsung Health access in Samsung Health, at any time. When you do, Vitals deletes its saved copy of that kind of data the next time it syncs. Your data in Health Connect and Samsung Health is not touched.</string>
+    <string name="settings_delete_body_samsung">Removes everything Vitals has saved on this phone: its copy of your data, your settings and your welcome progress. Your data in Health Connect and Samsung Health is not touched.</string>
+    <string name="settings_delete_confirm_body_samsung">Vitals will start fresh, like a new install. Your data in Health Connect and Samsung Health is not touched, and Vitals keeps the access you gave it. To stop Vitals reading, remove its permissions in Health Connect and Samsung Health.</string>
+</resources>

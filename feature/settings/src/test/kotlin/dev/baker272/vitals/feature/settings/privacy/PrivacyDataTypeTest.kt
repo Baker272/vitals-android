@@ -16,4 +16,11 @@ class PrivacyDataTypeTest {
         assertThat(V01_PRIVACY_DATA_TYPES.map { it.titleRes }.toSet()).hasSize(V01_PRIVACY_DATA_TYPES.size)
         assertThat(V01_PRIVACY_DATA_TYPES.map { it.whyRes }.toSet()).hasSize(V01_PRIVACY_DATA_TYPES.size)
     }
+
+    @Test
+    fun listsTheSixSamsungReadsSeparately() {
+        assertThat(SAMSUNG_PRIVACY_DATA_TYPES.map { it.key }).hasSize(6)
+        assertThat(SAMSUNG_PRIVACY_DATA_TYPES.map { it.key }).containsNoneIn(V01_PRIVACY_DATA_TYPES.map { it.key })
+        assertThat(SAMSUNG_PRIVACY_DATA_TYPES.map { it.titleRes }.toSet()).hasSize(SAMSUNG_PRIVACY_DATA_TYPES.size)
+    }
 }

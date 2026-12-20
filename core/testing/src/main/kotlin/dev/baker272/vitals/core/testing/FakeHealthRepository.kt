@@ -38,6 +38,9 @@ class FakeHealthRepository(
     /** Whether workouts may be read. Set false to simulate a revoked workout permission. */
     val workoutsGranted = MutableStateFlow(true)
 
+    /** Samsung-only metrics this fake build carries. Empty, like every release build. */
+    override var extraMetrics: Set<MetricId> = emptySet()
+
     private val status = MutableStateFlow(syncStatus)
 
     /** Number of [requestSync] calls. */

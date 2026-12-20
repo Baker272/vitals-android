@@ -46,6 +46,7 @@ import dev.baker272.vitals.core.designsystem.layout.glassBarPadding
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.settings.R
 import dev.baker272.vitals.feature.settings.appearance.AppearanceSection
+import dev.baker272.vitals.feature.settings.samsung.SamsungHealthSection
 
 /**
  * The Settings tab. [onDataDeleted] runs after "Delete all app data" finishes, so the app can restart at the welcome screen.
@@ -73,7 +74,8 @@ fun SettingsScreen(
         onOpenDiagnostics = onOpenDiagnostics,
         onConfirmDelete = { viewModel.deleteAllData(onDataDeleted) },
         modifier = modifier,
-        appearance = { AppearanceSection() }
+        appearance = { AppearanceSection() },
+        samsung = { SamsungHealthSection() }
     )
 }
 
@@ -88,7 +90,8 @@ fun SettingsContent(
     onOpenDiagnostics: () -> Unit,
     onConfirmDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    appearance: @Composable () -> Unit = {}
+    appearance: @Composable () -> Unit = {},
+    samsung: @Composable () -> Unit = {}
 ) {
     val spacing = VitalsTheme.spacing
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -111,6 +114,8 @@ fun SettingsContent(
 
         appearance()
 
+        samsung()
+
         SectionHeading(R.string.settings_lock_heading)
         GroupCard { LockRow(checked = state.appLockEnabled, enabled = lockAvailable, onChange = onAppLock) }
 
@@ -122,7 +127,7 @@ fun SettingsContent(
 
         SectionHeading(R.string.settings_delete_heading)
         Text(
-            stringResource(R.string.settings_delete_body),
+            stringResource(if (state.samsungShown) R.string.settings_delete_body_samsung else R.string.settings_delete_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -134,7 +139,13 @@ fun SettingsContent(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.settings_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_delete_confirm_body)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (state.samsungShown) R.string.settings_delete_confirm_body_samsung else R.string.settings_delete_confirm_body
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
