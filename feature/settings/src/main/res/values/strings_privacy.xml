@@ -12,7 +12,7 @@
     <string name="privacy_distance_title">Distance</string>
     <string name="privacy_distance_why">Shows how far you moved today and over recent days.</string>
     <string name="privacy_heart_rate_title">Heart rate</string>
-    <string name="privacy_heart_rate_why">Shows your latest reading and the range for each day. Only the daily range and the latest reading are kept, not every sample.</string>
+    <string name="privacy_heart_rate_why">Shows your latest reading, the range for each day, and time in each heart rate band. During recorded workouts, heart rate is kept in 10 second steps. The full all-day series is not kept.</string>
     <string name="privacy_oxygen_title">Blood oxygen</string>
     <string name="privacy_oxygen_why">Shows your readings next to your own usual range.</string>
     <string name="privacy_sleep_title">Sleep</string>

@@ -2,9 +2,12 @@ package dev.baker272.vitals.data.repository.sync
 
 import androidx.room.withTransaction
 import dev.baker272.vitals.core.database.VitalsDatabase
+import dev.baker272.vitals.core.database.entity.DailyHeartRateHistogramEntity
 import dev.baker272.vitals.core.database.entity.DailyRangeEntity
 import dev.baker272.vitals.core.database.entity.DailyTotalEntity
 import dev.baker272.vitals.core.database.entity.SyncStateEntity
+import dev.baker272.vitals.core.database.entity.WorkoutHeartRateSampleEntity
+import dev.baker272.vitals.core.database.rowId
 import dev.baker272.vitals.core.database.toEntities
 import dev.baker272.vitals.core.database.toEntity
 import dev.baker272.vitals.core.model.AggregationKind
@@ -17,6 +20,7 @@ import dev.baker272.vitals.core.model.SleepSession
 import dev.baker272.vitals.core.model.SourceAvailability
 import dev.baker272.vitals.core.model.SourceChanges
 import dev.baker272.vitals.core.model.SyncFailure
+import dev.baker272.vitals.core.model.WorkoutSession
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -55,6 +59,14 @@ private sealed interface Rollup {
         Rollup
 }
 
+/** Heart rate detail read before the write transaction: buckets for [days] and the bins of [workoutIds]. */
+private class HeartRateRollup(
+    val days: ClosedRange<LocalDate>,
+    val buckets: List<DailyHeartRateHistogramEntity>,
+    val workoutIds: List<String>,
+    val bins: List<WorkoutHeartRateSampleEntity>
+)
+
 /**
  * Copies one [HealthSource] into the Room cache.
  *
@@ -67,7 +79,8 @@ private sealed interface Rollup {
  *   the UI marks the metric as missing permission.
  * - SUM metrics (steps, distance, calories) cache their readings plus the source's deduplicated daily totals.
  * - RANGE metrics (heart rate) cache no raw samples: only the source's daily range and the single latest reading, so the
- *   table stays bounded.
+ *   table stays bounded. Heart rate also gets seconds per 5 bpm bucket per day and 10 second bins inside workouts (schema 3),
+ *   computed here from the source's series, which is then dropped.
  * - A full resync also runs every [fullResyncInterval], or straight away if the clock moved back past the last one. It
  *   refreshes rollups for days the change feed cannot reach, such as a deleted heart rate sample on an earlier day.
  *
@@ -87,6 +100,8 @@ class HealthSyncer(
     private val ranges = database.dailyRangeDao()
     private val sleep = database.sleepDao()
     private val workouts = database.workoutDao()
+    private val workoutHeartRate = database.workoutHeartRateDao()
+    private val heartRateHistogram = database.heartRateHistogramDao()
     private val state = database.syncStateDao()
 
     /** Runs one sync. Safe to call again after any outcome. */
@@ -137,6 +152,10 @@ class HealthSyncer(
             ranges.deleteMetric(sourceKey, metric.key)
         }
         if (MetricId.SLEEP_DURATION !in access.metrics) sleep.deleteAll(sourceKey)
+        if (MetricId.HEART_RATE !in access.metrics) {
+            workoutHeartRate.deleteAll(sourceKey)
+            heartRateHistogram.deleteAll(sourceKey)
+        }
         if (!access.workouts) workouts.deleteAll(sourceKey)
     }
 
@@ -156,6 +175,7 @@ class HealthSyncer(
         // The first local day of the window is only partly readable, so its rollup would be too low. Start the day after.
         val days = localDay(start).plusDays(1)..localDay(now)
         val rollups = readRollups(granted.filter(::isRolledUp).associateWith { days })
+        val heartRate = readHeartRateDetail(granted, days, sessionsWorkouts.map { it.span() }, start)
 
         database.withTransaction {
             purgeRevoked(access)
@@ -169,6 +189,7 @@ class HealthSyncer(
             workouts.deleteRange(sourceKey, start.toEpochMilli(), now.toEpochMilli())
             workouts.upsert(sessionsWorkouts.map { it.toEntity(sourceKey) })
             writeRollups(rollups, now)
+            writeHeartRateDetail(heartRate)
             state.upsert(SyncStateEntity(sourceKey, token, now.toEpochMilli(), access.scope, now.toEpochMilli()))
         }
         val count = readings.values.sumOf { it.size } + latest.values.count { it != null } + sessions.size + sessionsWorkouts.size
@@ -209,6 +230,18 @@ class HealthSyncer(
             }
         }
         val rollups = readRollups(affected.filterKeys { it in granted }.mapValues { (_, days) -> days.min()..days.max() })
+        val heartRate =
+            affected[MetricId.HEART_RATE]?.let { days ->
+                val range = days.min()..days.max()
+                val deleted = batch.deletedSourceIds.toSet()
+                // Cached workouts that start from the day before the range may overlap it; re-cut their bins too.
+                val cached =
+                    workouts.startingIn(sourceKey, dayStart(range.start.minusDays(1)).toEpochMilli(), now.toEpochMilli())
+                        .filter { it.sourceId !in deleted }
+                        .map { WorkoutSpan(it.id, Instant.ofEpochMilli(it.time.startEpochMs), Instant.ofEpochMilli(it.time.endEpochMs)) }
+                val fromBatch = batch.workouts.filter { it.sourceId !in deleted }.map { it.span() }
+                readHeartRateDetail(granted, range, (cached + fromBatch).distinctBy { it.id }, dayStart(range.start))
+            }
 
         database.withTransaction {
             for (id in batch.deletedSourceIds) {
@@ -221,6 +254,7 @@ class HealthSyncer(
             writeSleep(batch.sleepSessions)
             workouts.upsert(batch.workouts.map { it.toEntity(sourceKey) })
             writeRollups(rollups, now)
+            writeHeartRateDetail(heartRate)
             state.upsert(previous.copy(changesToken = batch.nextToken, lastSuccessEpochMs = now.toEpochMilli()))
         }
     }
@@ -277,6 +311,38 @@ class HealthSyncer(
             }
         }
     }
+
+    /**
+     * Reads the heart rate series once, from [readFrom] or the earliest workout start, and cuts it into day buckets for [days]
+     * and bins for [spans]. Null when heart rate is not granted.
+     */
+    private suspend fun readHeartRateDetail(
+        granted: Set<MetricId>,
+        days: ClosedRange<LocalDate>,
+        spans: List<WorkoutSpan>,
+        readFrom: Instant
+    ): HeartRateRollup? {
+        if (MetricId.HEART_RATE !in granted) return null
+        val from = (spans.map { it.start } + readFrom).min()
+        val samples = source.readMeasurements(MetricId.HEART_RATE, from, clock.instant())
+        return HeartRateRollup(
+            days = days,
+            buckets = HeartRateDetail.dailyHistogram(sourceKey, samples, days),
+            workoutIds = spans.map { it.id },
+            bins = HeartRateDetail.workoutBins(spans, samples)
+        )
+    }
+
+    /** Must run after the workouts it covers are written, since bins reference them. */
+    private suspend fun writeHeartRateDetail(rollup: HeartRateRollup?) {
+        if (rollup == null) return
+        heartRateHistogram.replace(sourceKey, rollup.days.start.toEpochDay(), rollup.days.endInclusive.toEpochDay(), rollup.buckets)
+        workoutHeartRate.replace(rollup.workoutIds, rollup.bins)
+    }
+
+    private fun WorkoutSession.span() = WorkoutSpan(rowId(sourceKey, sourceId), start.instant, end.instant)
+
+    private fun dayStart(day: LocalDate): Instant = day.atStartOfDay(clock.zone).toInstant()
 
     private suspend fun writeSleep(sessions: List<SleepSession>) {
         if (sessions.isEmpty()) return

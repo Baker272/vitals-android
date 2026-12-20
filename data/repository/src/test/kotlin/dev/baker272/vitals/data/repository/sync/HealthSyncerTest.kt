@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.database.VitalsDatabase
+import dev.baker272.vitals.core.database.rowId
 import dev.baker272.vitals.core.model.HealthSource
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricId
@@ -12,6 +13,8 @@ import dev.baker272.vitals.core.model.RecordTime
 import dev.baker272.vitals.core.model.SourceAvailability
 import dev.baker272.vitals.core.model.SourceChanges
 import dev.baker272.vitals.core.model.SyncFailure
+import dev.baker272.vitals.core.model.WorkoutCategory
+import dev.baker272.vitals.core.model.WorkoutSession
 import dev.baker272.vitals.core.testing.FakeHealthSource
 import dev.baker272.vitals.core.testing.SyntheticDatasets
 import java.time.Clock
@@ -106,8 +109,8 @@ class HealthSyncerTest {
         val range = db.dailyRangeDao().observe(MetricId.HEART_RATE.key, today.toEpochDay(), today.toEpochDay()).first().single()
         assertThat(range.sampleCount).isEqualTo(fake.readDailyRanges(MetricId.HEART_RATE, today..today).getValue(today).sampleCount)
         assertThat(total(MetricId.STEPS)).isEqualTo(fake.readDailyTotals(MetricId.STEPS, today..today).getValue(today))
-        // Only daily totals were re-read, never a raw time-range read.
-        assertThat(fake.readCount - readsAfterFirst).isLessThan(10)
+        // Only daily rollups and the affected days' heart rate series were re-read, never the whole window.
+        assertThat(fake.readCount - readsAfterFirst).isLessThan(11)
     }
 
     @Test
@@ -280,6 +283,111 @@ class HealthSyncerTest {
         dstSyncer.sync()
 
         assertThat(total(MetricId.STEPS, dstDay)).isEqualTo(source.readDailyTotals(MetricId.STEPS, dstDay..dstDay).getValue(dstDay))
+    }
+
+    private val window = today.minusDays(60).toEpochDay()..today.toEpochDay()
+
+    private suspend fun buckets() = db.heartRateHistogramDao().observe(window.first, window.last).first()
+
+    private suspend fun bins(workout: WorkoutSession) =
+        db.workoutHeartRateDao().observe(rowId(HealthSyncer.HEALTH_CONNECT, workout.sourceId)).first()
+
+    private fun hrAt(time: Instant, bpm: Double): Measurement {
+        val t = RecordTime(time, offset)
+        return Measurement("hr-${time.epochSecond}", MetricId.HEART_RATE, t, t, bpm, SyntheticDatasets.WATCH)
+    }
+
+    /** Two hours ago plus 15 s, so no synthetic half-hourly reading falls inside a 20 minute workout. */
+    private fun offGrid(): Instant = clock.instant().minus(Duration.ofHours(2)).plusSeconds(15)
+
+    private fun workoutAt(start: Instant, minutes: Long) = WorkoutSession(
+        sourceId = "hr-workout",
+        category = WorkoutCategory.RUNNING,
+        sourceExerciseType = 0,
+        start = RecordTime(start, offset),
+        end = RecordTime(start.plusSeconds(minutes * 60), offset),
+        origin = SyntheticDatasets.WATCH
+    )
+
+    @Test
+    fun fullSyncFillsDailyBucketsAndWorkoutBins() = runTest {
+        syncer.sync()
+
+        assertThat(buckets().map { it.localEpochDay }).contains(today.toEpochDay())
+        assertThat(buckets().all { it.bucketBpm in 30..225 && it.bucketBpm % 5 == 0 }).isTrue()
+        val workout = fake.dataset.workouts.last { it.start.instant.isBefore(clock.instant()) }
+        assertThat(bins(workout)).isNotEmpty()
+    }
+
+    @Test
+    fun workoutResyncedThroughTheChangeFeedKeepsItsBins() = runTest {
+        val start = offGrid()
+        val workout = workoutAt(start, 20)
+        fake.addRecords(measurements = (0 until 20).map { hrAt(start.plusSeconds(it * 60L), 120.0) }, workouts = listOf(workout))
+        syncer.sync()
+        assertThat(bins(workout)).hasSize(20)
+
+        // The same workout arrives again with a new title and no new heart rate.
+        fake.addRecords(workouts = listOf(workout.copy(title = "Edited")))
+        clock.advance(Duration.ofMinutes(5))
+        assertThat((syncer.sync() as SyncOutcome.Success).full).isFalse()
+
+        assertThat(bins(workout)).hasSize(20)
+    }
+
+    @Test
+    fun fullResyncRewritesBinsAfterTheWorkoutRowIsReplaced() = runTest {
+        val start = offGrid()
+        val workout = workoutAt(start, 10)
+        fake.addRecords(measurements = (0 until 10).map { hrAt(start.plusSeconds(it * 60L), 130.0) }, workouts = listOf(workout))
+        syncer.sync()
+        clock.advance(Duration.ofDays(1).plusMinutes(1))
+
+        assertThat((syncer.sync() as SyncOutcome.Success).full).isTrue()
+
+        assertThat(bins(workout).map { it.bpm }.toSet()).containsExactly(130.0)
+        assertThat(bins(workout)).hasSize(10)
+    }
+
+    @Test
+    fun newHeartRateThroughTheChangeFeedRefreshesTodaysBuckets() = runTest {
+        syncer.sync()
+        val before = buckets().filter { it.localEpochDay == today.toEpochDay() }.sumOf { it.seconds }
+        fake.addRecords(measurements = listOf(hrAt(clock.instant().plusSeconds(60), 200.0)))
+        clock.advance(Duration.ofMinutes(5))
+        syncer.sync()
+
+        val todays = buckets().filter { it.localEpochDay == today.toEpochDay() }
+        assertThat(todays.sumOf { it.seconds }).isGreaterThan(before)
+        assertThat(todays.map { it.bucketBpm }).contains(200)
+    }
+
+    @Test
+    fun heartRateRevokePurgesBucketsAndBinsButKeepsWorkouts() = runTest {
+        syncer.sync()
+        val workout = fake.dataset.workouts.last { it.start.instant.isBefore(clock.instant()) }
+        assertThat(bins(workout)).isNotEmpty()
+        fake.granted = MetricId.entries.toSet() - MetricId.HEART_RATE
+        clock.advance(Duration.ofMinutes(15))
+
+        syncer.sync()
+
+        assertThat(buckets()).isEmpty()
+        assertThat(bins(workout)).isEmpty()
+        assertThat(db.workoutDao().observe(window.first, window.last).first()).isNotEmpty()
+    }
+
+    @Test
+    fun exerciseRevokeRemovesBinsWithTheirWorkoutsAndKeepsBuckets() = runTest {
+        syncer.sync()
+        val workout = fake.dataset.workouts.last { it.start.instant.isBefore(clock.instant()) }
+        fake.workoutAccess = false
+        clock.advance(Duration.ofMinutes(15))
+
+        syncer.sync()
+
+        assertThat(bins(workout)).isEmpty()
+        assertThat(buckets()).isNotEmpty()
     }
 
     /** A clock tests can move, including backwards. */
