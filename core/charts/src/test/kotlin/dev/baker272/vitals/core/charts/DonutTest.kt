@@ -57,9 +57,9 @@ class DonutTest {
     @Test
     fun `heart rate day summary lists every range in words`() {
         val content = DonutSlices.heartRateDay(Duration.ofHours(8), Duration.ofHours(4), Duration.ofMinutes(90), Duration.ofMinutes(25))
-        assertEquals("12 h 55 min", content.centerValue)
+        assertEquals("13 h 55 min", content.centerValue)
         assertEquals(
-            "Heart rate today by range, 12 h 55 min with readings: resting 8 h, light 4 h, moderate 1 h 30 min, high 25 min.",
+            "Heart rate today by range, 13 h 55 min with readings: resting 8 h, light 4 h, moderate 1 h 30 min, high 25 min.",
             content.summary
         )
     }
