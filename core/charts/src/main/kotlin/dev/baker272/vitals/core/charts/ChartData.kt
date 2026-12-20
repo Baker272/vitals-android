@@ -77,6 +77,9 @@ data class ChartData(val points: List<ChartPoint>, val usualRange: UsualRange? =
         return if (zeroBased) 0.0..(if (top > 0.0) top else 1.0) else (bottom - pad)..(top + pad)
     }
 
+    /** [yRange] widened to round bounds with a round tick step, for the axis. Always contains [yRange]. */
+    internal fun axisScale(zeroBased: Boolean): AxisScale = AxisScale.of(yRange(zeroBased))
+
     /** Builders for [ChartData]. */
     companion object {
         private const val LINE_PADDING_SHARE = 0.08

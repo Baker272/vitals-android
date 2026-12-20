@@ -6,6 +6,8 @@ import java.util.Locale
 
 /** Human-readable text for charts: the TalkBack summary and the scrub label. Pure Kotlin, so it is unit tested. */
 object ChartText {
+    /** Shown where a label has nothing to say. Never blank, because a blank label can make Vico throw. */
+    internal const val NO_DATA_MARK = "-"
     private const val MOSTLY_SHARE = 0.75
     private const val HALF = 0.5
 
@@ -54,7 +56,7 @@ object ChartText {
      * label makes Vico throw. A null start (a model with no start day) reads as a dash.
      */
     fun dayAt(startEpochDay: Long?, x: Double, locale: Locale = Locale.getDefault()): String =
-        if (startEpochDay == null) "-" else day(LocalDate.ofEpochDay(startEpochDay + x.toLong()), locale)
+        if (startEpochDay == null) NO_DATA_MARK else day(LocalDate.ofEpochDay(startEpochDay + x.toLong()), locale)
 
     /** A day as "Tue 8 Dec". */
     fun day(date: LocalDate, locale: Locale = Locale.getDefault()): String = DateTimeFormatter.ofPattern("EEE d MMM", locale).format(date)

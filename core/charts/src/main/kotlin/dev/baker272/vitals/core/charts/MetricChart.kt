@@ -60,6 +60,7 @@ private val DefaultChartHeight: Dp = 220.dp
 
 /** Epoch day of the first point, stored in the model so axis and marker labels always match the model being drawn. */
 private val StartDayKey = ExtraStore.Key<Long>()
+private val TickStepKey = ExtraStore.Key<Double>()
 private val BAR_WIDTH: Dp = 6.dp
 private val POINT_SIZE: Dp = 6.dp
 private const val GAP_LABEL = "No data in this period"
@@ -106,7 +107,8 @@ fun MetricChart(
         if (useBars) rememberBarLayer(data) else rememberLineLayer(data),
         startAxis = VerticalAxis.rememberStart(
             label = axisLabel,
-            valueFormatter = CartesianValueFormatter { _, value, _ -> formatValue(value) }
+            valueFormatter = CartesianValueFormatter { _, value, _ -> formatValue(value) },
+            itemPlacer = remember { VerticalAxis.ItemPlacer.step(step = { it.getOrNull(TickStepKey) }) }
         ),
         bottomAxis = HorizontalAxis.rememberBottom(
             label = axisLabel,
@@ -133,7 +135,10 @@ private fun rememberChartModel(data: ChartData, bars: Boolean): CartesianChartMo
         val segments = data.segments()
         producer.runTransaction {
             // Labels read the start day from the model being drawn, never from `data`, which may already be newer.
-            extras { it[StartDayKey] = data.points.first().date.toEpochDay() }
+            extras {
+                it[StartDayKey] = data.points.first().date.toEpochDay()
+                it[TickStepKey] = data.axisScale(zeroBased = bars).step
+            }
             if (bars) {
                 columnModel { segments.forEachIndexed { i, s -> series(s.xs(), s.values, key = i) } }
             } else {
@@ -156,8 +161,8 @@ private fun rememberBarLayer(data: ChartData): ColumnCartesianLayer = rememberCo
 
 @Composable
 private fun rememberRangeProvider(data: ChartData, zeroBased: Boolean): CartesianLayerRangeProvider = remember(data, zeroBased) {
-    val range = data.yRange(zeroBased)
-    CartesianLayerRangeProvider.fixed(minY = range.start, maxY = range.endInclusive)
+    val scale = data.axisScale(zeroBased)
+    CartesianLayerRangeProvider.fixed(minY = scale.min, maxY = scale.max)
 }
 
 /** A dot on every point keeps a lone day, between two gaps, visible. */
@@ -207,7 +212,7 @@ private fun rememberScrubMarker(formatValue: (Double) -> String, locale: Locale)
         val value = target?.let(::markedValue)
         val start = context.model.extraStore.getOrNull(StartDayKey)
         if (target == null || value == null || start == null) {
-            ""
+            ChartText.NO_DATA_MARK
         } else {
             ChartText.scrub(ChartPoint(LocalDate.ofEpochDay(start + target.x.toLong()), value), formatValue, locale)
         }
