@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds, verifies and stages a SIGNED release APK from a cloud session.
 # Usage: scripts/cloud-build.sh [--skip-tests] <expected-version> [output-dir]
-# --skip-tests leaves out the unit test run. Use it in cloud sessions where some test jars cannot be downloaded;
-# CI already gates tests on every PR, and signing and permission checks still run.
+# --skip-tests leaves out the unit test run and Android lint, which resolves the unit test classpath. Use it in cloud
+# sessions where some test jars cannot be downloaded; CI already gates tests and lint on every PR, and spotless, detekt,
+# the release assembly, and the signing and permission checks still run.
 # Requires keystore.properties (and the keystore it points to) copied from the private project files.
 # Both are removed from the working tree on exit. An unsigned APK is never staged.
 set -euo pipefail
@@ -64,11 +65,11 @@ if [[ "$actual" != "$expected" ]]; then
   exit 1
 fi
 
-tasks=(spotlessCheck detekt lintDebug :app:assembleRelease)
+tasks=(spotlessCheck detekt :app:assembleRelease)
 if [[ $skip_tests -eq 0 ]]; then
-  tasks=(test "${tasks[@]}")
+  tasks=(test lintDebug "${tasks[@]}")
 else
-  echo "Skipping unit tests (--skip-tests). CI gates them on every PR."
+  echo "Skipping unit tests and lint (--skip-tests). CI gates them on every PR."
 fi
 ./gradlew "${tasks[@]}" -Pvitals.warningsAsErrors=true
 
