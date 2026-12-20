@@ -58,4 +58,12 @@ class ValueTextTest {
         )
         assertThat(OriginText.describeAll(emptyList())).isNull()
     }
+
+    @Test
+    fun `origin names the phone's own step counter whatever the suffix`() {
+        val phone = DataOrigin("${OriginText.PHONE_PACKAGE_PREFIX}.synthetic1", RecordingMethod.AUTOMATICALLY_RECORDED)
+        val lookalike = DataOrigin("com.android.healthconnectphone.synthetic1", RecordingMethod.AUTOMATICALLY_RECORDED)
+        assertThat(OriginText.describe(phone)).isEqualTo("this phone, recorded automatically")
+        assertThat(OriginText.describe(lookalike)).isEqualTo("another app, recorded automatically")
+    }
 }

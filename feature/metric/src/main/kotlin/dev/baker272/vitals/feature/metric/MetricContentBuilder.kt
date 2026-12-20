@@ -70,7 +70,7 @@ internal class MetricContentBuilder(
                 usual = summary?.baseline?.let { UsualRangeInfo(text.range(descriptor.unit, it.low, it.high), summary.windowDays) },
                 stats = stats(range, shown, latest),
                 readings = if (range == MetricRange.DAY) readingLines(readings, latest.date) else emptyList(),
-                source = OriginText.describeAll(sources(readings)),
+                source = sourceText(readings),
                 updatedText = updatedText
             )
         )
@@ -105,6 +105,12 @@ internal class MetricContentBuilder(
         .takeLast(MAX_READINGS)
         .reversed()
         .map { ReadingLine(TimeText.timeOfDay(it.end.instant, it.end.zoneOffset, locale), text.format(descriptor.unit, it.value).text) }
+
+    /** Totals read through aggregates with several writers have no single source, so they fall back to the combined line. */
+    private fun sourceText(readings: List<Measurement>): String? {
+        val origins = sources(readings)
+        return if (descriptor.aggregation == AggregationKind.SUM && origins.size > 1) null else OriginText.describeAll(origins)
+    }
 
     private fun sources(readings: List<Measurement>): List<DataOrigin> = readings.takeLast(MAX_READINGS).map { it.origin }.distinct()
 
