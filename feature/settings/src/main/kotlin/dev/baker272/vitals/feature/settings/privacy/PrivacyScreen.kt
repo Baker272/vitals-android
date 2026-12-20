@@ -30,7 +30,12 @@ import dev.baker272.vitals.feature.settings.R
  * policy link and its permission usage screen, and from Settings.
  */
 @Composable
-fun PrivacyScreen(onBack: () -> Unit, modifier: Modifier = Modifier, dataTypes: List<PrivacyDataType> = V01_PRIVACY_DATA_TYPES) {
+fun PrivacyScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    dataTypes: List<PrivacyDataType> = V01_PRIVACY_DATA_TYPES,
+    samsungTypes: List<PrivacyDataType> = emptyList()
+) {
     val spacing = VitalsTheme.spacing
     PushedScreenScaffold(onBack = onBack, modifier = modifier, title = stringResource(R.string.privacy_title)) {
         Column(
@@ -53,6 +58,17 @@ fun PrivacyScreen(onBack: () -> Unit, modifier: Modifier = Modifier, dataTypes: 
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Text(stringResource(type.titleRes), style = MaterialTheme.typography.titleSmall)
                     Body(stringResource(type.whyRes))
+                }
+            }
+
+            if (samsungTypes.isNotEmpty()) {
+                Heading(stringResource(R.string.privacy_samsung_heading))
+                Body(stringResource(R.string.privacy_samsung_intro))
+                samsungTypes.forEach { type ->
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(stringResource(type.titleRes), style = MaterialTheme.typography.titleSmall)
+                        Body(stringResource(type.whyRes))
+                    }
                 }
             }
 
