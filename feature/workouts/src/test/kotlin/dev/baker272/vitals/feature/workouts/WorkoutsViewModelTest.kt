@@ -70,4 +70,12 @@ class WorkoutsViewModelTest {
         assertThat(distances(FakeSettingsStore()).all { it.endsWith(" mi") }).isTrue()
         assertThat(distances(FakeSettingsStore(UnitSystem.METRIC)).all { it.endsWith(" km") }).isTrue()
     }
+
+    @Test
+    fun `shows not permitted when workouts are not allowed in Health Connect`() = runTest {
+        val repository = FakeHealthRepository()
+        repository.workoutsGranted.value = false
+
+        assertThat(viewModel(repository).loaded()).isEqualTo(WorkoutsUiState.NotPermitted)
+    }
 }

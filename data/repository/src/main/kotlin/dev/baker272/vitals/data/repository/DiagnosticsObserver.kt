@@ -16,14 +16,24 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /** Builds [RecordDiagnostics] from read-only counts and times in Room. Never reads a value. */
 internal class DiagnosticsObserver(private val dao: DiagnosticsDao, private val diagnosticMetrics: List<MetricId>) {
     /** Diagnostics for [diagnosticMetrics] then exercise, over the local days from [fromDay] on. */
-    fun observe(fromDay: Long, availabilities: Flow<Map<MetricId, MetricAvailability>>): Flow<List<RecordDiagnostics>> {
+    fun observe(
+        fromDay: Long,
+        availabilities: Flow<Map<MetricId, MetricAvailability>>,
+        workoutsGranted: Flow<Boolean?>
+    ): Flow<List<RecordDiagnostics>> {
         val metrics =
             combine(dao.observeDaysWithData(fromDay), dao.observeNewest(), dao.observeOrigins()) { days, newest, origins ->
                 Triple(days.associate { it.metric to it.days }, newest.associate { it.metric to it.newestEpochMs }, origins)
             }
         val sleep = combine(dao.observeSleepDays(fromDay), dao.observeSleepNewest(), dao.observeSleepOrigins(), ::Triple)
         val workouts = combine(dao.observeWorkoutDays(fromDay), dao.observeWorkoutNewest(), dao.observeWorkoutOrigins(), ::Triple)
-        return combine(availabilities, metrics, sleep, workouts) { availability, (days, newest, origins), sleepRows, workoutRows ->
+        return combine(availabilities, metrics, sleep, workouts, workoutsGranted) {
+                availability,
+                (days, newest, origins),
+                sleepRows,
+                workoutRows,
+                workoutAccess
+            ->
             val metricRows =
                 diagnosticMetrics.map { metric ->
                     val key = metric.key
@@ -45,14 +55,13 @@ internal class DiagnosticsObserver(private val dao: DiagnosticsDao, private val 
                         )
                     }
                 }
-            // Workout read access is not tracked by the sync runner yet, so only data presence is known.
-            val exerciseAvailability = if (workoutRows.first > 0 ||
-                workoutRows.second != null
-            ) {
-                MetricAvailability.AVAILABLE
-            } else {
-                MetricAvailability.NO_DATA
-            }
+            val hasWorkouts = workoutRows.first > 0 || workoutRows.second != null
+            val exerciseAvailability =
+                when {
+                    workoutAccess == false -> MetricAvailability.PERMISSION_MISSING
+                    hasWorkouts -> MetricAvailability.AVAILABLE
+                    else -> MetricAvailability.NO_DATA
+                }
             metricRows +
                 row(DiagnosticsSubject.Exercise, exerciseAvailability, workoutRows.first, workoutRows.second, workoutRows.third)
         }.distinctUntilChanged()

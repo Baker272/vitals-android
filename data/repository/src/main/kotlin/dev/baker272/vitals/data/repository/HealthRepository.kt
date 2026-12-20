@@ -32,6 +32,12 @@ interface HealthRepository {
     fun observeAvailability(): Flow<Map<MetricId, MetricAvailability>>
 
     /**
+     * False only when workouts are known to be not allowed in Health Connect. True while access is unknown, so a screen
+     * never reports a missing permission it has not checked.
+     */
+    fun observeWorkoutsAllowed(): Flow<Boolean>
+
+    /**
      * What the cache holds per kind of data the app reads: availability, days with data in the last 30, newest record and
      * writing apps. Counts and times only, never values. Order is the order the diagnostics screen shows.
      */

@@ -121,9 +121,15 @@ class RoomHealthRepository(
         }.distinctUntilChanged()
     }
 
+    override fun observeWorkoutsAllowed(): Flow<Boolean> = runner.workoutsGranted.map { it != false }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeDiagnostics(): Flow<List<RecordDiagnostics>> = localDates(clock).flatMapLatest { today ->
-        diagnostics.observe(today.toEpochDay() - (RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS - 1), observeAvailability())
+        diagnostics.observe(
+            today.toEpochDay() - (RecordDiagnostics.DIAGNOSTICS_WINDOW_DAYS - 1),
+            observeAvailability(),
+            runner.workoutsGranted
+        )
     }
 
     override val syncStatus: Flow<SyncStatus> =

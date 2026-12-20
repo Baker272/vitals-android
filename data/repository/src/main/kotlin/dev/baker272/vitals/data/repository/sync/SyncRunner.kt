@@ -25,13 +25,14 @@ sealed interface RunState {
 
 /**
  * Runs [HealthSyncer] one call at a time and publishes what the UI needs around it: the run state, the source's
- * availability and the granted metrics. A second call while one runs waits and then returns the fresh outcome.
+ * availability, the granted metrics and workout access. A second call while one runs waits and then returns the fresh outcome.
  */
 class SyncRunner(private val source: HealthSource, private val syncer: HealthSyncer) {
     private val mutex = Mutex()
     private val _state = MutableStateFlow<RunState>(RunState.Idle)
     private val _availability = MutableStateFlow<SourceAvailability?>(null)
     private val _granted = MutableStateFlow<Set<MetricId>?>(null)
+    private val _workoutsGranted = MutableStateFlow<Boolean?>(null)
 
     /** Current run state. */
     val state: StateFlow<RunState> = _state.asStateFlow()
@@ -42,11 +43,16 @@ class SyncRunner(private val source: HealthSource, private val syncer: HealthSyn
     /** Metrics granted at the last check, or null before the first one. */
     val granted: StateFlow<Set<MetricId>?> = _granted.asStateFlow()
 
+    /** Whether workouts may be read at the last check, or null before the first one. */
+    val workoutsGranted: StateFlow<Boolean?> = _workoutsGranted.asStateFlow()
+
     /** Re-reads availability and granted metrics without syncing, for example when the app returns to the foreground. */
     suspend fun refreshAccess() {
         val availability = source.availability()
         _availability.value = availability
-        _granted.value = if (availability == SourceAvailability.AVAILABLE) source.grantedMetrics() else emptySet()
+        val readable = availability == SourceAvailability.AVAILABLE
+        _granted.value = if (readable) source.grantedMetrics() else emptySet()
+        _workoutsGranted.value = readable && source.workoutsGranted()
     }
 
     /** Runs [block] while no sync can run, after any sync already running has finished. */

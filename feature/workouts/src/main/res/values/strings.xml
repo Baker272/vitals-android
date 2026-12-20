@@ -13,6 +13,8 @@
     <string name="detail_duration">Duration</string>
     <string name="detail_when">%1$s, %2$s</string>
 
+    <string name="not_permitted_title">Not allowed in Health Connect</string>
+    <string name="not_permitted_body">Workouts are switched off for this app. You can turn them on in Health Connect under App permissions.</string>
     <string name="empty_title">No workouts yet</string>
     <string name="empty_body">Workouts appear here once Samsung Health shares some.</string>
 
