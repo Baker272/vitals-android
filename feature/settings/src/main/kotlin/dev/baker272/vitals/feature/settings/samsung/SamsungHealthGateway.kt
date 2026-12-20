@@ -25,6 +25,9 @@ enum class SamsungHealthStatus {
  * implements this and binds it, the same way it does for Health Connect onboarding.
  */
 interface SamsungHealthGateway {
+    /** True when this build also reads one year of past weight and body fat once, so the privacy screen must say so. */
+    val bodyHistoryEnabled: Boolean
+
     /** Current status. Never shows any screen, so it is safe to call whenever Settings opens. */
     suspend fun status(): SamsungHealthStatus
 

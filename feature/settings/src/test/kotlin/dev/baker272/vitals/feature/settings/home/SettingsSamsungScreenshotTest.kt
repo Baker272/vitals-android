@@ -43,7 +43,7 @@ class SettingsSamsungScreenshotTest {
                 VitalsTheme(darkTheme = dark) {
                     Surface(Modifier.width(widthDp.dp).height(SCREEN_HEIGHT_DP.dp), color = MaterialTheme.colorScheme.background) {
                         SettingsContent(
-                            state = SettingsUiState(UnitSystem.METRIC, appLockEnabled = false),
+                            state = SettingsUiState(UnitSystem.METRIC, appLockEnabled = false, samsungShown = true),
                             lockAvailable = true,
                             onUnitSystem = {},
                             onAppLock = {},

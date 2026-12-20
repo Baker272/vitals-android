@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.baker272.vitals.data.samsunghealth.SamsungHealthAvailability
 import dev.baker272.vitals.data.samsunghealth.SamsungHealthSource
+import dev.baker272.vitals.data.samsunghealth.SamsungTier
 import dev.baker272.vitals.feature.settings.samsung.SamsungHealthGateway
 import dev.baker272.vitals.feature.settings.samsung.SamsungHealthStatus
 import javax.inject.Inject
@@ -14,6 +15,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Samsung Health Data SDK implementation of the Settings gateway. Lives in `:app`, which may depend on the data source. */
 class AppSamsungHealthGateway @Inject constructor(private val source: SamsungHealthSource) : SamsungHealthGateway {
+    override val bodyHistoryEnabled: Boolean = SamsungTier.bodyHistoryEnabled
+
     override suspend fun status(): SamsungHealthStatus = when (source.availability()) {
         SamsungHealthAvailability.AVAILABLE ->
             if (source.grantedTypes().isEmpty()) SamsungHealthStatus.NOT_CONNECTED else SamsungHealthStatus.CONNECTED

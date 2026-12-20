@@ -34,8 +34,10 @@ fun PrivacyScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     dataTypes: List<PrivacyDataType> = V01_PRIVACY_DATA_TYPES,
-    samsungTypes: List<PrivacyDataType> = emptyList()
+    samsungTypes: List<PrivacyDataType> = emptyList(),
+    showSamsungHistory: Boolean = false
 ) {
+    val withSamsung = samsungTypes.isNotEmpty()
     val spacing = VitalsTheme.spacing
     PushedScreenScaffold(onBack = onBack, modifier = modifier, title = stringResource(R.string.privacy_title)) {
         Column(
@@ -50,7 +52,7 @@ fun PrivacyScreen(
             horizontalAlignment = Alignment.Start
         ) {
             Heading(stringResource(R.string.privacy_title), MaterialTheme.typography.headlineMedium)
-            Body(stringResource(R.string.privacy_intro))
+            Body(stringResource(if (withSamsung) R.string.privacy_intro_samsung else R.string.privacy_intro))
 
             Heading(stringResource(R.string.privacy_reads_heading))
             Body(stringResource(R.string.privacy_reads_window))
@@ -72,12 +74,14 @@ fun PrivacyScreen(
                 }
             }
 
+            if (withSamsung && showSamsungHistory) Body(stringResource(R.string.privacy_samsung_history))
+
             Heading(stringResource(R.string.privacy_stays_heading))
             Body(stringResource(R.string.privacy_stays_body))
             Body(stringResource(R.string.privacy_stored_body))
 
             Heading(stringResource(R.string.privacy_revoke_heading))
-            Body(stringResource(R.string.privacy_revoke_body))
+            Body(stringResource(if (withSamsung) R.string.privacy_revoke_body_samsung else R.string.privacy_revoke_body))
 
             Text(
                 stringResource(R.string.privacy_disclaimer),

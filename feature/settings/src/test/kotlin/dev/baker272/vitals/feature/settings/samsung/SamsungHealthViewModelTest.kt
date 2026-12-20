@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SamsungHealthViewModelTest {
     private class FakeGateway(var current: SamsungHealthStatus, var afterRequest: SamsungHealthStatus) : SamsungHealthGateway {
+        override val bodyHistoryEnabled = false
         var statusChecks = 0
         var requests = 0
 

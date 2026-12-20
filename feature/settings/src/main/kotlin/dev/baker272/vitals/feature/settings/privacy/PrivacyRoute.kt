@@ -13,6 +13,7 @@ fun PrivacyRoute(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: P
     PrivacyScreen(
         onBack = onBack,
         modifier = modifier,
-        samsungTypes = if (viewModel.samsungShown) SAMSUNG_PRIVACY_DATA_TYPES else emptyList()
+        samsungTypes = if (viewModel.samsungShown) SAMSUNG_PRIVACY_DATA_TYPES else emptyList(),
+        showSamsungHistory = viewModel.historyShown
     )
 }

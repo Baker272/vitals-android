@@ -127,7 +127,7 @@ fun SettingsContent(
 
         SectionHeading(R.string.settings_delete_heading)
         Text(
-            stringResource(R.string.settings_delete_body),
+            stringResource(if (state.samsungShown) R.string.settings_delete_body_samsung else R.string.settings_delete_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -139,7 +139,13 @@ fun SettingsContent(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.settings_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_delete_confirm_body)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (state.samsungShown) R.string.settings_delete_confirm_body_samsung else R.string.settings_delete_confirm_body
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false

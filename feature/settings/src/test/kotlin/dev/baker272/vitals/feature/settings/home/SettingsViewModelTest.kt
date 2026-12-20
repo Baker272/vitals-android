@@ -3,6 +3,7 @@ package dev.baker272.vitals.feature.settings.home
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.common.UnitSystem
 import dev.baker272.vitals.core.datastore.SettingsStore
+import dev.baker272.vitals.core.testing.FakeHealthRepository
 import dev.baker272.vitals.data.repository.DataEraser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,14 +60,14 @@ class SettingsViewModelTest {
 
     @Test
     fun startsWithUsUnitsAndLockOff() = runTest {
-        val state = SettingsViewModel(settings, eraser).uiState.first()
+        val state = SettingsViewModel(settings, eraser, FakeHealthRepository()).uiState.first()
 
         assertThat(state).isEqualTo(SettingsUiState(UnitSystem.US, appLockEnabled = false))
     }
 
     @Test
     fun changesAreSavedAndShown() = runTest {
-        val viewModel = SettingsViewModel(settings, eraser)
+        val viewModel = SettingsViewModel(settings, eraser, FakeHealthRepository())
 
         viewModel.setUnitSystem(UnitSystem.METRIC)
         viewModel.setAppLockEnabled(true)
@@ -78,7 +79,7 @@ class SettingsViewModelTest {
 
     @Test
     fun deleteAllDataErasesThenReportsDone() = runTest {
-        val viewModel = SettingsViewModel(settings, eraser)
+        val viewModel = SettingsViewModel(settings, eraser, FakeHealthRepository())
         viewModel.setUnitSystem(UnitSystem.METRIC)
         var done = 0
 
