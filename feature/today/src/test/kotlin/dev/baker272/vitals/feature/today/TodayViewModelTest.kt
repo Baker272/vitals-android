@@ -191,6 +191,8 @@ class TodayViewModelTest {
             val card = state.card(id)
             assertThat(card.content).isInstanceOf(CardContent.Value::class.java)
             assertThat(card.drift).isNull()
+            assertThat(card.trend).isNotNull()
+            assertThat(card.trend?.usualRange).isNull()
             assertThat(card.source).isEqualTo("Samsung Health, recorded automatically")
         }
     }

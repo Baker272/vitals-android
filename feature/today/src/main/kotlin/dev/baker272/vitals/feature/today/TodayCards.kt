@@ -93,7 +93,12 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             id = id,
             content = content ?: CardContent.NoData,
             drift = if (showDrift) drift(series, metric) else null,
-            trend = trendWithUsual(series, metric, today, includeToday = true),
+            // Samsung's scores are shown as Samsung computed them and are not compared with anything, so no usual range band.
+            trend = if (metric in SAMSUNG_SCORES) {
+                trendOf(series, today, includeToday = true, band = null)
+            } else {
+                trendWithUsual(series, metric, today, includeToday = true)
+            },
             source = origin?.let(OriginText::describe),
             target = OpenTarget.Metric(metric)
         )

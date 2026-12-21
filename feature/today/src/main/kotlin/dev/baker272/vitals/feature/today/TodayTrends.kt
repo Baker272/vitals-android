@@ -38,3 +38,6 @@ internal fun DailySeries.shiftedBy(usual: Double): DailySeries = DailySeries(
         }
     }
 )
+
+/** Samsung's own scores. They are shown as Samsung computed them and are never compared with a usual range. */
+internal val SAMSUNG_SCORES: Set<MetricId> = setOf(MetricId.ENERGY_SCORE, MetricId.SLEEP_SCORE)
