@@ -78,6 +78,15 @@ fun DiagnosticsContent(state: DiagnosticsUiState, onBack: () -> Unit, modifier: 
 
                 is DiagnosticsUiState.Loaded -> {
                     items(state.rows, key = { it.key }) { row -> DiagnosticsRow(row) }
+                    state.speedProfile?.let { speed ->
+                        item {
+                            Text(
+                                stringResource(R.string.diagnostics_speed_line, stringResource(speed.labelRes)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     item {
                         Text(
                             stringResource(R.string.diagnostics_footer),

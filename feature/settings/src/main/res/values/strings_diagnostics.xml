@@ -9,6 +9,10 @@
     <string name="diagnostics_title">Data check</string>
     <string name="diagnostics_intro">This is what Vitals has saved on this phone from Health Connect. It shows counts and times, never your readings.</string>
     <string name="diagnostics_footer">To change what Vitals can read, open the Health Connect settings on your phone.</string>
+    <string name="diagnostics_speed_line">Startup speed profile: %s</string>
+    <string name="diagnostics_speed_compiled">compiled</string>
+    <string name="diagnostics_speed_pending">not yet compiled</string>
+    <string name="diagnostics_speed_unavailable">unavailable</string>
     <string name="diagnostics_loading">Loading</string>
 
     <string name="diagnostics_row_steps">Steps</string>

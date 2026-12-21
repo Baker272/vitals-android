@@ -6,4 +6,5 @@ plugins {
 dependencies {
     implementation(projects.core.datastore)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.profileinstaller)
 }

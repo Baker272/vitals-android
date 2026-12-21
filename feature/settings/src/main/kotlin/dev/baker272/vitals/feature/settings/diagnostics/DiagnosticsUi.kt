@@ -36,11 +36,28 @@ data class DiagnosticsRowUi(
     val exerciseTypes: String? = null
 )
 
+/** Whether Android has compiled the app's startup profile yet. Says nothing about the owner's data. */
+enum class SpeedProfileStatus(@StringRes val labelRes: Int) {
+    COMPILED(R.string.diagnostics_speed_compiled),
+    NOT_YET_COMPILED(R.string.diagnostics_speed_pending),
+    UNAVAILABLE(R.string.diagnostics_speed_unavailable);
+
+    companion object {
+        /** Maps the ProfileVerifier flags to the three states the screen shows. */
+        fun from(compiledWithProfile: Boolean, enqueued: Boolean): SpeedProfileStatus = when {
+            compiledWithProfile -> COMPILED
+            enqueued -> NOT_YET_COMPILED
+            else -> UNAVAILABLE
+        }
+    }
+}
+
 /** State of the data check screen. */
 sealed interface DiagnosticsUiState {
     data object Loading : DiagnosticsUiState
 
-    data class Loaded(val rows: List<DiagnosticsRowUi>, val updatedText: String) : DiagnosticsUiState
+    data class Loaded(val rows: List<DiagnosticsRowUi>, val updatedText: String, val speedProfile: SpeedProfileStatus? = null) :
+        DiagnosticsUiState
 }
 
 /** Turns repository diagnostics into display rows. Pure, so it is unit tested without Android. */
