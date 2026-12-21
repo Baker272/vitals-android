@@ -1,5 +1,6 @@
 package dev.baker272.vitals.feature.metric
 
+import android.os.Trace
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,6 +23,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -60,6 +63,9 @@ class MetricDetailViewModel @Inject constructor(
     } else {
         val data = cacheSnapshots(metric)
         combine(range, settings.unitSystem, data) { range, units, snapshot -> build(metric, range, units, snapshot) }
+            // Building the content (baselines, stats, text formatting over the whole window) must not run on the main thread, or
+            // it lands inside the enter transition the first time a card is opened.
+            .flowOn(Dispatchers.Default)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MetricUiState.Loading)
 
     /** Selects a range tab. */
@@ -97,6 +103,15 @@ class MetricDetailViewModel @Inject constructor(
     }
 
     private fun build(metric: MetricId, range: MetricRange, units: UnitSystem, snapshot: CacheSnapshot): MetricUiState {
+        Trace.beginSection(TRACE_BUILD)
+        try {
+            return buildContent(metric, range, units, snapshot)
+        } finally {
+            Trace.endSection()
+        }
+    }
+
+    private fun buildContent(metric: MetricId, range: MetricRange, units: UnitSystem, snapshot: CacheSnapshot): MetricUiState {
         val text = ValueText(units, Locale.getDefault())
         val updated = TimeText.sinceUpdate(snapshot.lastSuccess, clock.instant(), clock.zone).orEmpty()
         return when {
@@ -129,6 +144,7 @@ class MetricDetailViewModel @Inject constructor(
 
     private companion object {
         const val RANGE_KEY = "range"
+        const val TRACE_BUILD = "MetricDetail.build"
 
         /** Long enough for the longest baseline window (eight weeks) plus a few days. */
         const val WINDOW_DAYS = 60
