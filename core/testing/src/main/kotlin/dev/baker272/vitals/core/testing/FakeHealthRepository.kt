@@ -4,6 +4,7 @@ import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.DiagnosticsSubject
 import dev.baker272.vitals.core.model.ExerciseTypeCount
+import dev.baker272.vitals.core.model.HeartRateBucket
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
@@ -37,6 +38,9 @@ class FakeHealthRepository(
 
     /** Metrics with read access. Remove one to simulate a revoked permission. */
     val granted = MutableStateFlow(granted)
+
+    /** Heart rate time per 5 bpm bucket for each day. Empty by default. */
+    val heartRateBuckets = MutableStateFlow<Map<LocalDate, List<HeartRateBucket>>>(emptyMap())
 
     /** Heart rate readings returned for every workout. Empty by default. */
     val workoutHeartRate = MutableStateFlow<List<WorkoutHeartRatePoint>>(emptyList())
@@ -81,6 +85,8 @@ class FakeHealthRepository(
         }
 
     override fun observeWorkoutsAllowed(): Flow<Boolean> = workoutsGranted
+
+    override fun observeHeartRateBuckets(days: ClosedRange<LocalDate>): Flow<Map<LocalDate, List<HeartRateBucket>>> = heartRateBuckets
 
     override fun observeWorkoutHeartRate(workoutSourceId: String): Flow<List<WorkoutHeartRatePoint>> = workoutHeartRate
 
