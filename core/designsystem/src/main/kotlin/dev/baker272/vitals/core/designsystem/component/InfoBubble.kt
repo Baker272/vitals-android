@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,19 +55,11 @@ fun InfoBubble(content: InfoContent, modifier: Modifier = Modifier) {
         }
     }
     if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(content.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    BlurBehindDialog()
-                    InfoSection(stringResource(R.string.ds_info_what), content.what)
-                    InfoSection(stringResource(R.string.ds_info_source), content.source)
-                    InfoSection(stringResource(R.string.ds_info_how), content.how)
-                }
-            },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.ds_info_close)) } }
-        )
+        InfoSheet(content.title, onDismiss = { open = false }) {
+            InfoSection(stringResource(R.string.ds_info_what), content.what)
+            InfoSection(stringResource(R.string.ds_info_source), content.source)
+            InfoSection(stringResource(R.string.ds_info_how), content.how)
+        }
     }
 }
 
