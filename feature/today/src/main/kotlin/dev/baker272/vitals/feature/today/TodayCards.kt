@@ -154,15 +154,18 @@ internal class TodayCards(private val today: LocalDate, private val text: ValueT
             )
         }
 
-    /** Active minutes, the total duration of today's workouts. There is no usual range for it. */
-    fun activeMinutes(workouts: List<WorkoutSession>): TodayCard {
+    /**
+     * Workout minutes, the total duration of today's workouts. A day with no workouts is a real zero, but without permission to
+     * read workouts there is nothing to count, so that is missing data. There is no usual range for it.
+     */
+    fun activeMinutes(workouts: List<WorkoutSession>, allowed: Boolean = true): TodayCard {
         val total = workouts.fold(Duration.ZERO) { sum, workout -> sum + workout.duration }
+        val label = TimeText.duration(total)
         val content =
-            if (workouts.isEmpty()) {
-                CardContent.NoData
-            } else {
-                val label = TimeText.duration(total)
-                CardContent.Value(DisplayValue(label, "", label), CardDetail.AcrossWorkouts(workouts.size))
+            when {
+                !allowed -> CardContent.NoData
+                workouts.isEmpty() -> CardContent.Value(DisplayValue(label, "", label), CardDetail.NoWorkoutsToday)
+                else -> CardContent.Value(DisplayValue(label, "", label), CardDetail.AcrossWorkouts(workouts.size))
             }
         return TodayCard(
             TodayCardId.ACTIVE_MINUTES,

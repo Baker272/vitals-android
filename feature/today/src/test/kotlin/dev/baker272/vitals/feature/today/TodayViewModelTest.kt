@@ -114,9 +114,10 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun `an empty cache shows missing data rather than zeros`() = runTest {
+    fun `an empty cache shows missing data rather than zeros, except a day with no workouts`() = runTest {
         val state = stateOf(FakeHealthRepository(dataset = SyntheticDatasets.empty()))
-        state.cards.forEach { assertThat(it.content).isEqualTo(CardContent.NoData) }
+        // Workout minutes is a count of workouts Health Connect may read, so none today is a real zero.
+        state.cards.filter { it.id != TodayCardId.ACTIVE_MINUTES }.forEach { assertThat(it.content).isEqualTo(CardContent.NoData) }
     }
 
     @Test
@@ -147,8 +148,32 @@ class TodayViewModelTest {
             assertThat(workouts.lines.first().duration).containsMatch("min|h")
         } else {
             assertThat(workouts).isEqualTo(CardContent.NoData)
-            assertThat(active).isEqualTo(CardContent.NoData)
+            assertThat(active).isInstanceOf(CardContent.Value::class.java)
         }
+    }
+
+    @Test
+    fun `a day with no workouts is a real zero on the workout minutes card`() = runTest {
+        val card = stateOf(FakeHealthRepository(SyntheticDatasets.empty())).card(TodayCardId.ACTIVE_MINUTES)
+        val content = card.content as CardContent.Value
+        assertThat(content.value.number).isEqualTo("0 min")
+        assertThat(content.detail).isEqualTo(CardDetail.NoWorkoutsToday)
+    }
+
+    @Test
+    fun `workout minutes is missing data when workouts are not allowed`() = runTest {
+        val repository = FakeHealthRepository(SyntheticDatasets.empty())
+        repository.workoutsGranted.value = false
+        assertThat(stateOf(repository).card(TodayCardId.ACTIVE_MINUTES).content).isEqualTo(CardContent.NoData)
+    }
+
+    @Test
+    fun `with Tier 2 on one Active minutes card shows Samsung active time in place of the workout total`() = runTest {
+        val state = stateOf(tier2())
+        assertThat(state.cards.map { it.id }).doesNotContain(TodayCardId.ACTIVE_MINUTES)
+        assertThat(state.cards.map { it.id }.indexOf(TodayCardId.ACTIVE_TIME)).isEqualTo(2)
+        assertThat(state.cards.count { it.id == TodayCardId.ACTIVE_TIME }).isEqualTo(1)
+        assertThat(state.card(TodayCardId.ACTIVE_TIME).source).isEqualTo("Samsung Health, recorded automatically")
     }
 
     @Test
@@ -178,10 +203,10 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun `with Tier 2 on the five Samsung cards follow the v0_1 cards`() = runTest {
+    fun `with Tier 2 on the other four Samsung cards follow the v0_1 cards`() = runTest {
         val state = stateOf(tier2())
-        assertThat(state.cards.map { it.id }.takeLast(5)).containsExactlyElementsIn(tier2Cards)
-        assertThat(state.cards).hasSize(13)
+        assertThat(state.cards.map { it.id }.takeLast(4)).containsExactlyElementsIn(tier2Cards - TodayCardId.ACTIVE_TIME)
+        assertThat(state.cards).hasSize(12)
     }
 
     @Test

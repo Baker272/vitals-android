@@ -67,6 +67,7 @@ internal fun detailText(detail: CardDetail): String = when (detail) {
     is CardDetail.DifferenceFromUsual -> stringResource(R.string.detail_difference_from_usual, detail.day)
     is CardDetail.WokeAt -> stringResource(R.string.detail_woke_at, detail.time)
     is CardDetail.AcrossWorkouts -> pluralStringResource(R.plurals.detail_across_workouts, detail.count, detail.count)
+    CardDetail.NoWorkoutsToday -> stringResource(R.string.detail_no_workouts_today)
 }
 
 @Composable
