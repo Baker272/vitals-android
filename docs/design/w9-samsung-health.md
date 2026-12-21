@@ -46,7 +46,8 @@ Owner: W1 (data layer). Approved by the lead 2026-12-20 with W8's early conditio
 - The capability switch is the Gradle property `vitals.samsungHealth.enabled`, exposed as `BuildConfig.SAMSUNG_HEALTH_ENABLED`. It defaults to false. With it off, the Hilt module binds a no-op source before anything that touches the SDK is created, so there is no SDK call and no consent request. Switching it on is a reviewed one-line PR.
 - First deliverable is a **debug-only Tier 2 audit**, like the HC audit: it requests READ for the audit types only, counts records over 30 days, and reports present or absent, bucketed counts and the writing app id (unknown ids become "other app"). The private report goes to project files and the anonymized summary goes to `docs/audit/`. It runs only from the debug build (`.debug` id, debug key).
 - Real sync stays behind the flag until W8 has written a review in docs/safety and Devin has approved a decision card.
-- Until then the property switches Tier 2 on in the **debug build type only** (W8 condition A1). The release build type hard-codes `SAMSUNG_HEALTH_ENABLED=false` in `data/samsunghealth/build.gradle.kts`, whatever the property says.
+- Before the release flip, the property switched Tier 2 on in the **debug build type only** (W8 condition A1). The flip PR makes the release build type follow the property too and sets `vitals.samsungHealth.enabled=true` in `gradle.properties`, after the W8 review of the flip and the owner's decision card. Builds without the AAR (public CI) stay no-ops because `SAMSUNG_SDK_PRESENT` is false.
+- The body composition backfill (`vitals.samsungHealth.bodyHistory.enabled`) is flipped separately, on its own card, in the same way. The privacy line "up to one year of body composition from Samsung Health" shows only when that gate is on.
 
 ## Debug audit (W8 conditions A1 to A4)
 
