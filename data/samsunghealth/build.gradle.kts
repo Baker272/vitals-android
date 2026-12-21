@@ -11,9 +11,10 @@ plugins {
  * as on public CI, src/noop compiles instead and the module is a no-op. Either way nothing reaches the SDK until
  * vitals.samsungHealth.enabled is true, which needs a W8 review and the owner's approval.
  *
- * Until the sync review and the owner's decision card, the property switches Tier 2 on in the debug build type only
- * (W8 condition A1). Release builds always get SAMSUNG_HEALTH_ENABLED=false, whatever the property says. The debug
- * build also gets the debug-only Tier 2 audit, from src/sdkDebug or src/noopDebug to match the AAR.
+ * After the W8 sync review and the owner's decision card, the property switches Tier 2 on in every build type, and
+ * gradle.properties sets it, so scripts/cloud-build.sh copies the AAR into signed builds. Public CI has no AAR, so its
+ * builds stay no-ops. The body composition backfill keeps its own gate below, flipped on its own card. The debug build also gets the
+ * debug-only Tier 2 audit, from src/sdkDebug or src/noopDebug to match the AAR.
  */
 val samsungSdkAar: File? =
     file("libs")
@@ -23,7 +24,7 @@ val samsungSdkAar: File? =
 val samsungHealthEnabled: Boolean = providers.gradleProperty("vitals.samsungHealth.enabled").orNull.toBoolean()
 
 // One-time read of up to a year of body composition (weight and body fat). Its own gate, off by default even with Tier 2
-// on, and decided on its own decision card (W8 review of the Tier 2 mapper proposal).
+// on, and decided on its own decision card (W8 review of the Tier 2 mapper proposal). It still needs Tier 2 on.
 val samsungBodyHistoryEnabled: Boolean = providers.gradleProperty("vitals.samsungHealth.bodyHistory.enabled").orNull.toBoolean()
 
 android {
@@ -39,8 +40,8 @@ android {
             buildConfigField("boolean", "SAMSUNG_BODY_HISTORY_ENABLED", samsungBodyHistoryEnabled.toString())
         }
         getByName("release") {
-            buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", "false")
-            buildConfigField("boolean", "SAMSUNG_BODY_HISTORY_ENABLED", "false")
+            buildConfigField("boolean", "SAMSUNG_HEALTH_ENABLED", samsungHealthEnabled.toString())
+            buildConfigField("boolean", "SAMSUNG_BODY_HISTORY_ENABLED", samsungBodyHistoryEnabled.toString())
         }
     }
     sourceSets
