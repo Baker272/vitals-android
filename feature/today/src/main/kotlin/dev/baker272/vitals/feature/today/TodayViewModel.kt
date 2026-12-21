@@ -11,6 +11,7 @@ import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.SyncStatus
 import dev.baker272.vitals.data.repository.HealthRepository
+import dev.baker272.vitals.data.repository.PullRefresh
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Locale
@@ -36,6 +37,14 @@ class TodayViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val clock: Clock
 ) : ViewModel() {
+    private val pull = PullRefresh(repository, viewModelScope)
+
+    /** True while a pull to refresh is waiting on a sync. */
+    val isRefreshing: StateFlow<Boolean> = pull.isRefreshing
+
+    /** Pull to refresh: syncs now and keeps [isRefreshing] up until the sync ends. */
+    fun refresh() = pull.refresh()
+
     /** Current state of the screen. */
     val uiState: StateFlow<TodayUiState> =
         build().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TodayUiState.Loading)

@@ -37,6 +37,7 @@ import dev.baker272.vitals.core.designsystem.component.HeroPanel
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.component.RefreshBox
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
@@ -58,7 +59,8 @@ fun MetricDetailScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewMo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val range by viewModel.range.collectAsStateWithLifecycle()
     val units by viewModel.units.collectAsStateWithLifecycle()
-    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units)
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units, refreshing, viewModel::refresh)
 }
 
 @Composable
@@ -68,30 +70,37 @@ internal fun MetricDetailContent(
     onRange: (MetricRange) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    units: UnitSystem = UnitSystem.US
+    units: UnitSystem = UnitSystem.US,
+    refreshing: Boolean = false,
+    onRefresh: () -> Unit = {}
 ) {
     val title = (state as? MetricUiState.Ready)?.content?.title
     PushedScreenScaffold(onBack = onBack, modifier = modifier, title = title) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
-            Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
-                when (state) {
-                    MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
+        RefreshBox(refreshing, onRefresh) { MetricBody(state, range, onRange, units) }
+    }
+}
 
-                    MetricUiState.UnknownMetric ->
-                        EmptyState(stringResource(R.string.unknown_title), stringResource(R.string.unknown_body))
+@Composable
+private fun MetricBody(state: MetricUiState, range: MetricRange, onRange: (MetricRange) -> Unit, units: UnitSystem) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
+        Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
+            when (state) {
+                MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
 
-                    is MetricUiState.PermissionMissing ->
-                        EmptyState(state.title, stringResource(R.string.permission_body, state.title.lowercase()))
+                MetricUiState.UnknownMetric ->
+                    EmptyState(stringResource(R.string.unknown_title), stringResource(R.string.unknown_body))
 
-                    is MetricUiState.NoData -> {
-                        Title(state.title)
-                        RangeTabs(range, onRange)
-                        EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
-                    }
+                is MetricUiState.PermissionMissing ->
+                    EmptyState(state.title, stringResource(R.string.permission_body, state.title.lowercase()))
 
-                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units)
+                is MetricUiState.NoData -> {
+                    Title(state.title)
+                    RangeTabs(range, onRange)
+                    EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
                 }
+
+                is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units)
             }
         }
     }

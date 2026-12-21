@@ -41,6 +41,7 @@ import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.component.RefreshBox
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.WorkoutGlyphIcon
 import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
@@ -65,7 +66,10 @@ private const val STAT_TILE_COLUMNS = 2
 @Composable
 fun WorkoutsScreen(modifier: Modifier = Modifier, viewModel: WorkoutsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    WorkoutsContent(state, viewModel::open, viewModel::close, modifier)
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    RefreshBox(refreshing, viewModel::refresh, modifier) {
+        WorkoutsContent(state, viewModel::open, viewModel::close, Modifier)
+    }
 }
 
 @Composable
