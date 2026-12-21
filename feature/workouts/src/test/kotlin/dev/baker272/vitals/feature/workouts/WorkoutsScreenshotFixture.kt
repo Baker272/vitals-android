@@ -1,6 +1,12 @@
 package dev.baker272.vitals.feature.workouts
 
+import dev.baker272.vitals.core.charts.HeartRateTrace
+import dev.baker272.vitals.core.charts.ZoneBreakdown
+import dev.baker272.vitals.core.model.HeartRateBands
+import dev.baker272.vitals.core.model.HeartRateBucket
 import dev.baker272.vitals.core.model.WorkoutCategory
+import dev.baker272.vitals.core.model.WorkoutHeartRatePoint
+import java.time.Duration
 
 /** Synthetic workouts for screenshot tests. Values are round and unrealistic on purpose. */
 internal object WorkoutsScreenshotFixture {
@@ -43,4 +49,32 @@ internal object WorkoutsScreenshotFixture {
 
     /** The list with the first workout opened. */
     val detail = list.copy(detailOpen = true)
+
+    /** A synthetic 30 minute heart rate curve with a gap of a minute and a half in the middle. */
+    private fun heartRate(maxHeartRate: Double?): WorkoutHeartRate {
+        val points = (0..SYNTHETIC_STEPS).filter { it !in GAP_STEPS }.map { step ->
+            WorkoutHeartRatePoint(
+                Duration.ofSeconds(step * STEP_SECONDS),
+                SYNTHETIC_BASE + SYNTHETIC_SWING * Math.sin(step / SYNTHETIC_PERIOD)
+            )
+        }
+        val buckets = points.map { HeartRateBucket((it.bpm / 5).toInt() * 5, STEP_SECONDS) }
+        val bands = HeartRateBands.split(buckets, maxHeartRate)
+        return WorkoutHeartRate(HeartRateTrace.of(points), ZoneBreakdown.fromBands(bands), byZones = maxHeartRate != null)
+    }
+
+    private const val SYNTHETIC_STEPS = 180L
+    private const val STEP_SECONDS = 10L
+    private val GAP_STEPS = 80..89
+    private const val SYNTHETIC_BASE = 130.0
+    private const val SYNTHETIC_SWING = 30.0
+    private const val SYNTHETIC_PERIOD = 12.0
+
+    /** The first workout opened with a heart rate chart and plain bpm bands. */
+    val detailWithHeartRate = detail.copy(selected = selected.copy(heartRate = heartRate(null)))
+
+    /** The same with Zone 1 to 5, as when the owner has set a max heart rate. */
+    val detailWithZones = detail.copy(selected = selected.copy(heartRate = heartRate(MAX_HEART_RATE)))
+
+    private const val MAX_HEART_RATE = 190.0
 }

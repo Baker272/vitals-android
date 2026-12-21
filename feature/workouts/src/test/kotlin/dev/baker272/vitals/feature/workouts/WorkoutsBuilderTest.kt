@@ -6,6 +6,7 @@ import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.model.DataOrigin
 import dev.baker272.vitals.core.model.RecordTime
 import dev.baker272.vitals.core.model.WorkoutCategory
+import dev.baker272.vitals.core.model.WorkoutHeartRatePoint
 import dev.baker272.vitals.core.model.WorkoutSession
 import java.time.Duration
 import java.time.LocalDate
@@ -171,5 +172,47 @@ class WorkoutsBuilderTest {
         val comparison = requireNotNull(detailOf(shaped("a", today, minutes = 31), others(4, 30)).comparison)
         assertThat(comparison.direction).isEqualTo(ComparisonDirection.SIMILAR)
         assertThat(comparison.difference).isEmpty()
+    }
+
+    private fun readings(count: Int, bpm: Double = 120.0, skip: Set<Int> = emptySet()) =
+        (0 until count).filter { it !in skip }.map { WorkoutHeartRatePoint(Duration.ofSeconds(it * 10L), bpm + it) }
+
+    private fun heartRateOf(points: List<WorkoutHeartRatePoint>, max: Double? = null): WorkoutHeartRate? {
+        val target = shaped("a", today)
+        return ready(builder.build(listOf(target), target.sourceId, "", heartRate = points, maxHeartRate = max)).selected.heartRate
+    }
+
+    @Test
+    fun `fewer than two readings show no heart rate section`() {
+        assertThat(heartRateOf(emptyList())).isNull()
+        assertThat(heartRateOf(readings(1))).isNull()
+    }
+
+    @Test
+    fun `without a max heart rate readings sit in plain bpm bands`() {
+        val heartRate = requireNotNull(heartRateOf(readings(30)))
+        assertThat(heartRate.byZones).isFalse()
+        assertThat(heartRate.zones.slices.map { it.label }).contains("120 to 140 bpm")
+        assertThat(heartRate.zones.total).isEqualTo(Duration.ofSeconds(300))
+    }
+
+    @Test
+    fun `with a max heart rate readings sit in zones one to five`() {
+        val heartRate = requireNotNull(heartRateOf(readings(30), max = 190.0))
+        assertThat(heartRate.byZones).isTrue()
+        assertThat(heartRate.zones.slices.map { it.label }.filter { it.startsWith("Zone") }).containsExactly(
+            "Zone 1",
+            "Zone 2",
+            "Zone 3",
+            "Zone 4",
+            "Zone 5"
+        )
+    }
+
+    @Test
+    fun `a missing stretch stays a break in the line`() {
+        val heartRate = requireNotNull(heartRateOf(readings(30, skip = (10..19).toSet())))
+        assertThat(heartRate.trace.lines).hasSize(2)
+        assertThat(heartRate.zones.total).isEqualTo(Duration.ofSeconds(200))
     }
 }

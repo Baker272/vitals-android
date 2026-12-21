@@ -1,5 +1,7 @@
 package dev.baker272.vitals.feature.workouts
 
+import dev.baker272.vitals.core.charts.HeartRateTrace
+import dev.baker272.vitals.core.charts.ZoneBreakdown
 import dev.baker272.vitals.core.model.WorkoutCategory
 
 /** How a day heading reads. */
@@ -53,10 +55,20 @@ enum class ComparisonDirection {
 data class WorkoutComparison(val direction: ComparisonDirection, val difference: String, val usual: String)
 
 /**
+ * Heart rate across one workout.
+ *
+ * @property trace the line, with holes in the data left open
+ * @property zones time per band: Zone 1 to 5 when [byZones], plain bpm bands otherwise
+ * @property byZones true only when the owner has set a max heart rate
+ */
+data class WorkoutHeartRate(val trace: HeartRateTrace, val zones: ZoneBreakdown, val byZones: Boolean)
+
+/**
  * One workout in full.
  *
  * @property timeRange for example "6:00 pm to 6:30 pm".
  * @property comparison null when there are too few other workouts of the same category to compare with.
+ * @property heartRate null when the workout has fewer than two heart rate readings.
  * @property source the app that wrote the workout, never a device.
  */
 data class WorkoutDetail(
@@ -68,7 +80,8 @@ data class WorkoutDetail(
     val duration: String,
     val stats: List<WorkoutStat>,
     val comparison: WorkoutComparison?,
-    val source: String
+    val source: String,
+    val heartRate: WorkoutHeartRate? = null
 )
 
 /** What the screen is showing. Missing data is a state, never a zero. */

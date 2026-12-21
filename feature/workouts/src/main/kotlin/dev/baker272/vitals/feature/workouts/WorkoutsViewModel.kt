@@ -12,15 +12,20 @@ import java.time.Clock
 import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 /**
  * Reads workouts from the cache. The opened workout lives in [SavedStateHandle], so fold, unfold, rotation and process
  * death keep it. Units are US until settings provides a switch (decision D3).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class WorkoutsViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
@@ -33,16 +38,23 @@ class WorkoutsViewModel @Inject constructor(
     /** Current state of the screen. */
     val uiState: StateFlow<WorkoutsUiState> = run {
         val today = LocalDate.now(clock)
+        val workouts = repository.observeWorkouts(today.minusDays(WINDOW_DAYS - 1L)..today)
+        // Readings follow the workout the detail pane shows: the chosen one, or the newest when nothing is chosen.
+        val heartRate = combine(workouts, selectedId) { list, selected ->
+            (list.firstOrNull { it.sourceId == selected } ?: list.firstOrNull())?.sourceId
+        }.distinctUntilChanged().flatMapLatest { id ->
+            if (id == null) flowOf(emptyList()) else repository.observeWorkoutHeartRate(id)
+        }
         combine(
-            repository.observeWorkouts(today.minusDays(WINDOW_DAYS - 1L)..today),
+            workouts,
             repository.syncStatus,
             selectedId,
-            settings.unitSystem,
-            repository.observeWorkoutsAllowed()
-        ) { workouts, sync, selected, units, allowed ->
+            combine(settings.unitSystem, repository.observeWorkoutsAllowed(), settings.maxHeartRate, ::Triple),
+            heartRate
+        ) { list, sync, selected, (units, allowed, maxHeartRate), readings ->
             val builder = WorkoutsBuilder(today, ValueText(units, Locale.getDefault()), Locale.getDefault())
             val updated = TimeText.sinceUpdate(sync.lastSuccess, clock.instant(), clock.zone).orEmpty()
-            builder.build(workouts, selected, updated, allowed)
+            builder.build(list, selected, updated, allowed, readings, maxHeartRate)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), WorkoutsUiState.Loading)
     }
 

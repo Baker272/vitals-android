@@ -26,6 +26,7 @@ private val RowMinHeight: Dp = 32.dp
 private val BarCorner: Dp = 4.dp
 private val SegmentGap: Dp = 2.dp
 private const val MIN_ALPHA = 0.3f
+private const val NEUTRAL_ALPHA = 0.5f
 private const val ALPHA_STEP = 0.175f
 
 /**
@@ -38,6 +39,7 @@ private const val ALPHA_STEP = 0.175f
 fun ZoneBar(breakdown: ZoneBreakdown, modifier: Modifier = Modifier) {
     val summary = remember(breakdown) { ZoneText.summary(breakdown) }
     val accent = MaterialTheme.colorScheme.primary
+    val neutral = MaterialTheme.colorScheme.outline.copy(alpha = NEUTRAL_ALPHA)
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val total = breakdown.total.toMillis().toFloat()
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = summary }) {
@@ -50,7 +52,11 @@ fun ZoneBar(breakdown: ZoneBreakdown, modifier: Modifier = Modifier) {
                 val width = if (total > 0f) slice.duration.toMillis() / total * size.width else 0f
                 if (width > 0f) {
                     drawRoundRect(
-                        accent.copy(alpha = MIN_ALPHA + ALPHA_STEP * i),
+                        if (slice.number == 0) {
+                            neutral
+                        } else {
+                            accent.copy(alpha = (MIN_ALPHA + ALPHA_STEP * i).coerceAtMost(1f))
+                        },
                         Offset(left, 0f),
                         Size((width - gap).coerceAtLeast(1f), size.height),
                         corner
@@ -65,7 +71,7 @@ fun ZoneBar(breakdown: ZoneBreakdown, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${slice.label}, ${slice.rangeText}", style = MaterialTheme.typography.bodyMedium)
+                Text(slice.line, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     if (slice.duration.isZero) "None" else SleepText.duration(slice.duration),
                     style = MaterialTheme.typography.bodyMedium,
