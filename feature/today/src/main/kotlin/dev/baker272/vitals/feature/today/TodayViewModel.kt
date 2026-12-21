@@ -70,7 +70,7 @@ class TodayViewModel @Inject constructor(
         return listOf(
             series(MetricId.STEPS).map { cards.total(TodayCardId.STEPS, MetricId.STEPS, it, availability[MetricId.STEPS]) },
             series(MetricId.DISTANCE).map { cards.total(TodayCardId.DISTANCE, MetricId.DISTANCE, it, availability[MetricId.DISTANCE]) },
-            repository.observeWorkouts(todayOnly).map(cards::activeMinutes),
+            activeMinutes(cards, availability, todayOnly),
             combine(
                 repository.observeMeasurements(MetricId.HEART_RATE, todayOnly),
                 repository.observeDailySeries(MetricId.HEART_RATE, todayOnly)
@@ -85,22 +85,46 @@ class TodayViewModel @Inject constructor(
     }
 
     /**
-     * Cards for metrics only an extra source (Samsung Health, Tier 2) provides. With the tier off [HealthRepository.extraMetrics]
-     * is empty, so no card, no placeholder and no permission prompt appears for data the app cannot read.
+     * One "Active minutes" card. With Samsung Health on it is Samsung's active time, which counts casual movement. Without it the
+     * card totals today's workouts and is named for that.
      */
-    private fun tier2Cards(cards: TodayCards, availability: Map<MetricId, MetricAvailability>): List<Flow<TodayCard>> {
-        val extra = repository.extraMetrics
+    private fun activeMinutes(cards: TodayCards, availability: Map<MetricId, MetricAvailability>, todayOnly: ClosedRange<LocalDate>) =
+        if (MetricId.ACTIVE_TIME in repository.extraMetrics) {
+            samsungTotal(cards, availability, TodayCardId.ACTIVE_TIME, MetricId.ACTIVE_TIME)
+        } else {
+            combine(repository.observeWorkouts(todayOnly), repository.observeWorkoutsAllowed(), cards::activeMinutes)
+        }
+
+    private fun samsungTotal(
+        cards: TodayCards,
+        availability: Map<MetricId, MetricAvailability>,
+        id: TodayCardId,
+        metric: MetricId
+    ): Flow<TodayCard> {
         val today = LocalDate.now(clock)
         val window = today.minusDays(WINDOW_DAYS - 1L)..today
-        fun total(id: TodayCardId, metric: MetricId): Flow<TodayCard> = combine(
+        return combine(
             repository.observeDailySeries(metric, window),
             repository.observeMeasurements(metric, today..today)
         ) { series, readings ->
             cards.total(id, metric, series, availability[metric], OriginText.describeAll(readings.map { it.origin }.distinct()))
         }
+    }
+
+    /**
+     * Cards for metrics only an extra source (Samsung Health, Tier 2) provides. With the tier off [HealthRepository.extraMetrics]
+     * is empty, so no card, no placeholder and no permission prompt appears for data the app cannot read.
+     */
+    private fun tier2Cards(cards: TodayCards, availability: Map<MetricId, MetricAvailability>): List<Flow<TodayCard>> {
+        val extra = repository.extraMetrics
         return listOfNotNull(
-            if (MetricId.ACTIVE_TIME in extra) total(TodayCardId.ACTIVE_TIME, MetricId.ACTIVE_TIME) else null,
-            if (MetricId.FLOORS_CLIMBED in extra) total(TodayCardId.FLOORS_CLIMBED, MetricId.FLOORS_CLIMBED) else null,
+            if (MetricId.FLOORS_CLIMBED in
+                extra
+            ) {
+                samsungTotal(cards, availability, TodayCardId.FLOORS_CLIMBED, MetricId.FLOORS_CLIMBED)
+            } else {
+                null
+            },
             if (MetricId.ENERGY_SCORE in extra) spot(cards, MetricId.ENERGY_SCORE, availability, showDrift = false) else null,
             if (MetricId.SLEEP_SCORE in extra) spot(cards, MetricId.SLEEP_SCORE, availability, showDrift = false) else null,
             if (MetricId.SKIN_TEMPERATURE in extra) skinTemperature(cards, availability) else null

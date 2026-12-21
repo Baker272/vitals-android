@@ -102,8 +102,11 @@ sealed interface CardDetail {
     /** Last night's sleep ended at [time]. */
     data class WokeAt(val time: String) : CardDetail
 
-    /** Active minutes across [count] workouts. */
+    /** Workout minutes across [count] workouts. */
     data class AcrossWorkouts(val count: Int) : CardDetail
+
+    /** A day with no workouts yet, which is a real zero and not missing data. */
+    data object NoWorkoutsToday : CardDetail
 }
 
 /** One workout in the Today list. */

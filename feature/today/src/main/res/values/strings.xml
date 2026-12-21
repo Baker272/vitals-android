@@ -5,7 +5,7 @@
 
     <string name="card_steps">Steps</string>
     <string name="card_distance">Distance</string>
-    <string name="card_active_minutes">Active minutes</string>
+    <string name="card_active_minutes">Workout minutes</string>
     <string name="card_heart_rate">Heart rate</string>
     <string name="card_blood_oxygen">Blood oxygen</string>
     <string name="card_sleep">Last night\'s sleep</string>
@@ -14,7 +14,7 @@
     <string name="card_energy_score">Samsung energy score</string>
     <string name="card_sleep_score">Samsung sleep score</string>
     <string name="card_skin_temperature">Skin temperature</string>
-    <string name="card_active_time">Samsung active time</string>
+    <string name="card_active_time">Active minutes</string>
     <string name="card_floors_climbed">Floors climbed</string>
 
     <string name="empty_generic">Nothing recorded yet</string>
@@ -27,6 +27,7 @@
     <string name="detail_so_far_today">So far today</string>
     <string name="detail_heart_rate_range">Latest at %1$s. Today %2$s to %3$s bpm</string>
     <string name="detail_recorded_on">From %1$s</string>
+    <string name="detail_no_workouts_today">No workouts yet today</string>
     <string name="detail_woke_at">Woke at %1$s</string>
     <plurals name="detail_across_workouts">
         <item quantity="one">From %1$d workout</item>
@@ -69,7 +70,7 @@
     <string name="info_energy_score">Samsung Health\'s own energy score for the day, shown just as Samsung gives it. Vitals does not rate it or compare it with anything.</string>
     <string name="info_sleep_score">Samsung Health\'s own score for the latest night\'s sleep, shown just as Samsung gives it. Vitals does not rate it or compare it with anything.</string>
     <string name="info_skin_temperature">How far your skin temperature is from your usual, shown as a difference. Vitals keeps no single reading to show on its own, and your usual appears after a few days of readings.</string>
-    <string name="info_active_time">Time spent active today as Samsung Health records it. It is separate from active minutes, which add up recorded workouts.</string>
+    <string name="info_active_time">Time spent active today as Samsung Health records it, including casual movement and not only workouts.</string>
     <string name="info_floors_climbed">Floors climbed so far today, as Samsung Health records them.</string>
     <string name="info_workouts">Workouts that started today, newest first.</string>
 
