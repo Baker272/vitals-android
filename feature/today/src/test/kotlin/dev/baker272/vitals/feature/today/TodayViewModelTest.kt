@@ -114,9 +114,10 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun `an empty cache shows missing data rather than zeros`() = runTest {
+    fun `an empty cache shows missing data rather than zeros, except a day with no workouts`() = runTest {
         val state = stateOf(FakeHealthRepository(dataset = SyntheticDatasets.empty()))
-        state.cards.forEach { assertThat(it.content).isEqualTo(CardContent.NoData) }
+        // Workout minutes is a count of workouts Health Connect may read, so none today is a real zero.
+        state.cards.filter { it.id != TodayCardId.ACTIVE_MINUTES }.forEach { assertThat(it.content).isEqualTo(CardContent.NoData) }
     }
 
     @Test
