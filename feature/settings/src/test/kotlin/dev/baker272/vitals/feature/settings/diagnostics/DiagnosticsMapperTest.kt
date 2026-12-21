@@ -90,4 +90,11 @@ class DiagnosticsMapperTest {
         assertThat(row.exerciseTypes).isEqualTo("79 (8), 0 (2)")
         assertThat(DiagnosticsMapper.toRow(record(), zone, Locale.US).exerciseTypes).isNull()
     }
+
+    @Test
+    fun speedProfileStatusHasThreeStates() {
+        assertThat(SpeedProfileStatus.from(compiledWithProfile = true, enqueued = false)).isEqualTo(SpeedProfileStatus.COMPILED)
+        assertThat(SpeedProfileStatus.from(compiledWithProfile = false, enqueued = true)).isEqualTo(SpeedProfileStatus.NOT_YET_COMPILED)
+        assertThat(SpeedProfileStatus.from(compiledWithProfile = false, enqueued = false)).isEqualTo(SpeedProfileStatus.UNAVAILABLE)
+    }
 }
