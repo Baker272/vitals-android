@@ -22,10 +22,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.stateIn
  * Reads one metric from the cache. The chosen range lives in [SavedStateHandle], so it survives fold, unfold, rotation and
  * process death. Units follow the settings choice, US by default (decision D3).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MetricDetailViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
@@ -83,9 +86,15 @@ class MetricDetailViewModel @Inject constructor(
         }
     }
 
-    /** Time per heart rate band today, for the heart rate Day donut. Every other metric gets an empty list. */
-    private fun heartRateBands(metric: MetricId, today: LocalDate): Flow<List<HeartRateBand>> =
-        if (metric == MetricId.HEART_RATE) repository.observeDailyHeartRateBands(today, OWNER_MAX_HEART_RATE) else flowOf(emptyList())
+    /**
+     * Time per heart rate band today, for the heart rate Day donut: zones when the owner has set a max heart rate, plain bpm bands
+     * otherwise. Every other metric gets an empty list.
+     */
+    private fun heartRateBands(metric: MetricId, today: LocalDate): Flow<List<HeartRateBand>> = if (metric == MetricId.HEART_RATE) {
+        settings.maxHeartRate.flatMapLatest { max -> repository.observeDailyHeartRateBands(today, max) }
+    } else {
+        flowOf(emptyList())
+    }
 
     private fun build(metric: MetricId, range: MetricRange, units: UnitSystem, snapshot: CacheSnapshot): MetricUiState {
         val text = ValueText(units, Locale.getDefault())
@@ -124,8 +133,5 @@ class MetricDetailViewModel @Inject constructor(
         /** Long enough for the longest baseline window (eight weeks) plus a few days. */
         const val WINDOW_DAYS = 60
         const val STOP_TIMEOUT_MILLIS = 5_000L
-
-        /** The owner's max heart rate. Not set until the settings screen offers it, so the donut shows plain bpm bands. */
-        val OWNER_MAX_HEART_RATE: Double? = null
     }
 }

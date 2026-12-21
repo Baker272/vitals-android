@@ -3,6 +3,7 @@ package dev.baker272.vitals.feature.metric
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import dev.baker272.vitals.core.common.UnitSystem
+import dev.baker272.vitals.core.model.HeartRateBucket
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.core.testing.FakeHealthRepository
@@ -114,5 +115,26 @@ class MetricDetailViewModelTest {
         val content = (viewModel("skin_temperature", repository).loaded() as MetricUiState.Ready).content
         assertThat(content.unit).isEqualTo(MetricUnit.DEGREES_CELSIUS_DELTA)
         assertThat(content.headline.value.text).matches("[+-]?[0-9]+\\.[0-9] °F")
+    }
+
+    private suspend fun heartRateDonutLabels(settings: FakeSettingsStore): List<String> {
+        val repository = FakeHealthRepository()
+        val day = SyntheticDatasets.DEFAULT_END
+        repository.heartRateBuckets.value = mapOf(day to listOf(HeartRateBucket(60, 3_600), HeartRateBucket(120, 1_800)))
+        val state = SavedStateHandle(mapOf("key" to "heart_rate", "range" to "DAY"))
+        val content = (viewModel("heart_rate", repository, state, settings).loaded() as MetricUiState.Ready).content
+        return (content.dayChart as DayChart.Donut).content.slices.map { it.label }
+    }
+
+    @Test
+    fun `the heart rate day donut shows zones once the owner sets a max heart rate`() = runTest {
+        assertThat(heartRateDonutLabels(FakeSettingsStore(maxHeartRate = 190.0))).contains("Zone 1")
+    }
+
+    @Test
+    fun `the heart rate day donut shows plain bpm bands without a max heart rate`() = runTest {
+        val labels = heartRateDonutLabels(FakeSettingsStore())
+        assertThat(labels.none { it.startsWith("Zone") }).isTrue()
+        assertThat(labels.any { it.endsWith("bpm") || it.endsWith("bpm and up") }).isTrue()
     }
 }
