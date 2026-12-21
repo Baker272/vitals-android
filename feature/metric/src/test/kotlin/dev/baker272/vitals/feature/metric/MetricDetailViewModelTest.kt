@@ -67,6 +67,29 @@ class MetricDetailViewModelTest {
     }
 
     @Test
+    fun `paging steps back by the range and never past today`() = runTest {
+        val saved = SavedStateHandle(mapOf("key" to "steps"))
+        val vm = viewModel("steps", state = saved)
+        assertThat(vm.period.value.canGoNext).isFalse()
+        vm.nextPeriod()
+        assertThat(saved.get<Int>("daysBack")).isEqualTo(0)
+        vm.previousPeriod()
+        assertThat(saved.get<Int>("daysBack")).isEqualTo(7)
+        assertThat(vm.period.value.canGoNext).isTrue()
+        vm.nextPeriod()
+        assertThat(saved.get<Int>("daysBack")).isEqualTo(0)
+    }
+
+    @Test
+    fun `choosing a range returns to the latest period`() = runTest {
+        val saved = SavedStateHandle(mapOf("key" to "steps"))
+        val vm = viewModel("steps", state = saved)
+        vm.previousPeriod()
+        vm.selectRange(MetricRange.MONTH)
+        assertThat(saved.get<Int>("daysBack")).isEqualTo(0)
+    }
+
+    @Test
     fun `an unknown key shows the unknown state`() = runTest {
         assertThat(viewModel("not_a_metric").loaded()).isEqualTo(MetricUiState.UnknownMetric)
     }

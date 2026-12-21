@@ -19,6 +19,9 @@ data class MetricRoute(val key: String) {
     }
 }
 
+/** The period shown on screen: a readable [label] and whether paging forward is possible. */
+data class PeriodUi(val label: String, val canGoNext: Boolean)
+
 /** How far back the screen looks. */
 enum class MetricRange(val days: Int) {
     /** The latest day with data. */
