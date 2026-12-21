@@ -141,7 +141,7 @@ private fun Trend(content: SleepContent, onRange: (SleepRange) -> Unit) {
     }
     content.status?.let { StatusPill(it.toPill()) }
     content.usual?.let { Text(stringResource(R.string.usual_line, it.text), style = MaterialTheme.typography.bodyLarge) }
-    MetricChart(descriptor, content.trend, { value -> text.format(descriptor.unit, value).text })
+    MetricChart(descriptor, content.trend, { value -> text.format(descriptor.unit, value).text }, hue = MetricHue.SLEEP)
 }
 
 @Composable

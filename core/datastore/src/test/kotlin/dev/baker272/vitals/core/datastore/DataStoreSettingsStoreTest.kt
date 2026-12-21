@@ -63,4 +63,26 @@ class DataStoreSettingsStoreTest {
         assertThat(settings.appLockEnabled.first()).isFalse()
         assertThat(onboarding.onboardingDone.first()).isFalse()
     }
+
+    @Test
+    fun maxHeartRateIsUnsetUntilSavedAndNullRemovesIt() = runTest(UnconfinedTestDispatcher()) {
+        val store = DataStoreSettingsStore(newDataStore())
+        assertThat(store.maxHeartRate.first()).isNull()
+
+        store.setMaxHeartRate(185.0)
+        assertThat(store.maxHeartRate.first()).isEqualTo(185.0)
+
+        store.setMaxHeartRate(null)
+        assertThat(store.maxHeartRate.first()).isNull()
+    }
+
+    @Test
+    fun clearRemovesMaxHeartRate() = runTest(UnconfinedTestDispatcher()) {
+        val store = DataStoreSettingsStore(newDataStore())
+        store.setMaxHeartRate(185.0)
+
+        store.clear()
+
+        assertThat(store.maxHeartRate.first()).isNull()
+    }
 }

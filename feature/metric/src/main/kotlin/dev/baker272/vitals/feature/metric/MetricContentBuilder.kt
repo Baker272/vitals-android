@@ -13,6 +13,7 @@ import dev.baker272.vitals.core.model.AggregationKind
 import dev.baker272.vitals.core.model.DailySeries
 import dev.baker272.vitals.core.model.DailyValue
 import dev.baker272.vitals.core.model.DataOrigin
+import dev.baker272.vitals.core.model.HeartRateBand
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
@@ -38,6 +39,7 @@ internal fun titleOf(metric: MetricId): String = when (metric) {
 }
 
 /** Builds [MetricContent] from cached data. Pure, so every rule is unit tested. */
+@Suppress("TooManyFunctions")
 internal class MetricContentBuilder(
     private val metric: MetricId,
     private val today: LocalDate,
@@ -51,8 +53,15 @@ internal class MetricContentBuilder(
     /**
      * @param series at least [MetricRange.MONTH] days ending today, so drift has history to judge against.
      * @param readings individual readings, newest last. Used for the Day list and the source line.
+     * @param heartRateBands today's time per heart rate band. Only the heart rate Day view reads it.
      */
-    fun build(range: MetricRange, series: DailySeries, readings: List<Measurement>, updatedText: String): MetricUiState {
+    fun build(
+        range: MetricRange,
+        series: DailySeries,
+        readings: List<Measurement>,
+        updatedText: String,
+        heartRateBands: List<HeartRateBand> = emptyList()
+    ): MetricUiState {
         val present = series.days.filterIsInstance<DailyValue.Present>()
         val shown =
             if (range == MetricRange.DAY) present.takeLast(1) else present.filter { it.date > today.minusDays(range.days.toLong()) }
@@ -93,7 +102,7 @@ internal class MetricContentBuilder(
                 readings = if (range == MetricRange.DAY) readingLines(readings, latest.date) else emptyList(),
                 source = sourceText(readings),
                 updatedText = updatedText,
-                dayChart = if (range == MetricRange.DAY) dayChart(latest, readings, usualRange) else null
+                dayChart = if (range == MetricRange.DAY) dayChart(latest, readings, usualRange, heartRateBands) else null
             )
         )
     }
@@ -101,16 +110,26 @@ internal class MetricContentBuilder(
     /**
      * Steps and distance split the day into parts of the day, when the cache holds readings for it. Every other metric
      * with a usual range gets the ring. Heart rate and blood oxygen have no usual range and the cache keeps no heart rate
-     * durations, so they get no circle and keep the readings list.
+     * durations, so they get no circle and keep the readings list. Heart rate gets its bands donut for today when it has time in bands.
      */
-    private fun dayChart(latest: DailyValue.Present, readings: List<Measurement>, usual: UsualRange?): DayChart? {
+    private fun dayChart(
+        latest: DailyValue.Present,
+        readings: List<Measurement>,
+        usual: UsualRange?,
+        bands: List<HeartRateBand>
+    ): DayChart? {
         val parts = if (descriptor.aggregation == AggregationKind.SUM) partsOfDay(latest, readings) else null
+        val heart = if (metric == MetricId.HEART_RATE && latest.date == today) heartRateDonut(bands) else null
         return when {
             parts != null -> DayChart.Donut(parts)
+            heart != null -> DayChart.Donut(heart)
             usual != null -> DayChart.Ring(ring(latest, usual))
             else -> null
         }
     }
+
+    private fun heartRateDonut(bands: List<HeartRateBand>): DonutContent? =
+        if (bands.any { !it.time.isZero }) DonutSlices.heartRateBands(bands) else null
 
     private fun partsOfDay(latest: DailyValue.Present, readings: List<Measurement>): DonutContent? {
         val day = readings.filter { it.start.localDate == latest.date && it.value > 0.0 }

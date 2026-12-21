@@ -10,6 +10,7 @@ import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.datastore.SettingsStore
 import dev.baker272.vitals.core.model.AggregationKind
 import dev.baker272.vitals.core.model.DailySeries
+import dev.baker272.vitals.core.model.HeartRateBand
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricAvailability
 import dev.baker272.vitals.core.model.MetricCatalog
@@ -75,9 +76,16 @@ class MetricDetailViewModel @Inject constructor(
             repository.observeAvailability(),
             repository.observeDailySeries(metric, window),
             repository.observeMeasurements(metric, readingDays),
-            repository.syncStatus
-        ) { availability, series, readings, sync -> CacheSnapshot(today, availability[metric], series, readings, sync.lastSuccess) }
+            repository.syncStatus,
+            heartRateBands(metric, today)
+        ) { availability, series, readings, sync, bands ->
+            CacheSnapshot(today, availability[metric], series, readings, sync.lastSuccess, bands)
+        }
     }
+
+    /** Time per heart rate band today, for the heart rate Day donut. Every other metric gets an empty list. */
+    private fun heartRateBands(metric: MetricId, today: LocalDate): Flow<List<HeartRateBand>> =
+        if (metric == MetricId.HEART_RATE) repository.observeDailyHeartRateBands(today, OWNER_MAX_HEART_RATE) else flowOf(emptyList())
 
     private fun build(metric: MetricId, range: MetricRange, units: UnitSystem, snapshot: CacheSnapshot): MetricUiState {
         val text = ValueText(units, Locale.getDefault())
@@ -88,7 +96,7 @@ class MetricDetailViewModel @Inject constructor(
             metric == MetricId.SKIN_TEMPERATURE -> skinTemperature(range, text, snapshot, updated)
 
             else -> MetricContentBuilder(metric, snapshot.today, text, Locale.getDefault())
-                .build(range, snapshot.series, snapshot.readings, updated)
+                .build(range, snapshot.series, snapshot.readings, updated, snapshot.heartRateBands)
         }
     }
 
@@ -106,7 +114,8 @@ class MetricDetailViewModel @Inject constructor(
         val availability: MetricAvailability?,
         val series: DailySeries,
         val readings: List<Measurement>,
-        val lastSuccess: Instant?
+        val lastSuccess: Instant?,
+        val heartRateBands: List<HeartRateBand>
     )
 
     private companion object {
@@ -115,5 +124,8 @@ class MetricDetailViewModel @Inject constructor(
         /** Long enough for the longest baseline window (eight weeks) plus a few days. */
         const val WINDOW_DAYS = 60
         const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /** The owner's max heart rate. Not set until the settings screen offers it, so the donut shows plain bpm bands. */
+        val OWNER_MAX_HEART_RATE: Double? = null
     }
 }

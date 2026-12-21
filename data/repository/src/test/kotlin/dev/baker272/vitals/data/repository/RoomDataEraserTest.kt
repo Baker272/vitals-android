@@ -35,7 +35,11 @@ class RoomDataEraserTest {
 
         override suspend fun setUnitSystem(unitSystem: UnitSystem) = Unit
 
+        override val maxHeartRate: Flow<Double?> = MutableStateFlow(null)
+
         override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
+
+        override suspend fun setMaxHeartRate(bpm: Double?) = Unit
 
         override suspend fun clear() {
             events += "settings cleared"

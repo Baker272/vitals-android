@@ -73,6 +73,7 @@ fun SettingsScreen(
         onOpenPrivacy = onOpenPrivacy,
         onOpenDiagnostics = onOpenDiagnostics,
         onConfirmDelete = { viewModel.deleteAllData(onDataDeleted) },
+        onMaxHeartRate = viewModel::setMaxHeartRate,
         modifier = modifier,
         appearance = { AppearanceSection() },
         samsung = { SamsungHealthSection() }
@@ -89,6 +90,7 @@ fun SettingsContent(
     onOpenPrivacy: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onConfirmDelete: () -> Unit,
+    onMaxHeartRate: (Int?) -> Unit = {},
     modifier: Modifier = Modifier,
     appearance: @Composable () -> Unit = {},
     samsung: @Composable () -> Unit = {}
@@ -111,6 +113,9 @@ fun SettingsContent(
             UnitRow(UnitSystem.US, state.unitSystem, R.string.settings_units_us, R.string.settings_units_us_body, onUnitSystem)
             UnitRow(UnitSystem.METRIC, state.unitSystem, R.string.settings_units_metric, R.string.settings_units_metric_body, onUnitSystem)
         }
+
+        SectionHeading(R.string.settings_maxhr_heading)
+        GroupCard { MaxHeartRateRow(state.maxHeartRate, state.suggestedMaxHeartRate, onMaxHeartRate) }
 
         appearance()
 
@@ -136,25 +141,28 @@ fun SettingsContent(
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.settings_delete_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (state.samsungShown) R.string.settings_delete_confirm_body_samsung else R.string.settings_delete_confirm_body
-                    )
-                )
+        DeleteDialog(
+            withSamsung = state.samsungShown,
+            onConfirm = {
+                confirmDelete = false
+                onConfirmDelete()
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onConfirmDelete()
-                }) { Text(stringResource(R.string.settings_delete_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.settings_delete_cancel)) } }
+            onDismiss = { confirmDelete = false }
         )
     }
+}
+
+@Composable
+private fun DeleteDialog(withSamsung: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_delete_confirm_title)) },
+        text = {
+            Text(stringResource(if (withSamsung) R.string.settings_delete_confirm_body_samsung else R.string.settings_delete_confirm_body))
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.settings_delete_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_delete_cancel)) } }
+    )
 }
 
 private fun Modifier.heading(): Modifier = semantics { heading() }

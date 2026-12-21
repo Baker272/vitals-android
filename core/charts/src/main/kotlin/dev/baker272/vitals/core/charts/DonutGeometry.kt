@@ -1,16 +1,29 @@
 package dev.baker272.vitals.core.charts
 
+import dev.baker272.vitals.core.designsystem.theme.SleepStageHue
 import kotlin.math.atan2
 import kotlin.math.hypot
 
-/** How strongly a slice is drawn. Neutral by design: [DRIFT] is the calm violet, never a warning color. */
-enum class DonutTone { QUIET, SOFT, MID, STRONG, DRIFT }
+/** How a slice is colored. All colors come from the theme, never red. */
+sealed interface SliceColor {
+    /** The [index]th distinct color of the theme's categorical palette (parts of the day, heart rate zones). Wraps around. */
+    data class Category(val index: Int) : SliceColor
+
+    /** The color of a sleep stage. */
+    data class Stage(val stage: SleepStageHue) : SliceColor
+
+    /** Step [step] of [steps] in a ramp of one hue, for ordered bands with no names such as plain bpm ranges. */
+    data class Ramp(val step: Int, val steps: Int) : SliceColor
+
+    /** A quiet neutral, for time outside any named band. */
+    data object Neutral : SliceColor
+}
 
 /**
  * One slice of a donut: what it is called, how big it is, and the text shown for it. [value] is in any common unit.
- * [tone] picks its color from the theme.
+ * [color] picks its color from the theme.
  */
-data class DonutSlice(val label: String, val value: Double, val valueText: String, val tone: DonutTone = DonutTone.MID) {
+data class DonutSlice(val label: String, val value: Double, val valueText: String, val color: SliceColor = SliceColor.Category(0)) {
     init {
         require(value.isFinite() && value >= 0.0) { "value must be finite and not negative" }
     }
