@@ -17,21 +17,38 @@ import dev.baker272.vitals.core.model.HeartRateBand
 import dev.baker272.vitals.core.model.Measurement
 import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
+import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.domain.insights.DriftSummaries
 import java.time.LocalDate
 import java.util.Locale
 
 /** Metrics that never show a usual range or badge: no thresholds, nothing that could read as an alarm. */
-internal val NO_USUAL_RANGE = setOf(MetricId.HEART_RATE, MetricId.OXYGEN_SATURATION)
+internal val NO_USUAL_RANGE =
+    setOf(MetricId.HEART_RATE, MetricId.OXYGEN_SATURATION, MetricId.ENERGY_SCORE, MetricId.SLEEP_SCORE, MetricId.SKIN_TEMPERATURE)
+
+/** Metrics only Samsung Health provides (Tier 2). They exist on screen only while the repository lists them as extra. */
+internal val TIER2_ONLY =
+    setOf(MetricId.ENERGY_SCORE, MetricId.SLEEP_SCORE, MetricId.SKIN_TEMPERATURE, MetricId.FLOORS_CLIMBED, MetricId.ACTIVE_TIME)
+
+/** The title a metric carries on screen. Samsung's own scores say so in their name. */
+internal fun titleOf(metric: MetricId): String = when (metric) {
+    MetricId.ENERGY_SCORE -> "Samsung energy score"
+    MetricId.SLEEP_SCORE -> "Samsung sleep score"
+    MetricId.ACTIVE_TIME -> "Samsung active time"
+    else -> MetricCatalog[metric].label
+}
 
 /** Builds [MetricContent] from cached data. Pure, so every rule is unit tested. */
+@Suppress("TooManyFunctions")
 internal class MetricContentBuilder(
     private val metric: MetricId,
     private val today: LocalDate,
     private val text: ValueText,
-    private val locale: Locale
+    private val locale: Locale,
+    private val unit: MetricUnit = MetricCatalog[metric].unit
 ) {
     private val descriptor = MetricCatalog[metric]
+    private val title = titleOf(metric)
 
     /**
      * @param series at least [MetricRange.MONTH] days ending today, so drift has history to judge against.
@@ -48,7 +65,7 @@ internal class MetricContentBuilder(
         val present = series.days.filterIsInstance<DailyValue.Present>()
         val shown =
             if (range == MetricRange.DAY) present.takeLast(1) else present.filter { it.date > today.minusDays(range.days.toLong()) }
-        if (present.isEmpty() || shown.isEmpty()) return MetricUiState.NoData(descriptor.label, range, updatedText)
+        if (present.isEmpty() || shown.isEmpty()) return MetricUiState.NoData(title, range, updatedText)
 
         val summary = if (metric in NO_USUAL_RANGE) null else DriftSummaries.of(series, descriptor, today)
         val usualRange = summary?.baseline?.let { UsualRange(it.low, it.high) }
@@ -57,13 +74,13 @@ internal class MetricContentBuilder(
             if (range == MetricRange.DAY) {
                 Headline(
                     HeadlineKind.LATEST,
-                    text.format(descriptor.unit, latest.value),
+                    text.format(unit, latest.value),
                     TimeText.day(latest.date, locale),
                     latest.date == today,
                     1
                 )
             } else {
-                Headline(HeadlineKind.AVERAGE, text.format(descriptor.unit, shown.map { it.value }.average()), null, false, range.days)
+                Headline(HeadlineKind.AVERAGE, text.format(unit, shown.map { it.value }.average()), null, false, range.days)
             }
         val chart =
             if (range == MetricRange.DAY) {
@@ -74,12 +91,13 @@ internal class MetricContentBuilder(
         return MetricUiState.Ready(
             MetricContent(
                 metric = metric,
-                title = descriptor.label,
+                title = title,
+                unit = unit,
                 range = range,
                 headline = headline,
                 chart = chart,
                 status = summary?.status,
-                usual = summary?.baseline?.let { UsualRangeInfo(text.range(descriptor.unit, it.low, it.high), summary.windowDays) },
+                usual = summary?.baseline?.let { UsualRangeInfo(text.range(unit, it.low, it.high), summary.windowDays) },
                 stats = stats(range, shown, latest),
                 readings = if (range == MetricRange.DAY) readingLines(readings, latest.date) else emptyList(),
                 source = sourceText(readings),
@@ -121,13 +139,13 @@ internal class MetricContentBuilder(
         if (rawTotal <= 0.0 || latest.value <= 0.0) return null
         // Rows from several writers can overlap, so only the shares are used and the day total stays Health Connect's own.
         val scaled = raw.map { it / rawTotal * latest.value }
-        val label = descriptor.label
-        val display = text.format(descriptor.unit, latest.value)
+        val label = title
+        val display = text.format(unit, latest.value)
         return DonutSlices.partsOfDay(
             title = label,
             unitLabel = display.unit.ifEmpty { label.lowercase(locale) },
             parts = PartsOfDay(scaled[0], scaled[1], scaled[2])
-        ) { text.format(descriptor.unit, it).number }
+        ) { text.format(unit, it).number }
     }
 
     private fun partIndex(reading: Measurement): Int {
@@ -140,21 +158,21 @@ internal class MetricContentBuilder(
     }
 
     private fun ring(latest: DailyValue.Present, usual: UsualRange): UsualRingContent {
-        val display = text.format(descriptor.unit, latest.value)
+        val display = text.format(unit, latest.value)
         return UsualRingContent(
-            title = descriptor.label,
+            title = title,
             value = latest.value,
             usualLow = usual.low,
             usualHigh = usual.high,
             valueText = display.text,
-            centerLabel = descriptor.label.lowercase(locale),
-            usualText = "Usual range ${text.range(descriptor.unit, usual.low, usual.high)}",
+            centerLabel = title.lowercase(locale),
+            usualText = "Usual range ${text.range(unit, usual.low, usual.high)}",
             centerValue = display.number
         )
     }
 
     private fun stats(range: MetricRange, shown: List<DailyValue.Present>, latest: DailyValue.Present): List<Stat> {
-        fun fmt(value: Double) = text.format(descriptor.unit, value).text
+        fun fmt(value: Double) = text.format(unit, value).text
         if (range == MetricRange.DAY) {
             val low = latest.min
             val high = latest.max
@@ -177,11 +195,18 @@ internal class MetricContentBuilder(
         )
     }
 
-    private fun readingLines(readings: List<Measurement>, day: LocalDate): List<ReadingLine> = readings
+    /** Skin temperature never lists readings: each would be an absolute value, and it is shown only as a difference. */
+    private fun readingLines(readings: List<Measurement>, day: LocalDate): List<ReadingLine> = if (metric == MetricId.SKIN_TEMPERATURE) {
+        emptyList()
+    } else {
+        dayReadings(readings, day)
+    }
+
+    private fun dayReadings(readings: List<Measurement>, day: LocalDate): List<ReadingLine> = readings
         .filter { it.start.localDate == day }
         .takeLast(MAX_READINGS)
         .reversed()
-        .map { ReadingLine(TimeText.timeOfDay(it.end.instant, it.end.zoneOffset, locale), text.format(descriptor.unit, it.value).text) }
+        .map { ReadingLine(TimeText.timeOfDay(it.end.instant, it.end.zoneOffset, locale), text.format(unit, it.value).text) }
 
     /** Totals read through aggregates with several writers have no single source, so they fall back to the combined line. */
     private fun sourceText(readings: List<Measurement>): String? {

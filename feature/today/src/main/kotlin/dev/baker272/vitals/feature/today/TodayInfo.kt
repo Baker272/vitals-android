@@ -22,6 +22,14 @@ import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 
 private val COMBINED_TOTALS = setOf(TodayCardId.STEPS, TodayCardId.DISTANCE)
 
+private val SAMSUNG_ONLY = setOf(
+    TodayCardId.ENERGY_SCORE,
+    TodayCardId.SLEEP_SCORE,
+    TodayCardId.SKIN_TEMPERATURE,
+    TodayCardId.ACTIVE_TIME,
+    TodayCardId.FLOORS_CLIMBED
+)
+
 @Composable
 internal fun InfoButton(onClick: () -> Unit, tint: Color = MaterialTheme.colorScheme.primary) {
     val label = stringResource(R.string.info_button)
@@ -65,5 +73,6 @@ internal fun InfoDialog(card: TodayCard, title: String, onDismiss: () -> Unit) {
 internal fun sourceText(card: TodayCard): String = when {
     card.source != null -> stringResource(R.string.info_source, card.source)
     card.target is OpenTarget.Metric && card.id in COMBINED_TOTALS -> stringResource(R.string.info_source_combined)
+    card.id in SAMSUNG_ONLY -> stringResource(R.string.info_source_none_samsung)
     else -> stringResource(R.string.info_source_none)
 }

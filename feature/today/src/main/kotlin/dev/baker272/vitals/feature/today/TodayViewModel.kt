@@ -3,6 +3,7 @@ package dev.baker272.vitals.feature.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.baker272.vitals.core.common.OriginText
 import dev.baker272.vitals.core.common.TimeText
 import dev.baker272.vitals.core.common.ValueText
 import dev.baker272.vitals.core.datastore.SettingsStore
@@ -80,7 +81,41 @@ class TodayViewModel @Inject constructor(
             },
             spot(cards, MetricId.WEIGHT, availability, showDrift = true),
             repository.observeWorkouts(todayOnly).map(cards::workouts)
+        ) + tier2Cards(cards, availability)
+    }
+
+    /**
+     * Cards for metrics only an extra source (Samsung Health, Tier 2) provides. With the tier off [HealthRepository.extraMetrics]
+     * is empty, so no card, no placeholder and no permission prompt appears for data the app cannot read.
+     */
+    private fun tier2Cards(cards: TodayCards, availability: Map<MetricId, MetricAvailability>): List<Flow<TodayCard>> {
+        val extra = repository.extraMetrics
+        val today = LocalDate.now(clock)
+        val window = today.minusDays(WINDOW_DAYS - 1L)..today
+        fun total(id: TodayCardId, metric: MetricId): Flow<TodayCard> = combine(
+            repository.observeDailySeries(metric, window),
+            repository.observeMeasurements(metric, today..today)
+        ) { series, readings ->
+            cards.total(id, metric, series, availability[metric], OriginText.describeAll(readings.map { it.origin }.distinct()))
+        }
+        return listOfNotNull(
+            if (MetricId.ACTIVE_TIME in extra) total(TodayCardId.ACTIVE_TIME, MetricId.ACTIVE_TIME) else null,
+            if (MetricId.FLOORS_CLIMBED in extra) total(TodayCardId.FLOORS_CLIMBED, MetricId.FLOORS_CLIMBED) else null,
+            if (MetricId.ENERGY_SCORE in extra) spot(cards, MetricId.ENERGY_SCORE, availability, showDrift = false) else null,
+            if (MetricId.SLEEP_SCORE in extra) spot(cards, MetricId.SLEEP_SCORE, availability, showDrift = false) else null,
+            if (MetricId.SKIN_TEMPERATURE in extra) skinTemperature(cards, availability) else null
         )
+    }
+
+    private fun skinTemperature(cards: TodayCards, availability: Map<MetricId, MetricAvailability>): Flow<TodayCard> {
+        val today = LocalDate.now(clock)
+        val window = today.minusDays(WINDOW_DAYS - 1L)..today
+        return combine(
+            repository.observeDailySeries(MetricId.SKIN_TEMPERATURE, window),
+            repository.observeMeasurements(MetricId.SKIN_TEMPERATURE, window)
+        ) { series, readings ->
+            cards.skinTemperature(series, readings.lastOrNull()?.origin, availability[MetricId.SKIN_TEMPERATURE])
+        }
     }
 
     /** Blood oxygen gets no usual-range badge: no thresholds, no colors that read as alarms. Weight does. */

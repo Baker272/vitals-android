@@ -25,6 +25,8 @@
 
     <string name="summary_total">You averaged %1$s a day over the last %2$d days.</string>
     <string name="summary_spot">Your average over the last %2$d days is %1$s.</string>
+    <string name="summary_difference">Compared with your usual, your average over the last %2$d days is %1$s.</string>
+    <string name="summary_difference_day">Compared with your usual, the latest day with data is %1$s.</string>
     <string name="summary_day">The latest day with data is %1$s.</string>
     <string name="usual_line">Your usual range is %1$s.</string>
 
@@ -47,5 +49,12 @@
     <string name="info_what_heart_rate">Heart rate readings, shown as the average of each day.</string>
     <string name="info_what_blood_oxygen">Blood oxygen readings as recorded, with no thresholds or color coding.</string>
     <string name="info_what_weight">Weight readings. The value only changes when a new one is recorded.</string>
+    <string name="info_what_energy_score">Samsung Health\'s own energy score, shown just as Samsung gives it. Vitals does not rate it or compare it with anything.</string>
+    <string name="info_what_sleep_score">Samsung Health\'s own sleep score, placed on the day you woke up and shown just as Samsung gives it. Vitals does not rate it or compare it with anything.</string>
+    <string name="info_what_skin_temperature">How far your skin temperature is from your usual, shown as a difference. Single readings are not shown.</string>
+    <string name="info_what_active_time">Time spent active each day as Samsung Health records it. It is separate from workouts.</string>
+    <string name="info_what_floors">Floors climbed each day as Samsung Health records them.</string>
+    <string name="info_how_difference">Each day is the average of that day\'s readings minus your usual, which is the middle of your recent days. It has no thresholds.</string>
+    <string name="info_source_none_samsung">Samsung Health. Nothing to show yet.</string>
     <string name="info_what_generic">Daily values for %1$s.</string>
 </resources>

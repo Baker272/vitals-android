@@ -9,6 +9,7 @@ internal fun MetricId.hue(): MetricHue = when (this) {
     MetricId.HEART_RATE -> MetricHue.HEART_RATE
     MetricId.OXYGEN_SATURATION -> MetricHue.BLOOD_OXYGEN
     MetricId.WEIGHT -> MetricHue.WEIGHT
-    MetricId.SLEEP_DURATION -> MetricHue.SLEEP
+    MetricId.SLEEP_DURATION, MetricId.SLEEP_SCORE -> MetricHue.SLEEP
+    MetricId.ENERGY_SCORE, MetricId.SKIN_TEMPERATURE -> MetricHue.HEART_RATE
     else -> MetricHue.STEPS
 }

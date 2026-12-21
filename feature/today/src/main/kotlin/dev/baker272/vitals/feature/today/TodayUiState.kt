@@ -23,7 +23,22 @@ enum class TodayCardId {
     BLOOD_OXYGEN,
     SLEEP,
     WEIGHT,
-    WORKOUTS
+    WORKOUTS,
+
+    /** Samsung's own energy score. Only while Tier 2 is on. */
+    ENERGY_SCORE,
+
+    /** Samsung's own sleep score. Only while Tier 2 is on. */
+    SLEEP_SCORE,
+
+    /** Skin temperature as a difference from the owner's usual, never an absolute. Only while Tier 2 is on. */
+    SKIN_TEMPERATURE,
+
+    /** Time active today, as Samsung records it. Only while Tier 2 is on. */
+    ACTIVE_TIME,
+
+    /** Floors climbed today. Only while Tier 2 is on. */
+    FLOORS_CLIMBED
 }
 
 /** Where tapping a card goes. */
@@ -80,6 +95,9 @@ sealed interface CardDetail {
 
     /** A reading from [day], shown when there is none from today. */
     data class RecordedOn(val day: String) : CardDetail
+
+    /** A difference from the owner's usual, recorded on [day]. */
+    data class DifferenceFromUsual(val day: String) : CardDetail
 
     /** Last night's sleep ended at [time]. */
     data class WokeAt(val time: String) : CardDetail
