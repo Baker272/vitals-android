@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.baker272.vitals.R
 import dev.baker272.vitals.core.designsystem.layout.VitalsNavItem
 import dev.baker272.vitals.core.designsystem.layout.VitalsNavigationScaffold
+import dev.baker272.vitals.core.designsystem.motion.rememberMotionEnabled
 import dev.baker272.vitals.core.designsystem.theme.VitalsTheme
 import dev.baker272.vitals.feature.metric.MetricDetailScreen
 import dev.baker272.vitals.feature.metric.MetricRoute
@@ -46,6 +48,7 @@ import dev.baker272.vitals.feature.settings.privacy.PrivacyRoute
 import dev.baker272.vitals.feature.sleep.SleepScreen
 import dev.baker272.vitals.feature.today.TodayScreen
 import dev.baker272.vitals.feature.workouts.WorkoutsScreen
+import dev.baker272.vitals.navigation.NavTransitions
 import dev.baker272.vitals.navigation.Route
 import dev.baker272.vitals.navigation.TopLevelDestination
 import dev.baker272.vitals.navigation.opaqueComposable
@@ -122,7 +125,16 @@ private fun VitalsNavHost(
     onFinish: () -> Unit,
     onDataDeleted: () -> Unit
 ) {
-    NavHost(navController = navController, startDestination = Route.Today) {
+    val animated = rememberMotionEnabled()
+    val transitions = remember(animated) { NavTransitions(animated) }
+    NavHost(
+        navController = navController,
+        startDestination = Route.Today,
+        enterTransition = { transitions.enter },
+        exitTransition = { transitions.exit },
+        popEnterTransition = { transitions.popEnter },
+        popExitTransition = { transitions.popExit }
+    ) {
         opaqueComposable<Route.Today> {
             TodayScreen(
                 onOpenMetric = { navController.navigate(MetricRoute(it.key)) },
