@@ -18,6 +18,7 @@ import dev.baker272.vitals.core.model.MetricCatalog
 import dev.baker272.vitals.core.model.MetricId
 import dev.baker272.vitals.core.model.MetricUnit
 import dev.baker272.vitals.data.repository.HealthRepository
+import dev.baker272.vitals.data.repository.PullRefresh
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -48,6 +49,14 @@ class MetricDetailViewModel @Inject constructor(
     private val clock: Clock
 ) : ViewModel() {
     private val metric: MetricId? = savedState.get<String>(MetricRoute.KEY_ARGUMENT)?.let(MetricId::fromKey)
+
+    private val pull = PullRefresh(repository, viewModelScope)
+
+    /** True while a pull to refresh is waiting on a sync. */
+    val isRefreshing: StateFlow<Boolean> = pull.isRefreshing
+
+    /** Pull to refresh: syncs now and keeps [isRefreshing] up until the sync ends. */
+    fun refresh() = pull.refresh()
 
     /** The range tab currently selected. */
     val range: StateFlow<MetricRange> = savedState.getStateFlow(RANGE_KEY, MetricRange.WEEK.name)
