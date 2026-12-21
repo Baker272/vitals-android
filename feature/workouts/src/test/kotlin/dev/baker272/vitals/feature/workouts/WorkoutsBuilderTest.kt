@@ -192,7 +192,7 @@ class WorkoutsBuilderTest {
     fun `without a max heart rate readings sit in plain bpm bands`() {
         val heartRate = requireNotNull(heartRateOf(readings(30)))
         assertThat(heartRate.byZones).isFalse()
-        assertThat(heartRate.zones.slices.map { it.label }).contains("120 to 139 bpm")
+        assertThat(heartRate.zones.slices.map { it.label }).contains("120 to 140 bpm")
         assertThat(heartRate.zones.total).isEqualTo(Duration.ofSeconds(300))
     }
 

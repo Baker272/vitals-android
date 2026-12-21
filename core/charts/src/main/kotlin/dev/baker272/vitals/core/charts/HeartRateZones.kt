@@ -19,7 +19,7 @@ data class ZoneSlice(
     val lowBpm: Int,
     val highBpm: Int?,
     val duration: Duration,
-    /** Replaces "Zone n" for bands that are not zones, such as "Below zone 1" or "60 to 79 bpm". */
+    /** Replaces "Zone n" for bands that are not zones, such as "Below 95 bpm" or "60 to 80 bpm". */
     val name: String? = null
 ) {
     /** "Zone 3", or [name] when set. */
@@ -67,7 +67,7 @@ data class ZoneBreakdown(val slices: List<ZoneSlice>) {
                     val zone = band.zone
                     when {
                         zone != null -> ZoneSlice(zone, low ?: 0, high, band.time)
-                        zoned -> ZoneSlice(0, NO_LOW, high, band.time, "Below zone 1, under $high bpm")
+                        zoned -> ZoneSlice(0, NO_LOW, high, band.time, "Below $high bpm")
                         else -> ZoneSlice(i + 1, NO_LOW, high, band.time, plainName(low, high))
                     }
                 }
@@ -77,9 +77,9 @@ data class ZoneBreakdown(val slices: List<ZoneSlice>) {
         private const val NO_LOW = -1
 
         private fun plainName(low: Int?, high: Int?): String = when {
-            low == null -> "Under $high bpm"
+            low == null -> "Below $high bpm"
             high == null -> "$low bpm and up"
-            else -> "$low to ${high - 1} bpm"
+            else -> "$low to $high bpm"
         }
 
         /**

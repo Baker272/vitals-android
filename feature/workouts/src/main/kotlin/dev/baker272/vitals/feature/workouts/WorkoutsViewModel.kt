@@ -49,12 +49,12 @@ class WorkoutsViewModel @Inject constructor(
             workouts,
             repository.syncStatus,
             selectedId,
-            combine(settings.unitSystem, repository.observeWorkoutsAllowed(), ::Pair),
+            combine(settings.unitSystem, repository.observeWorkoutsAllowed(), settings.maxHeartRate, ::Triple),
             heartRate
-        ) { list, sync, selected, (units, allowed), readings ->
+        ) { list, sync, selected, (units, allowed, maxHeartRate), readings ->
             val builder = WorkoutsBuilder(today, ValueText(units, Locale.getDefault()), Locale.getDefault())
             val updated = TimeText.sinceUpdate(sync.lastSuccess, clock.instant(), clock.zone).orEmpty()
-            builder.build(list, selected, updated, allowed, readings)
+            builder.build(list, selected, updated, allowed, readings, maxHeartRate)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), WorkoutsUiState.Loading)
     }
 

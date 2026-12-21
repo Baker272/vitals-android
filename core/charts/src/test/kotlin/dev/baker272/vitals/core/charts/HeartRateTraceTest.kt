@@ -74,7 +74,7 @@ class HeartRateTraceTest {
         assertEquals(listOf("Zone 1", "Zone 2", "Zone 3"), slices.map { it.label })
         assertEquals("Zone 1, 95 to 113 bpm", slices.first().line)
         val below = ZoneBreakdown.fromBands(listOf(band(null, 95, null, 3), band(95, null, 1, 5))).slices
-        assertEquals("Below zone 1, under 95 bpm", below.first().line)
+        assertEquals("Below 95 bpm", below.first().line)
     }
 
     @Test
@@ -89,7 +89,7 @@ class HeartRateTraceTest {
                 band(140, null, null, 0)
             )
         val slices = ZoneBreakdown.fromBands(bands).slices
-        assertEquals(listOf("80 to 99 bpm", "100 to 119 bpm", "120 to 139 bpm"), slices.map { it.line })
+        assertEquals(listOf("80 to 100 bpm", "100 to 120 bpm", "120 to 140 bpm"), slices.map { it.line })
         assertTrue(ZoneBreakdown.fromBands(listOf(band(null, 60, null, 0))).slices.isEmpty())
     }
 }

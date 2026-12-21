@@ -95,4 +95,25 @@ class WorkoutsViewModelTest {
     fun `no readings means no heart rate section`() = runTest {
         assertThat((viewModel().loaded() as WorkoutsUiState.Ready).selected.heartRate).isNull()
     }
+
+    private suspend fun heartRateWith(settings: FakeSettingsStore): WorkoutHeartRate {
+        val repository = FakeHealthRepository()
+        repository.workoutHeartRate.value = (0..20).map { WorkoutHeartRatePoint(Duration.ofSeconds(it * 10L), 100.0 + it) }
+        val state = viewModel(repository, settings = settings).loaded() as WorkoutsUiState.Ready
+        return requireNotNull(state.selected.heartRate)
+    }
+
+    @Test
+    fun `an owner max heart rate turns the bands into zones`() = runTest {
+        val heartRate = heartRateWith(FakeSettingsStore(maxHeartRate = 190.0))
+        assertThat(heartRate.byZones).isTrue()
+        assertThat(heartRate.zones.slices.map { it.label }).contains("Zone 1")
+    }
+
+    @Test
+    fun `without a max heart rate the bands are plain bpm ranges`() = runTest {
+        val heartRate = heartRateWith(FakeSettingsStore())
+        assertThat(heartRate.byZones).isFalse()
+        assertThat(heartRate.zones.slices.map { it.label }).doesNotContain("Zone 1")
+    }
 }
