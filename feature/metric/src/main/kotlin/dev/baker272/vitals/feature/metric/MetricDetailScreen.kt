@@ -37,8 +37,10 @@ import dev.baker272.vitals.core.designsystem.component.HeroPanel
 import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.component.PeriodHeader
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
+import dev.baker272.vitals.core.designsystem.component.periodSwipe
 import dev.baker272.vitals.core.designsystem.layout.PushedScreenScaffold
 import dev.baker272.vitals.core.designsystem.layout.VitalsTabletopLayout
 import dev.baker272.vitals.core.designsystem.layout.glassTopPadding
@@ -58,7 +60,9 @@ fun MetricDetailScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewMo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val range by viewModel.range.collectAsStateWithLifecycle()
     val units by viewModel.units.collectAsStateWithLifecycle()
-    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units)
+    val period by viewModel.period.collectAsStateWithLifecycle()
+    val paging = PagingActions(period, viewModel::previousPeriod, viewModel::nextPeriod)
+    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units, paging)
 }
 
 @Composable
@@ -68,11 +72,17 @@ internal fun MetricDetailContent(
     onRange: (MetricRange) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    units: UnitSystem = UnitSystem.US
+    units: UnitSystem = UnitSystem.US,
+    paging: PagingActions? = null
 ) {
     val title = (state as? MetricUiState.Ready)?.content?.title
     PushedScreenScaffold(onBack = onBack, modifier = modifier, title = title) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val swipe = if (paging == null) {
+            Modifier
+        } else {
+            Modifier.periodSwipe(paging.period.canGoNext, paging.onPrevious, paging.onNext)
+        }
+        Box(Modifier.fillMaxSize().then(swipe), contentAlignment = Alignment.TopCenter) {
             val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
             Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
                 when (state) {
@@ -86,11 +96,12 @@ internal fun MetricDetailContent(
 
                     is MetricUiState.NoData -> {
                         Title(state.title)
+                        paging?.let { PeriodHeader(it.period.label, it.period.canGoNext, it.onPrevious, it.onNext) }
                         RangeTabs(range, onRange)
                         EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
                     }
 
-                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units)
+                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units, paging)
                 }
             }
         }
@@ -98,7 +109,13 @@ internal fun MetricDetailContent(
 }
 
 @Composable
-private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (MetricRange) -> Unit, units: UnitSystem) {
+private fun ReadyContent(
+    content: MetricContent,
+    range: MetricRange,
+    onRange: (MetricRange) -> Unit,
+    units: UnitSystem,
+    paging: PagingActions?
+) {
     val text = ValueText(units)
     val descriptor = MetricCatalog[content.metric]
     VitalsTabletopLayout(
@@ -108,6 +125,7 @@ private fun ReadyContent(content: MetricContent, range: MetricRange, onRange: (M
                     Box(Modifier.weight(1f)) { Title(content.title) }
                     InfoBubble(infoContent(content))
                 }
+                paging?.let { PeriodHeader(it.period.label, it.period.canGoNext, it.onPrevious, it.onNext) }
                 HeadlineBlock(content.headline, content.metric.hue())
                 // The Day circle and the Week or Month chart differ in height, so the slot eases between them instead of snapping.
                 Column(Modifier.animateContentSize()) {
@@ -191,3 +209,6 @@ private fun Readings(content: MetricContent) {
     }
     content.readings.forEach { StatRow(it.time, it.value) }
 }
+
+/** What paging needs on screen: the period label and the two moves. Null where a screen has no paging, such as previews. */
+internal class PagingActions(val period: PeriodUi, val onPrevious: () -> Unit, val onNext: () -> Unit)

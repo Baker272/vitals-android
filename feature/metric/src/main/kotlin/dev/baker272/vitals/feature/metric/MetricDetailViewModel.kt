@@ -54,6 +54,9 @@ class MetricDetailViewModel @Inject constructor(
         .map { MetricRange.valueOf(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, MetricRange.WEEK)
 
+    /** Whole days the shown period ends before today. Saved, so fold, unfold and rotation keep the page. */
+    private val daysBack: StateFlow<Int> = savedState.getStateFlow(BACK_KEY, 0)
+
     /**
      * Current state of the screen. The cache flows are collected once per metric, so changing the range tab only rebuilds the
      * content from the data already in hand instead of restarting four queries and showing the old content meanwhile.
@@ -61,23 +64,47 @@ class MetricDetailViewModel @Inject constructor(
     val uiState: StateFlow<MetricUiState> = if (metric == null || (metric in TIER2_ONLY && metric !in repository.extraMetrics)) {
         flowOf<MetricUiState>(MetricUiState.UnknownMetric)
     } else {
-        val data = cacheSnapshots(metric)
+        val data = daysBack.flatMapLatest { back -> cacheSnapshots(metric, LocalDate.now(clock).minusDays(back.toLong())) }
         combine(range, settings.unitSystem, data) { range, units, snapshot -> build(metric, range, units, snapshot) }
             // Building the content (baselines, stats, text formatting over the whole window) must not run on the main thread, or
             // it lands inside the enter transition the first time a card is opened.
             .flowOn(Dispatchers.Default)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MetricUiState.Loading)
 
-    /** Selects a range tab. */
+    /** Selects a range tab. A new range starts at the latest period. */
     fun selectRange(value: MetricRange) {
         savedState[RANGE_KEY] = value.name
+        savedState[BACK_KEY] = 0
+    }
+
+    /** The period shown, as a label, and whether a later one exists. Changes with the range and with paging. */
+    val period: StateFlow<PeriodUi> = combine(range, daysBack) { range, back -> periodOf(range, back) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, periodOf(MetricRange.WEEK, 0))
+
+    /** Pages to the previous period, one day, week or month back depending on the range. */
+    fun previousPeriod() {
+        savedState[BACK_KEY] = (daysBack.value + range.value.days).coerceAtMost(MAX_DAYS_BACK)
+    }
+
+    /** Pages to the next period. Does nothing at the latest one, so nothing pages past today. */
+    fun nextPeriod() {
+        savedState[BACK_KEY] = (daysBack.value - range.value.days).coerceAtLeast(0)
+    }
+
+    private fun periodOf(range: MetricRange, back: Int): PeriodUi {
+        val end = LocalDate.now(clock).minusDays(back.toLong())
+        val label = if (range == MetricRange.DAY) {
+            TimeText.day(end)
+        } else {
+            "${TimeText.day(end.minusDays(range.days - 1L))} to ${TimeText.day(end)}"
+        }
+        return PeriodUi(label, canGoNext = back > 0)
     }
 
     /** The unit choice, for chart labels the screen formats itself. */
     val units: StateFlow<UnitSystem> = settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.US)
 
-    private fun cacheSnapshots(metric: MetricId): Flow<CacheSnapshot> {
-        val today = LocalDate.now(clock)
+    private fun cacheSnapshots(metric: MetricId, today: LocalDate): Flow<CacheSnapshot> {
         val descriptor = MetricCatalog[metric]
         val window = today.minusDays(WINDOW_DAYS - 1L)..today
         val readingDays = if (descriptor.aggregation == AggregationKind.SUM) today..today else window
@@ -144,6 +171,10 @@ class MetricDetailViewModel @Inject constructor(
 
     private companion object {
         const val RANGE_KEY = "range"
+        const val BACK_KEY = "daysBack"
+
+        /** How far back paging may go. The cache holds far less, so older periods simply show no data. */
+        const val MAX_DAYS_BACK = 365
         const val TRACE_BUILD = "MetricDetail.build"
 
         /** Long enough for the longest baseline window (eight weeks) plus a few days. */
