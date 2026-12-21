@@ -47,6 +47,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.baker272.vitals.core.charts.Sparkline
 import dev.baker272.vitals.core.common.DisplayValue
+import dev.baker272.vitals.core.designsystem.component.RefreshBox
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.layout.glassBarHeight
 import dev.baker272.vitals.core.designsystem.motion.CountUpText
@@ -70,7 +71,10 @@ fun TodayScreen(
     viewModel: TodayViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TodayContent(state, onOpenMetric, onOpenSleep, onOpenWorkouts, modifier)
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    RefreshBox(refreshing, viewModel::refresh, modifier) {
+        TodayContent(state, onOpenMetric, onOpenSleep, onOpenWorkouts, Modifier)
+    }
 }
 
 @Composable

@@ -37,6 +37,7 @@ import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.InfoContent
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
+import dev.baker272.vitals.core.designsystem.component.RefreshBox
 import dev.baker272.vitals.core.designsystem.component.SectionHeader
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
@@ -53,7 +54,10 @@ private val ContentMaxWidth = 640.dp
 @Composable
 fun SleepScreen(modifier: Modifier = Modifier, viewModel: SleepViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SleepContentView(state, viewModel::selectNight, viewModel::selectRange, modifier)
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    RefreshBox(refreshing, viewModel::refresh, modifier) {
+        SleepContentView(state, viewModel::selectNight, viewModel::selectRange, Modifier)
+    }
 }
 
 @Composable

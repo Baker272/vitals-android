@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
+import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
@@ -47,6 +48,7 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMark
 import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
@@ -134,13 +136,16 @@ fun MetricChart(
             }
         ),
         marker = rememberScrubMarker(format, locale),
+        markerController = rememberLongPressMarkerController(),
         decorations = listOf(rememberUsualRangeBand())
     )
     CartesianChartHost(
         chart = chart,
         modelProducer = producer,
         modifier = sized.chartSemantics(summary, data, format, locale),
-        scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
+        // Scrolling and zooming are off: the chart always fits its days, and a plain horizontal swipe is left for the parent to page.
+        scrollState = rememberVicoScrollState(scrollEnabled = false, initialScroll = Scroll.Absolute.End),
+        zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content)
     )
 }
 

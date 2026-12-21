@@ -38,6 +38,7 @@ import dev.baker272.vitals.core.designsystem.component.InfoBubble
 import dev.baker272.vitals.core.designsystem.component.LastUpdatedStamp
 import dev.baker272.vitals.core.designsystem.component.LoadingPlaceholder
 import dev.baker272.vitals.core.designsystem.component.PeriodHeader
+import dev.baker272.vitals.core.designsystem.component.RefreshBox
 import dev.baker272.vitals.core.designsystem.component.StatRow
 import dev.baker272.vitals.core.designsystem.component.StatusPill
 import dev.baker272.vitals.core.designsystem.component.periodSwipe
@@ -60,9 +61,10 @@ fun MetricDetailScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewMo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val range by viewModel.range.collectAsStateWithLifecycle()
     val units by viewModel.units.collectAsStateWithLifecycle()
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val period by viewModel.period.collectAsStateWithLifecycle()
     val paging = PagingActions(period, viewModel::previousPeriod, viewModel::nextPeriod)
-    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units, paging)
+    MetricDetailContent(state, range, viewModel::selectRange, onBack, modifier, units, refreshing, viewModel::refresh, paging)
 }
 
 @Composable
@@ -73,36 +75,45 @@ internal fun MetricDetailContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     units: UnitSystem = UnitSystem.US,
+    refreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     paging: PagingActions? = null
 ) {
     val title = (state as? MetricUiState.Ready)?.content?.title
     PushedScreenScaffold(onBack = onBack, modifier = modifier, title = title) {
-        val swipe = if (paging == null) {
-            Modifier
-        } else {
-            Modifier.periodSwipe(paging.period.canGoNext, paging.onPrevious, paging.onNext)
-        }
-        Box(Modifier.fillMaxSize().then(swipe), contentAlignment = Alignment.TopCenter) {
-            val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
-            Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
-                when (state) {
-                    MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
+        RefreshBox(refreshing, onRefresh) { MetricBody(state, range, onRange, units, paging) }
+    }
+}
 
-                    MetricUiState.UnknownMetric ->
-                        EmptyState(stringResource(R.string.unknown_title), stringResource(R.string.unknown_body))
+@Composable
+private fun MetricBody(
+    state: MetricUiState,
+    range: MetricRange,
+    onRange: (MetricRange) -> Unit,
+    units: UnitSystem,
+    paging: PagingActions?
+) {
+    val swipe = if (paging == null) Modifier else Modifier.periodSwipe(paging.period.canGoNext, paging.onPrevious, paging.onNext)
+    Box(Modifier.fillMaxSize().then(swipe), contentAlignment = Alignment.TopCenter) {
+        val inset = if (state is MetricUiState.Ready) Modifier else Modifier.glassTopPadding()
+        Column(Modifier.widthIn(max = ContentMaxWidth).then(inset).padding(horizontal = VitalsTheme.spacing.lg)) {
+            when (state) {
+                MetricUiState.Loading -> LoadingPlaceholder(height = 220.dp)
 
-                    is MetricUiState.PermissionMissing ->
-                        EmptyState(state.title, stringResource(R.string.permission_body, state.title.lowercase()))
+                MetricUiState.UnknownMetric ->
+                    EmptyState(stringResource(R.string.unknown_title), stringResource(R.string.unknown_body))
 
-                    is MetricUiState.NoData -> {
-                        Title(state.title)
-                        paging?.let { PeriodHeader(it.period.label, it.period.canGoNext, it.onPrevious, it.onNext) }
-                        RangeTabs(range, onRange)
-                        EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
-                    }
+                is MetricUiState.PermissionMissing ->
+                    EmptyState(state.title, stringResource(R.string.permission_body, state.title.lowercase()))
 
-                    is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units, paging)
+                is MetricUiState.NoData -> {
+                    Title(state.title)
+                    paging?.let { PeriodHeader(it.period.label, it.period.canGoNext, it.onPrevious, it.onNext) }
+                    RangeTabs(range, onRange)
+                    EmptyState(stringResource(R.string.no_data_title), stringResource(R.string.no_data_body, state.title.lowercase()))
                 }
+
+                is MetricUiState.Ready -> ReadyContent(state.content, range, onRange, units, paging)
             }
         }
     }
